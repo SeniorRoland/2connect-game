@@ -32,7 +32,7 @@ export function stepRate(speedWorld) {
 }
 // lábkilengés: sétánál a petike 0,6-a, gyorsabb tempónál nagyobb lépés
 export function stride(speedWorld) {
-  return 0.6 + 0.4 * Math.min(1, Math.max(0, (speedWorld - 0.2) / 0.6));
+  return 0.6 + 0.15 * Math.min(1, Math.max(0, (speedWorld - 0.2) / 0.4));
 }
 
 // a szerelő guggol a kötéstálcánál és egy munkafázis után rövid ideig; ha közben elindul, feláll

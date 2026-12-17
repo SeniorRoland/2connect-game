@@ -2,6 +2,7 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
+import { WALK_SPEED } from "../src/movement.js";
 
 const close = (a, b, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) < eps, a + " ≉ " + b);
@@ -1175,8 +1176,8 @@ try {
     [0, 1, 2, 3].map((i) => i < figs.place.people.length),
   );
   assert.equal(figs.cubeVest, false);
-  assert.ok(figs.s60 > 0.2 && figs.s60 < 0.7, "60 ms: " + figs.s60);
-  assert.ok(figs.s400 > 0.9, "400 ms: " + figs.s400);
+  assert.ok(figs.s60 > 0.2 * WALK_SPEED && figs.s60 < 0.7 * WALK_SPEED, "60 ms: " + figs.s60);
+  assert.ok(figs.s400 > 0.9 * WALK_SPEED, "400 ms: " + figs.s400);
   assert.ok(figs.hip300 != 0);
   assert.ok(figs.glide > 0.005, "kifutás: " + figs.glide);
   assert.ok(figs.s600 < 0.01, "megállás: " + figs.s600);

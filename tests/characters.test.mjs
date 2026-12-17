@@ -6,8 +6,9 @@ installDom();
 const THREE = await import("three");
 const { G } = await import("../src/state.js");
 const town = await import("../src/town.js");
-const { METER, placeFigure, stepRate, crouchTarget, markWork, poseCrouch } = await import("../src/characters.js");
+const { METER, placeFigure, stepRate, stride, crouchTarget, markWork, poseCrouch } = await import("../src/characters.js");
 const { resetPose } = await import("../src/rig.js");
+const { WALK_SPEED } = await import("../src/movement.js");
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 
@@ -34,6 +35,15 @@ test("METER: a figurák a házakhoz arányosak (szint 0,36 ≈ 3 m, ajtó 0,29 �
 test("stepRate: lépésütem a sebességből, felső korláttal", () => {
   close(stepRate(0.2), (0.2 / METER) * 4.4);
   assert.equal(stepRate(0.95), 16);
+});
+
+test("gyaloglás: fürge járás a házakhoz mért léptékben, természetes lépéshossz", () => {
+  assert.equal(WALK_SPEED, 0.6);
+  close(WALK_SPEED / METER, 4.8);
+  assert.ok(stride(WALK_SPEED) <= 0.75, String(stride(WALK_SPEED)));
+  // a talp legfeljebb 10%-ot csúszik: lépésütem × lépéshossz ≈ sebesség (a petike 4,4 rad/m-e 0,6-os kilengésnél)
+  const needed = (WALK_SPEED / METER) * 4.4 * (0.6 / stride(WALK_SPEED));
+  assert.ok(needed / stepRate(WALK_SPEED) < 1.1, String(needed / stepRate(WALK_SPEED)));
   assert.equal(stepRate(0), 0);
 });
 
