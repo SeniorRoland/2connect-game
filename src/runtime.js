@@ -1,3 +1,4 @@
+import { resetCamera } from "./camera.js";
 import * as THREE from "three";
 import { G } from "./state.js";
 import { $, ui } from "./state.js";
@@ -74,7 +75,7 @@ export function init() {
   G.wheelTurn = 0;
   G.wheelSpin = 0;
   G.vehicleSpeed = 0;
-  G.turn = 0;
+  resetCamera();
   G.me = { x: -4.38, y: 0.12 };
   G.van = { x: -4.35, y: -0.39, a: 0 };
   G.angle = 0;
@@ -94,6 +95,5 @@ export function say(s) {
   G.notice = s;
   G.until = performance.now() + 3200;
 }
-G.turn = 0;
-G.scale = 2.05;
+resetCamera();
 G.cursor = 0;

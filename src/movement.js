@@ -6,3 +6,10 @@ export function isoHeading(forward, side, turn) {
   if (!forward && !side) return null;
   return isoView(turn) + Math.atan2(side, forward);
 }
+// A szerelő arcának iránya (G.facing) finoman, a rövidebb úton fordul a
+// haladási irány felé; maga a haladás iránya azonnal a képernyő szerinti.
+export const FACE_TURN = 8;
+export function turnToward(a, b, dt, k = FACE_TURN) {
+  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + d * (1 - Math.exp(-k * dt));
+}

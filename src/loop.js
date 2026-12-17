@@ -1,9 +1,10 @@
+import { updateCamera } from "./camera.js";
 import { G } from "./state.js";
 import { $, c, cv } from "./state.js";
 import { cos, dist, hypot, sin } from "./runtime.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
-import { isoHeading } from "./movement.js";
+import { isoHeading, turnToward } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
@@ -73,7 +74,7 @@ export function frame(time) {
       G.wheelTurn = motion.steer;
       G.angle += motion.turn;
     } else if (G.mode != 1) {
-      let heading = isoHeading(forward, side, G.turn);
+      let heading = isoHeading(forward, side, G.camTurn);
       if (heading !== null) G.angle = heading;
       forward = heading === null ? 0 : 1;
       side = 0;
@@ -109,7 +110,12 @@ export function frame(time) {
       .filter((n) => dist(n, G.me) < 0.77)
       .sort((a, b) => dist(a, G.me) - dist(b, G.me))[0];
   }
+  G.facing =
+    G.facing == null || G.ride || G.mode == 1
+      ? G.angle
+      : turnToward(G.facing, G.angle, dt);
   walk(dt);
+  if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
   if (G.view == "map") map();
   else scene();
   guide();
@@ -182,7 +188,7 @@ export function frame(time) {
                 : "Kattints középre")
           : G.ride
             ? "W S　Mozgás　 A D　Kormányzás"
-            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás") +
+            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás　 Húzás　Körülnézés") +
         "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
   requestAnimationFrame(frame);
 }

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
 
+const close = (a, b, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) < eps, a + " ≉ " + b);
+
 await build({ logLevel: "warn" });
 const server = await serve("dist");
 
@@ -144,8 +147,8 @@ try {
         angle,
         people: people.map((p) => ({ x: p.x, y: p.y })),
       };
-    for (let t = 0; t < 4; t++) {
-      turn = t;
+    for (let t of [0, 1, 2, 3, 0.37]) {
+      turn = camTurn = t;
       let row = [];
       for (let key of ["w", "d", "s", "a"]) {
         people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
@@ -169,14 +172,159 @@ try {
       }
       result.push(row);
     }
-    turn = 0;
+    turn = camTurn = 0;
     Object.assign(me, saved.me);
     angle = saved.angle;
     people.forEach((p, i) => Object.assign(p, saved.people[i]));
     return result;
   });
   // Képernyőn: W fel (1), D jobbra (0), S le (3), A balra (2) minden kameraállásban.
-  assert.deepEqual(isoMoves, Array(4).fill([1, 0, 3, 2]));
+  assert.deepEqual(isoMoves, Array(5).fill([1, 0, 3, 2]));
+  // a figura finoman fordul be, a haladás iránya azonnal a képernyő szerinti
+  const facing = await page.evaluate(async () => {
+    people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
+    angle = facing = isoView(camTurn);
+    dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
+    await new Promise((r) => setTimeout(r, 60));
+    const mid = facing - isoView(camTurn),
+      move = angle - isoView(camTurn);
+    await new Promise((r) => setTimeout(r, 700));
+    dispatchEvent(new KeyboardEvent("keyup", { key: "d" }));
+    return [mid, move, facing - isoView(camTurn)];
+  });
+  assert.ok(
+    facing[0] > 0.05 && facing[0] < 1.4,
+    "fordulás közben: " + facing[0],
+  );
+  close(facing[1], Math.PI / 2, 1e-6);
+  close(facing[2], Math.PI / 2, 0.03);
+  // → áttűnéssel érkezik; szabad szögből a következő sarokra
+  await page.evaluate(() => {
+    turn = camTurn = 0;
+  });
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(40);
+  const mid = await page.evaluate(() => camTurn);
+  assert.ok(mid > 0 && mid < 1, "áttűnés közben: " + mid);
+  await page.waitForTimeout(900);
+  assert.ok(await page.evaluate(() => Math.abs(camTurn - 1) < 0.01));
+  await page.evaluate(() => {
+    turn = camTurn = 0.37;
+  });
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.evaluate(() => turn), 0);
+  // nagyítás: + − 0
+  await page.keyboard.press("+");
+  close(await page.evaluate(() => scaleWant), 1.87);
+  await page.keyboard.press("-");
+  await page.keyboard.press("-");
+  close(await page.evaluate(() => scaleWant), 2.23);
+  await page.keyboard.press("0");
+  assert.equal(await page.evaluate(() => scaleWant), 2.05);
+  // körülnézés bal gombbal: a szerelő képe a kézzel mozog, nincs egérrögzítés
+  await page.waitForTimeout(1200);
+  const screenX = () =>
+    page.evaluate(
+      () => (new THREE.Vector3(me.x, -me.y, 0).project(ortho).x * W) / 2,
+    );
+  const x0 = await screenX();
+  await page.mouse.move(400, 300);
+  await page.mouse.down();
+  await page.mouse.move(500, 300, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const shift = (await screenX()) - x0;
+  assert.ok(Math.abs(shift - 100) < 20, "húzás eltolása: " + shift);
+  assert.equal(await page.evaluate(() => document.pointerLockElement), null);
+  assert.ok(await page.evaluate(() => ui.hidden));
+  await page.waitForTimeout(6000);
+  assert.ok(await page.evaluate(() => Math.hypot(pan.x, pan.y) < 0.02));
+  // középső gombbal húzás: azonnali szabad forgatás
+  const t0 = await page.evaluate(() => turn);
+  await page.mouse.move(400, 300);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(500, 300, { steps: 5 });
+  await page.mouse.up({ button: "middle" });
+  close(
+    (await page.evaluate(() => turn)) - t0,
+    (100 * 0.008) / (Math.PI / 2),
+    0.02,
+  );
+  // V: FPS-ben a húzás nem csúsztat, vissza izometrikusba a szög megmarad
+  const keep = await page.evaluate(() => turn);
+  await page.keyboard.press("v");
+  await page.mouse.move(400, 300);
+  await page.mouse.down();
+  await page.mouse.move(480, 300, { steps: 4 });
+  await page.mouse.up();
+  assert.ok(await page.evaluate(() => Math.hypot(pan.x, pan.y) < 0.02));
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("v");
+  assert.equal(await page.evaluate(() => turn), keep);
+  // térkép nyitva: a nagyítóbillentyű nem hat
+  await page.keyboard.press("m");
+  await page.keyboard.press("+");
+  assert.equal(await page.evaluate(() => scaleWant), 2.05);
+  await page.keyboard.press("m");
+  await page.evaluate(() => {
+    turn = camTurn = 0;
+  });
+  // körülnézés után a feliratrejtés a szerelőhöz igazodik, nem a képközéphez
+  await page.evaluate(() => {
+    pan.x = 1.5;
+    pan.y = 0;
+    pan.t = 0;
+  });
+  await page.waitForTimeout(150);
+  assert.deepEqual(
+    await page.evaluate(() => [
+      hidesLabel(...project(look.x, look.y, 0.29)),
+      hidesLabel(...project(me.x, me.y, 0.29)),
+    ]),
+    [false, true],
+  );
+  // gomb nélküli egérmozgás (pl. ablakváltás után) nem folytatja a húzást
+  const stuck = await page.evaluate(() => {
+    const down = () =>
+        cv.dispatchEvent(
+          new MouseEvent("mousedown", {
+            button: 0,
+            buttons: 1,
+            clientX: 400,
+            clientY: 300,
+          }),
+        ),
+      move = (buttons, x) =>
+        dispatchEvent(
+          new MouseEvent("mousemove", { buttons, clientX: x, clientY: 300 }),
+        ),
+      size = () => Math.hypot(pan.x, pan.y);
+    pan.x = pan.y = 0;
+    down();
+    move(1, 480);
+    const held = size();
+    pan.x = pan.y = 0;
+    move(0, 560);
+    const released = size();
+    down();
+    dispatchEvent(new Event("blur"));
+    move(1, 480);
+    return [held > 0, released, size()];
+  });
+  assert.deepEqual(stuck, [true, 0, 0]);
+  await page.evaluate(() => {
+    pan.t = 99;
+  });
+  // súgó és HUD az új irányítással
+  await page.waitForFunction(() =>
+    /Húzás\s*Körülnézés/.test(document.querySelector("footer").textContent),
+  );
+  await page.keyboard.press("h");
+  const help = await page.locator("aside").innerText();
+  assert.match(help, /középső egérgomb/i);
+  assert.match(help, /húzással körülnézhetsz/i);
+  assert.match(help, /\+ \/ − \/ 0/);
+  await page.keyboard.press("Escape");
   const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },
   });
@@ -237,6 +385,22 @@ try {
   await drivingPage.waitForTimeout(700);
   await drivingPage.keyboard.up("s");
   assert.ok(await drivingPage.evaluate(() => me.x < -0.1));
+  // autóban a kamera az autót követi, és a húzás működik
+  await drivingPage.evaluate(() => {
+    me = { x: 1, y: 0 };
+    Object.assign(van, me);
+  });
+  await drivingPage.waitForTimeout(1500);
+  assert.ok(
+    await drivingPage.evaluate(
+      () => Math.hypot(camAt.x - van.x, camAt.y - van.y) < 0.05,
+    ),
+  );
+  await drivingPage.mouse.move(400, 300);
+  await drivingPage.mouse.down();
+  await drivingPage.mouse.move(460, 300, { steps: 3 });
+  await drivingPage.mouse.up();
+  assert.ok(await drivingPage.evaluate(() => Math.hypot(pan.x, pan.y) > 0));
   await drivingPage.evaluate(() => {
     ride = false;
     g.carried.cables[0] = 1;

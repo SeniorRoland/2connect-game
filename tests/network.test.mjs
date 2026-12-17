@@ -9,7 +9,9 @@ const network = await import("../src/network.js");
 const equipment = await import("../src/equipment.js");
 const trayModule = await import("../src/tray.js");
 const { vehicleStep } = await import("../src/vehicle-physics.js");
-const { isoView, isoHeading } = await import("../src/movement.js");
+const { isoView, isoHeading, turnToward, FACE_TURN } = await import(
+  "../src/movement.js"
+);
 
 // Minden eset friss pályával és alaphelyzetbe állított közös állapottal indul.
 // A modulok egy közös G állapoton osztoznak: a példány függvényei hívás előtt
@@ -696,4 +698,17 @@ test("Izometrikus nézetben a W/A/S/D a kamerához igazított irányt adja", () 
   }
   assert.equal(isoHeading(0, 0, 2), null);
   close(isoView(1) - isoView(0), Math.PI / 2);
+});
+
+test("A szerelő arca finoman fordul be, a rövidebb irányba", () => {
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  assert.equal(FACE_TURN, 8);
+  // negyed fordulat: 0,1 s alatt kb. 55%, 0,5 s alatt 98% felett
+  let a = turnToward(0, Math.PI / 2, 0.1);
+  assert.ok(Math.abs(a - (Math.PI / 2) * (1 - Math.exp(-0.8))) < 1e-9);
+  for (let i = 0; i < 25; i++) a = turnToward(a, Math.PI / 2, 0.02);
+  assert.ok(Math.abs(a - Math.PI / 2) < 0.03);
+  // 170°-ról −170°-ra a 20 fokos rövidebb úton, nem visszafelé
+  let b = turnToward((170 * Math.PI) / 180, (-170 * Math.PI) / 180, 0.05);
+  assert.ok(Math.abs(wrap(b)) > (170 * Math.PI) / 180);
 });

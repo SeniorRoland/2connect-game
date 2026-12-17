@@ -1,3 +1,4 @@
+import { zoomStep } from "./camera.js";
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "./style.css";
 import * as THREE from "three";
@@ -32,6 +33,7 @@ import { setupPointer } from "./pointer.js";
 import { setupLoop } from "./loop.js";
 import { setupActions } from "./actions.js";
 import * as actionsModule from "./actions.js";
+import * as cameraModule from "./camera.js";
 
 startRenderer();
 try {
@@ -104,8 +106,7 @@ try {
 }
 G.mode = 2;
 cv.onwheel = (e) => {
-  if (G.mode == 2)
-    G.scale = Math.max(0.95, Math.min(4, G.scale + Math.sign(e.deltaY) * 0.18));
+  if (G.mode == 2) zoomStep(Math.sign(e.deltaY));
 };
 setInterval(save, 2000);
 setupActions(ui);
@@ -134,4 +135,5 @@ window.__game = Object.assign(
   pointerModule,
   loopModule,
   actionsModule,
+  cameraModule,
 );
