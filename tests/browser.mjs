@@ -1167,7 +1167,7 @@ try {
   close(figs.place.at[0], 0);
   close(figs.place.at[1], 0);
   assert.ok(Math.abs(figs.place.feet) < 0.01, "talp: " + figs.place.feet);
-  close(figs.place.h, 1.8 * 0.18, 0.02);
+  close(figs.place.h, 1.8 * 0.125, 0.015);
   assert.ok(figs.place.people.length > 0);
   assert.ok(figs.place.people.every((d) => d < 1e-6), String(figs.place.people));
   assert.deepEqual(

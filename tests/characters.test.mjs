@@ -25,9 +25,15 @@ test("placeFigure: talp a talajon, a modell előre-iránya a játékbeli heading
   }
 });
 
+test("METER: a figurák a házakhoz arányosak (szint 0,36 ≈ 3 m, ajtó 0,29 ≈ 2,3 m)", () => {
+  assert.equal(METER, 0.125);
+  const worker = 1.8 * METER;
+  assert.ok(worker < 0.29 * 0.85 && worker > 0.29 * 0.7, String(worker));
+});
+
 test("stepRate: lépésütem a sebességből, felső korláttal", () => {
-  close(stepRate(0.2), (0.2 / 0.18) * 4.4);
-  assert.equal(stepRate(0.95), 14);
+  close(stepRate(0.2), (0.2 / METER) * 4.4);
+  assert.equal(stepRate(0.95), 16);
   assert.equal(stepRate(0), 0);
 });
 

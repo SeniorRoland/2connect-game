@@ -8,8 +8,8 @@ import { turnToward } from "./movement.js";
 import { world3 } from "./runtime.js";
 import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
 
-// a modell méterben készül; ennyi világegység egy méter
-export const METER = 0.18;
+// a modell méterben készül; ennyi világegység egy méter (a házakhoz mérve: egy szint 0,36 ≈ 3 m, az ajtó 0,29 ≈ 2,3 m)
+export const METER = 0.125;
 const UP = new THREE.Vector3(0, 0, 1),
   side = new THREE.Vector3(),
   ahead = new THREE.Vector3(),
@@ -28,11 +28,11 @@ export function placeFigure(holder, x, y, heading) {
 // lépésütem (rad/s) a világbeli sebességből; a petike 4,4 rad/m-es lépéshossza, felülről korlátozva.
 // A szerelő 0,95-ös tempója a mostani léptékben futás: ott a lépés hosszabb (stride), így a talp alig csúszik.
 export function stepRate(speedWorld) {
-  return Math.min(14, (speedWorld / METER) * 4.4);
+  return Math.min(16, (speedWorld / METER) * 4.4);
 }
 // lábkilengés: sétánál a petike 0,6-a, gyorsabb tempónál nagyobb lépés
 export function stride(speedWorld) {
-  return 0.6 + 0.3 * Math.min(1, Math.max(0, (speedWorld - 0.3) / 0.6));
+  return 0.6 + 0.4 * Math.min(1, Math.max(0, (speedWorld - 0.2) / 0.6));
 }
 
 // a szerelő guggol a kötéstálcánál és egy munkafázis után rövid ideig; ha közben elindul, feláll
