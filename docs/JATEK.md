@@ -86,4 +86,4 @@ Kábelt levélponttól kezdve bonthatsz. A szakasz visszakerül a készletbe, a 
 
 FPS-ben kattints középre. Ha a böngésző engedi a Pointer Lock használatát, a kurzor eltűnik és korlátlanul forgathatod a kamerát. Korlátozott előnézetben egy kör jelenik meg. A középtől kis távolságra folyamatos a fordulás, új kattintással megáll. A kurzor ilyenkor fizikailag elhagyhatja a játékot. A nyílbillentyűk is működnek. A megbízhatóbb rögzítéshez használd a helyi fejlesztői címet külön lapon.
 
-A mentés automatikus, böngészőhöz és webcímhez kötött. A különböző portok, a localhost, a 127.0.0.1 és a fájlként megnyitott példány külön állást használhatnak. Tiltott tárhelynél a játék használható, de az előrehaladás elveszhet. A korábbi HTML állása nem kerül át automatikusan.
+A mentés automatikus, böngészőhöz és webcímhez kötött. A különböző portok, a localhost és a 127.0.0.1 külön állást használhatnak; a fejlesztői változat címe http://127.0.0.1:5173. Tiltott tárhelynél a játék használható, de az előrehaladás elveszhet. A korábbi HTML állása nem kerül át automatikusan.

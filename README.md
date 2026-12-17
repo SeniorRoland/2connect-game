@@ -1,31 +1,32 @@
 # 2Connect | Terepszolgálat
 
-Magyar nyelvű, egyjátékos, voxelgrafikás optikai hálózatépítő szimulátor. A 0.4.0 a 2Connect-FPS-4 prototípus fejlesztői kiadása. A Node.js a fejlesztői kiszolgálót, a csomagolást és a teszteket futtatja. A játék a böngészőben fut. Nincs adatbázis, felhasználói fiók vagy külső API.
+Magyar nyelvű, egyjátékos, voxelgrafikás optikai hálózatépítő szimulátor. A 0.4.0 a 2Connect-FPS-4 prototípus fejlesztői kiadása. A projekt Vite-tal fut és épül, a forrás ES-modulokból áll (a petike-a-parkban projekttel azonos felépítés). A Node.js a fejlesztői kiszolgálót, a buildet és a teszteket futtatja. A játék a böngészőben fut. Nincs adatbázis, felhasználói fiók vagy külső API.
 
 ## Gyorsindítás Windows alatt
 
-A ZIP teljes tartalmát bontsd ki írható könyvtárba. A projekt gyökerében, a package.json mellett indíts terminált. A kipróbált környezet Node.js 24.24.0 és npm 11.21.3. A projektben megadott alsó határ Node.js 22.12. WebGL-képes asztali Chrome vagy Edge, billentyűzet és egér ajánlott.
+A projekt gyökerében, a package.json mellett indíts terminált. A kipróbált környezet Node.js 26.10.0 és npm 11.19.1. A projektben megadott alsó határ Node.js 22.12 (a Vite 8 miatt). WebGL-képes asztali Chrome vagy Edge, billentyűzet és egér ajánlott.
 
 ```powershell
 node --version
-npm.cmd ci
-npm.cmd run dev
+npm ci
+npm run dev
 ```
 
-Nyisd meg a [helyi játékot](http://127.0.0.1:5173/). Mentés után frissítsd az oldalt. A kiszolgáló kérésenként újra összeállítja a HTML-t. Leállítás Ctrl+C. Foglalt port esetén állítsd be a `$env:PORT = "5180"` változót indítás előtt. Más porton a böngésző külön mentést használ. Linuxon és macOS-en az npm.cmd helyett npm használható.
+Windowson a `start.bat` ugyanezt teszi (első indításkor telepít is). Nyisd meg a [helyi játékot](http://127.0.0.1:5173/). A Vite mentéskor automatikusan frissíti az oldalt. Leállítás Ctrl+C. A port rögzített (5173): ha foglalt, a Vite hibával leáll, mert más címen a böngésző külön mentést használna. Ha a PowerShell tiltja az `npm` szkriptet, használd az `npm.cmd` alakot.
 
-**Azonnali játék** – a ZIP tartalmazza a kész dist/index.html fájlt is. Ez internet és Node.js nélkül megnyitható. A src/index.html fejlesztői sablon, közvetlenül nem használható. Az első npm ci internetkapcsolatot vagy megfelelő gyorsítótárat igényel.
+**Kész változat** – az `npm run build` a `dist/` mappába többfájlos változatot készít (index.html, assets/, a Three.js külön fájlban). Ez relatív hivatkozásokat használ, bármilyen statikus kiszolgálóról vagy almappából futtatható (`npm run preview` helyben a 4173-as porton). Fájlként (file://) megnyitva a böngésző nem tölti be a modulokat. Az első npm ci internetkapcsolatot vagy megfelelő gyorsítótárat igényel.
 
 ## Parancsok
 
 | Parancs | Eredmény |
 |---|---|
 | npm ci | Pontos függőségek a lockfájlból, a meglévő node_modules újratelepül |
-| npm start vagy npm run dev | Kiszolgálás a helyi gépen |
-| npm test | Hálózati és inventorilogikai tesztek a Node beépített tesztfuttatójával |
-| npm run test:browser | Új build és fej nélküli Chrome-próba |
-| npm run build | Önálló dist/index.html, a korábbi kimenet felülíródik |
-| npm run format | Prettier átírja a forrást, szkripteket, teszteket és a package.json-t |
+| npm start vagy npm run dev | Vite fejlesztői szerver a http://127.0.0.1:5173 címen |
+| npm test | Hálózati, inventori- és panellogikai tesztek a Node beépített tesztfuttatójával (`tests/*.test.mjs`) |
+| npm run test:browser | Vite-build, helyi kiszolgáló és fej nélküli Chrome-próba |
+| npm run build | Többfájlos build a dist/ mappába, a korábbi kimenet felülíródik |
+| npm run preview | A build kiszolgálása a http://127.0.0.1:4173 címen |
+| npm run format | Prettier átírja a forrást, a teszteket, a package.json-t, az index.html-t és a vite.config.js-t |
 
 A böngészőteszt alapértelmezésben telepített Chrome-ot keres. Másik Chromium esetén PowerShellben például `$env:CHROME_PATH = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"`, majd `npm.cmd run test:browser`. A playwright-core nem tölt le böngészőt.
 
@@ -36,4 +37,4 @@ A böngészőteszt alapértelmezésben telepített Chrome-ot keres. Másik Chrom
 - [Tesztelés és továbbfejlesztés](docs/FEJLESZTES.md) – ellenőrzőlista, hibakeresés, javasolt feladatok.
 - [Claude Code projektutasítás](CLAUDE.md) – a gyökérben indítsd a telepített Claude Code-ot a `claude` paranccsal. A játék futtatásához erre nincs szükség.
 
-A Three.js 0.160.0 verzió a korábbi prototípussal egyezik. MIT licence a THREE-LICENSE.txt fájlban és a generált HTML-ben található. A saját játék nyilvános terjesztési feltételeiről a tulajdonos dönt.
+A Three.js 0.187.0 verzió a petike-a-parkban projekttel egyezik. MIT licence a THREE-LICENSE.txt fájlban és a node_modules/three/LICENSE fájlban található. A saját játék nyilvános terjesztési feltételeiről a tulajdonos dönt.

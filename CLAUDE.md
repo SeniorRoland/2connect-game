@@ -5,19 +5,20 @@ Magyarul kommunikálj. A felület, súgó és dokumentáció magyar. A kódban t
 ## Munka indításakor
 
 1. Olvasd el a README.md és a docs/ARCHITEKTURA.md fájlt. Funkcionális változás előtt olvasd el a docs/JATEK.md megfelelő részét. A tesztmátrix a docs/FEJLESZTES.md-ben van.
-2. Ha Git-munkapéldányban dolgozol, nézd meg a git status --short eredményét. Őrizd meg a felhasználó változtatásait. A ZIP nem tartalmaz Git-előzményt.
-3. Ellenőrizd a Node-verziót. Hiányzó függőségeknél npm ci, Windowson szükség esetén npm.cmd ci. Futtasd az npm test parancsot a kiindulási állapothoz.
-4. A src/index.html határozza meg a betöltési sorrendet. A játék klasszikus böngészőszkripteket használ, közös globális névtérrel. A scripts és tests fájlok Node ESM modulok. Ne tedd át egyetlen böngészőfájlt önmagában modulmódba. A generált onclick kezelők név szerint hívnak globális függvényeket.
-5. A src fájlokat módosítsd. A dist/index.html generált, a node_modules harmadik fél kódja. Új kliensfájlt a sablonban is vegyél fel. Függőségváltáskor frissítsd a package-lock.json-t.
+2. Nézd meg a git status --short eredményét, és őrizd meg a felhasználó változtatásait. Minden fejlesztés új feature ágon indul (`feature/<rövid-név>`); a `develop`-ba olvasztás és a push csak a felhasználó kérésére történik.
+3. Ellenőrizd a Node-verziót (legalább 22.12, a Vite 8 miatt). Hiányzó függőségeknél npm ci, Windowson szükség esetén npm.cmd ci. Futtasd az npm test parancsot a kiindulási állapothoz.
+4. A játék Vite-tal futó ES-modulokból áll; a belépési pont a gyökérbeli index.html-ből betöltött src/main.js. A több modulból írt állapot a `G` objektumon él (src/state.js), egy importált változót a fogadó modul nem írhat felül. Mellékhatás (eseménykezelő, képkocka-ciklus, WebGL-renderer) csak a main.js-ből hívott `setup…`/`startRenderer` függvényekben legyen, így a logikai modulok Node-tesztből is importálhatók. A panelgombok `btn(felirat, művelet, ...argumentumok)` alakban `data-action` attribútumot kapnak; az új műveletet az src/actions.js `actions` térképébe vedd fel. Szöveges onclick kezelőt ne írj.
+5. A src fájlokat módosítsd. A dist/ generált, a node_modules harmadik fél kódja. Új modult importtal kösd be (a main.js `window.__game` hibakereső fogantyújába is). Függőségváltáskor frissítsd a package-lock.json-t. A Three.js verziója a petike-a-parkban projekttel egyezik (0.187.0).
 
 ## Megőrzendő működés
 
-- Egy önálló offline HTML legyen előállítható. Az alapjáték nem igényel háttérszolgáltatást, CDN-t, API-kulcsot vagy bejelentkezést.
+- Az npm run build többfájlos, relatív hivatkozású dist/ mappát készít, amely bármely statikus kiszolgálóról fut. Az alapjáték nem igényel háttérszolgáltatást, CDN-t, API-kulcsot vagy bejelentkezést.
+- A fejlesztői szerver címe 127.0.0.1:5173 marad: a böngésző a mentést (localStorage field3) címenként tárolja.
 - FPS-ben gyalog A/D oldalazás, autóban kormányzás. Esc oldja a rögzítést. Az előnézetben tiltott Pointer Lock esetén a kis körös vezérlés és a nyilak maradjanak használhatók. A böngésző korlátozásait tartsd tiszteletben.
 - Izometrikus indulás, 90 fokos forgatás, takaráskor áttetszőség, ritka gyalogos- és állatforgalom. TPS nincs.
 - A kábel kiépítése, a doboz felszerelése és az optikai folytonosság három külön művelet. Csak a megfelelő szálon érkező jel aktivál házat. Az osztó bemenet és az osztó kimenetek iránya lényeges.
 - A field3 mentés szerkezetének változtatásakor készíts visszafelé kompatibilis betöltést és régi mintával regressziós tesztet. Ne használj éles játékosmentést új játék tesztelésére.
-- Az innerHTML és a szöveges eseménykezelők miatt új, felhasználótól származó adatokat DOM API-val, textContenttel jeleníts meg.
+- Az innerHTML-alapú panelek miatt új, felhasználótól származó adatokat DOM API-val, textContenttel jeleníts meg.
 
 ## Átadás előtt
 
