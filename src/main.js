@@ -32,6 +32,7 @@ import { setupPointer } from "./pointer.js";
 import { setupLoop } from "./loop.js";
 import { setupActions } from "./actions.js";
 import * as actionsModule from "./actions.js";
+import * as cameraModule from "./camera.js";
 
 startRenderer();
 try {
@@ -134,4 +135,5 @@ window.__game = Object.assign(
   pointerModule,
   loopModule,
   actionsModule,
+  cameraModule,
 );
