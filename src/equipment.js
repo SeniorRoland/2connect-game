@@ -29,11 +29,14 @@ function nearRear() {
     sideways = -dx * Math.sin(van.a) + dy * Math.cos(van.a);
   return forward < -0.32 && forward > -1.05 && Math.abs(sideways) < 0.55;
 }
+let cargoSection = null;
 function openCargo() {
   if (ride || start || !nearRear())
     return say("Állj az autó hátsó ajtajához gyalog.");
   doorOpen = !doorOpen;
-  if (doorOpen) inventory();
+  cargoSection = null;
+  if (doorOpen && mode == 2) inventory();
+  else if (doorOpen) say("Nézz egy feliratozott tárolóra, majd nyomj E-t.");
   else say("A hátsó ajtó bezárva.");
 }
 function transfer(kind, i, tech, direction) {
@@ -70,9 +73,10 @@ function transfer(kind, i, tech, direction) {
   save();
   inventory();
 }
-function inventory() {
+function inventory(section = cargoSection) {
   if (ride || !doorOpen || !nearRear())
     return say("A raktérhez nyisd ki a hátsó ajtót, és állj mögé.");
+  cargoSection = section;
   ensureInventory();
   view = "bag";
   let row = (name, stock, carried, kind, i, tech = 0) =>
@@ -86,7 +90,9 @@ function inventory() {
     btn("Visszatesz", "transfer('" + kind + "'," + i + "," + tech + ",-1)") +
     "</p>";
   panel(
-    "Nyitott hátsó raktér és inventori",
+    section
+      ? cargoLabel(section) + " · raktér és inventori"
+      : "Nyitott hátsó raktér és inventori",
     '<div class="cargo-display" aria-label="A raktér tartalma">' +
       '<div><span class="cargo-icon">◉</span><b>Kábeldobok</b><br>' +
       g.stock.reduce((a, b) => a + b, 0) +
@@ -95,31 +101,38 @@ function inventory() {
       ' db</div><div><span class="cargo-icon">⑂</span><b>Osztók</b><br>' +
       [...g.split, ...g.splitFBT].reduce((a, b) => a + b, 0) +
       " db</div></div>" +
-      "<p>Több felszerelést is felvehetsz. Kiválasztás: I.</p><h3>Kábelek</h3>" +
-      types
-        .map((t, i) =>
-          row(t.join(" × "), g.stock[i], g.carried.cables[i], "cable", i),
-        )
-        .join("") +
-      "<h3>Passzív berendezések</h3>" +
-      row(boxTypes[0], g.boxes, g.carried.boxes[0], "box", 0) +
-      "<h3>Osztók</h3>" +
-      splitterTypes
-        .map((tech, t) =>
-          sizes
-            .map((s, i) =>
-              row(
-                tech + " 1:" + s,
-                (t == 0 ? g.split : g.splitFBT)[i],
-                g.carried.splitters[t][i],
-                "splitter",
-                i,
-                t,
-              ),
+      "<p>Több felszerelést is felvehetsz. Kiválasztás: I.</p>" +
+      (!section || section == "cable"
+        ? "<h3>Kábelek</h3>" +
+          types
+            .map((t, i) =>
+              row(t.join(" × "), g.stock[i], g.carried.cables[i], "cable", i),
             )
-            .join(""),
-        )
-        .join("") +
+            .join("")
+        : "") +
+      (!section || section == "box"
+        ? "<h3>Passzív berendezések</h3>" +
+          row(boxTypes[0], g.boxes, g.carried.boxes[0], "box", 0)
+        : "") +
+      (!section || section == "splitter"
+        ? "<h3>Osztók</h3>" +
+          splitterTypes
+            .map((tech, t) =>
+              sizes
+                .map((s, i) =>
+                  row(
+                    tech + " 1:" + s,
+                    (t == 0 ? g.split : g.splitFBT)[i],
+                    g.carried.splitters[t][i],
+                    "splitter",
+                    i,
+                    t,
+                  ),
+                )
+                .join(""),
+            )
+            .join("")
+        : "") +
       btn("Inventori megtekintése · I", "showCarried()"),
   );
 }
@@ -166,7 +179,11 @@ function showCarried() {
     "Inventori",
     "<p>Kiválasztva: " +
       (hand || "semmi") +
-      "</p><h3>Kábelek</h3>" +
+      "</p>" +
+      (start
+        ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable()")
+        : "") +
+      "<h3>Kábelek</h3>" +
       (cableButtons || "<p>Nincs kábel.</p>") +
       "<h3>Passzív berendezések</h3>" +
       (boxButtons || "<p>Nincs passzív berendezés.</p>") +
@@ -174,6 +191,13 @@ function showCarried() {
       splitters +
       btn("Kiválasztás megszüntetése", "equip('none',0)"),
   );
+}
+function cancelCable() {
+  if (!start) return;
+  start = null;
+  save();
+  hide();
+  say("Kábellehelyezés megszakítva; a kábel az inventoriban maradt.");
 }
 function equip(kind, i) {
   if (start) return say("Előbb fejezd be vagy vond vissza a kábelt.");
@@ -212,14 +236,23 @@ function act() {
       if (n.t == "H" || (n.t != "K" && !incoming(n).length))
         return say("A központból vagy betáplált pontból indulj.");
       start = n.id;
+      say("Első vég rögzítve. X: lehelyezés megszakítása.");
     } else {
       if (
-        !["KO", "OO", "OA", "AO", "OH", "AH"].includes(node(start).t + n.t) ||
+        !["KO", "OO", "OA", "AO", "AA", "OH", "AH"].includes(
+          node(start).t + n.t,
+        ) ||
         incoming(n).length
       )
         return say("Másik, szabad végpontot válassz.");
       if (!g.carried.cables[g.tool])
         return say("Nincs kiválasztott kábel az inventoriban.");
+      if (n.t == "H" && types[g.tool][0] * types[g.tool][1] < apartmentCount(n))
+        return say(
+          "Ehhez a házhoz legalább " +
+            apartmentCount(n) +
+            " szálas bekötőkábel szükséges.",
+        );
       g.edges.push({ a: start, b: n.id, id: ++g.serial, k: g.tool });
       g.carried.cables[g.tool]--;
       hand = "";
@@ -236,6 +269,15 @@ function inspect(n) {
   panel(
     "Hálózati pont · " + sel,
     (active.has(sel) ? "● Van jel" : "Nincs jel") +
+      (n.t == "H" && apartmentCount(n) > 1
+        ? "<p>" +
+          apartmentCount(n) +
+          " lakás · " +
+          receivedFibers(n).length +
+          " / " +
+          apartmentCount(n) +
+          " szükséges szálon van jel</p>"
+        : "") +
       (n.box
         ? "<p>" +
           (n.boxType || "Kötődoboz") +
@@ -307,7 +349,10 @@ function cut(id) {
       .filter((l) => fibers.includes(l[0]) && /^D\d+$/.test(l[1]))
       .map((l) => l[1]);
     for (let root of roots) detachSplitter(n, root);
-    if (n.links.some((l) => l.some((f) => fibers.includes(f))) || roots.length) {
+    if (
+      n.links.some((l) => l.some((f) => fibers.includes(f))) ||
+      roots.length
+    ) {
       n.links = n.links.filter((l) => !l.some((f) => fibers.includes(f)));
       n.history = [];
     }

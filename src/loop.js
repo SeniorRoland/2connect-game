@@ -1,3 +1,19 @@
+function vehiclePersonDistance(person, position, heading) {
+  let dx = person.x - position.x,
+    dy = person.y - position.y,
+    along = dx * cos(heading) + dy * sin(heading),
+    across = -dx * sin(heading) + dy * cos(heading);
+  return hypot(
+    Math.max(0, Math.abs(along) - 0.46),
+    Math.max(0, Math.abs(across) - 0.23),
+  );
+}
+function personBlocksMovement(person, from, to, driving, heading) {
+  let distance = driving
+    ? (point) => vehiclePersonDistance(person, point, heading)
+    : (point) => dist(person, point);
+  return distance(to) < Math.min(distance(from), driving ? 0.07 : 0.25);
+}
 function frame(time) {
   if (!playingFPS() && (soft || pending || document.pointerLockElement === cv))
     release();
@@ -35,22 +51,25 @@ function frame(time) {
   if (view == "play") {
     let forward = +!!keys.w - +!!keys.s,
       side = +!!keys.d - +!!keys.a;
-    wheelTurn = ride ? side * 0.48 : 0;
-    if (ride || mode != 1) {
+    if (ride) {
+      let motion = vehicleStep(vehicleSpeed, wheelTurn, forward, side, dt);
+      vehicleSpeed = motion.speed;
+      wheelTurn = motion.steer;
+      angle += motion.turn;
+    } else if (mode != 1) {
       angle += side * dt * 2;
       side = 0;
     }
-    let speed = (dt * (ride ? 2.45 : 0.95)) / Math.max(1, hypot(forward, side)),
-      step = speed * forward;
+    if (ride) side = 0;
+    let speed = (dt * 0.95) / Math.max(1, hypot(forward, side)),
+      step = ride ? vehicleSpeed * dt : speed * forward;
     let p = {
       x: me.x + step * cos(angle) - speed * side * sin(angle),
       y: me.y + step * sin(angle) + speed * side * cos(angle),
     };
     let oldMe = me;
     if (
-      !people.some(
-        (o) => dist(o, p) < Math.min(dist(o, me), ride ? 0.54 : 0.25),
-      ) &&
+      !people.some((o) => personBlocksMovement(o, me, p, ride, angle)) &&
       Math.abs(p.x) < 5.65 &&
       Math.abs(p.y) < 5.65 &&
       !g.nodes.some(
@@ -61,7 +80,8 @@ function frame(time) {
     )
       me = p;
     if (ride) {
-      wheelSpin += dist(oldMe, me) * Math.sign(forward) / 0.105;
+      if (me === oldMe && step) vehicleSpeed = 0;
+      wheelSpin += (dist(oldMe, me) * Math.sign(step)) / 0.105;
       Object.assign(van, me, { a: angle });
     }
     phase = step ? phase + dt * 13 : 0;
@@ -73,6 +93,18 @@ function frame(time) {
   if (view == "map") map();
   else scene();
   guide();
+  let cargo =
+    mode == 1 && !ride && doorOpen && nearRear() && view == "play"
+      ? cargoTarget()
+      : null;
+  if (cargo) {
+    c.fillStyle = "white";
+    c.fillText("E · " + cargoLabel(cargo), W / 2, H / 2 + 25);
+  }
+  if (mode == 1 && !ride && doorOpen && nearRear() && view == "play") {
+    c.fillStyle = "white";
+    c.fillText("+", W / 2, H / 2);
+  }
   document.querySelector("header").innerHTML =
     "<strong>2Connect</strong>" +
     g.town +
@@ -80,7 +112,9 @@ function frame(time) {
     g.nodes.filter((n) => n.t == "H" && active.has(n.id)).length +
     " / " +
     g.nodes.filter((n) => n.t == "H").length +
-    " ház</b>";
+    " ház</b>　" +
+    g.progress.xp +
+    " XP";
   $("tip").innerHTML =
     view == "map"
       ? "Zöld • van jel<br>Piros • szakadás<br>Szürke • nincs jel<br>Kék nyíl • szerelő"
@@ -94,7 +128,9 @@ function frame(time) {
         (time < until
           ? notice
           : !g.edges.length && !hand
-            ? "B az autó hátuljánál • Nyisd ki a rakteret."
+            ? doorOpen && mode == 1 && nearRear()
+              ? "Nézz egy tárolóra • E választás"
+              : "B az autó hátuljánál • Nyisd ki a rakteret."
             : start
               ? "E • Második vég rögzítése　X • Mégse"
               : hand
@@ -107,9 +143,12 @@ function frame(time) {
         (ride
           ? "F　Kiszállás"
           : (nearRear() && !start
-              ? "B　Hátsó ajtó " + (doorOpen ? "bezárása　 " : "nyitása　 ")
+              ? "B　Hátsó ajtó " +
+                (doorOpen ? "bezárása　 " : "nyitása　 ") +
+                (cargo ? "E　" + cargoLabel(cargo) + "　" : "")
               : "") +
             (dist(me, van) < 0.88 && !start ? "F　Beszállás　 " : "") +
+            (start ? "X　Kábel megszakítása　 " : "") +
             (near
               ? "E　" + near.id + (near.box ? "　 T　Kötéstálca" : "")
               : "")) +

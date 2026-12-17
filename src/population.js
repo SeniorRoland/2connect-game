@@ -1,5 +1,21 @@
 let people = [],
   populationMap;
+function sidewalkPoint(road, t, side) {
+  let position = t * (road.length - 1),
+    index = Math.min(road.length - 2, Math.floor(position)),
+    f = position - index,
+    [ax, ay] = road[index],
+    [bx, by] = road[index + 1],
+    dx = bx - ax,
+    dy = by - ay,
+    length = Math.hypot(dx, dy),
+    offset = ((roadHalf + shoulderHalf) / 2) * side;
+  return {
+    x: ax + dx * f - (dy / length) * offset,
+    y: ay + dy * f + (dx / length) * offset,
+    heading: Math.atan2(dy, dx),
+  };
+}
 function clearPath(p, self) {
   return (
     dist(p, van) > 0.58 &&
@@ -18,20 +34,17 @@ function walk(dt) {
     populationMap = g;
     people = [];
     for (let i = 0; i < 6; i++) {
-      let axis = i % 2 ? "y" : "x",
-        cross = i % 2 ? "x" : "y",
-        origin = i % 2 ? -3 : 0;
       let o = {
-        axis,
-        origin,
-        [cross]: (Math.floor(i / 2) - 1) * 3 + (i % 2 ? -0.31 : 0.31),
+        road: i,
+        side: i % 2 ? -1 : 1,
         dir: i % 2 ? -1 : 1,
         kind: [0, 1, 0, 2, 0, 0][i],
         speed: [0.21, 0.26, 0.18, 0.29, 0.22, 0.19][i],
         pause: 0,
       };
-      for (let j of [1.5, 0.57, 2.43, 1, 2]) {
-        o[axis] = origin + j;
+      for (let t of [0.35, 0.45, 0.55, 0.65, 0.25, 0.75]) {
+        o.t = t;
+        Object.assign(o, sidewalkPoint(roads()[o.road], t, o.side));
         if (clearPath(o, o)) {
           people.push(o);
           break;
@@ -43,13 +56,21 @@ function walk(dt) {
   for (let o of people) {
     o.moving = false;
     if ((o.pause -= dt) > 0) continue;
-    let a = o.axis,
-      p = { ...o, [a]: o[a] + o.dir * dt * o.speed };
-    if (p[a] < o.origin + 0.52 || p[a] > o.origin + 2.48 || !clearPath(p, o)) {
+    let road = roads()[o.road],
+      length = road.reduce(
+        (sum, p, i) =>
+          i
+            ? sum + Math.hypot(p[0] - road[i - 1][0], p[1] - road[i - 1][1])
+            : 0,
+        0,
+      ),
+      t = o.t + (o.dir * dt * o.speed) / length,
+      p = sidewalkPoint(road, Math.max(0, Math.min(1, t)), o.side);
+    if (t < 0.08 || t > 0.92 || !clearPath(p, o)) {
       o.dir *= -1;
       o.pause = 0.65 + Math.random() * 1.5;
     } else {
-      o[a] = p[a];
+      Object.assign(o, p, { t });
       o.moving = true;
     }
   }
@@ -57,30 +78,27 @@ function walk(dt) {
 function life(t) {
   for (let [i, o] of people.entries()) {
     let { x, y, kind } = o,
-      m = modelAt(
-        x,
-        y,
-        (o.axis == "y" ? Math.PI / 2 : 0) + (o.dir < 0 ? Math.PI : 0),
-      ),
+      m = modelAt(x, y, (o.heading || 0) + (o.dir < 0 ? Math.PI : 0)),
       step = o.moving ? 0.03 * sin(t * 7 + i) : 0;
     let k = kind == 1 ? 0xdf8734 : 0x935335;
     m(0, 0, 0.005, 0.111, 0.063, 0.003, 0x4b6068);
     if (!kind) {
+      let shirt = [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],
+        skin = [0xf4bf91, 0xc98d68, 0x9c6a4d, 0xe7b08c][i % 4],
+        hair = [0x543b32, 0x292c33, 0x71533c, 0x342b28][i % 4];
       for (let s of [-1, 1]) {
         m(step * s, 0.031 * s, 0.01, 0.024, 0.024, 0.118, 0x314769);
-        m(-step * s, 0.069 * s, 0.14, 0.02, 0.018, 0.092, 0xf1ba8c);
+        m(step * s + 0.018, 0.031 * s, 0.006, 0.037, 0.026, 0.022, 0x202c38);
+        m(-step * s, 0.069 * s, 0.17, 0.022, 0.02, 0.075, shirt);
+        m(-step * s, 0.069 * s, 0.13, 0.018, 0.017, 0.045, skin);
+        m(0.042, s * 0.021, 0.285, 0.004, 0.006, 0.009, 0x202a30);
       }
-      m(
-        0,
-        0,
-        0.127,
-        0.046,
-        0.057,
-        0.118,
-        [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],
-      );
-      m(0, 0, 0.244, 0.041, 0.046, 0.081, 0xf4bf91);
-      m(-0.006, 0, 0.309, 0.047, 0.05, 0.035, 0x543b32);
+      m(0, 0, 0.127, 0.046, 0.057, 0.118, shirt);
+      m(0, 0, 0.22, 0.02, 0.022, 0.03, skin);
+      m(0, 0, 0.244, 0.041, 0.046, 0.081, skin);
+      m(-0.006, 0, 0.309, 0.047, 0.05, 0.035, hair);
+      m(-0.039, 0, 0.27, 0.008, 0.046, 0.043, hair);
+      m(0.046, 0, 0.262, 0.008, 0.015, 0.009, 0xa26452);
     } else {
       let h = kind == 1 ? 0.064 : 0.093;
       for (let s of [-1, 1])
@@ -95,12 +113,22 @@ function life(t) {
             k,
           );
       m(0, 0, h, h * 1.17, 0.045, 0.067, k);
+      m(
+        -0.025,
+        0,
+        h + 0.008,
+        h * 0.45,
+        0.048,
+        0.022,
+        kind == 1 ? 0xf3bd7a : 0xb99d81,
+      );
       m(h, 0, h + 0.04, 0.044, 0.045, 0.077, k);
       for (let s of [-1, 1]) {
         m(h, s * 0.031, h + 0.11, 0.017, 0.013, 0.028, 0x50342b);
         m(h + 0.045, s * 0.023, h + 0.081, 0.005, 0.007, 0.009, 0x201e23);
       }
       m(h + 0.055, 0, h + 0.045, 0.023, 0.024, 0.027, 0xffdfbf);
+      m(h + 0.078, 0, h + 0.06, 0.008, 0.012, 0.01, 0x292529);
       m(
         -h * 1.22,
         0.025 * sin(t * 6),

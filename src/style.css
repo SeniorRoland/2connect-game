@@ -91,20 +91,25 @@ small {
   max-width: 290px;
 }
 .tray {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 1.05fr) minmax(0, 1fr);
+  gap: 12px;
   position: relative;
+  align-items: start;
 }
 .tray button {
   display: block;
   width: 100%;
-  border-left: 10px solid var(--color);
+  box-sizing: border-box;
+  margin: 2px 0;
+  padding: 5px 7px;
+  font-size: 12px;
 }
 svg {
   pointer-events: none;
 }
-.tray div {
-  width: 31%;
+.tray > div {
+  min-width: 0;
 }
 .tray h3 {
   color: #65efc5;
@@ -114,8 +119,8 @@ svg {
   border: 1px solid #789;
   border-left-width: 5px;
   border-radius: 10px;
-  padding: 8px;
-  margin: 8px 0;
+  padding: 5px;
+  margin: 5px 0;
   background: #173248;
 }
 .tray .splitter.level-1 {
@@ -175,6 +180,11 @@ svg {
 .tray details {
   width: 100%;
   margin: 4px 0;
+  padding: 3px 4px 3px 8px;
+  box-sizing: border-box;
+  border-left: 6px solid #718695;
+  border-radius: 8px;
+  background: #142a3b;
 }
 .tray details summary {
   cursor: pointer;
@@ -189,7 +199,10 @@ svg {
 }
 .tray .fiber.bound {
   border-left-color: #429aff;
-  opacity: 0.72;
+}
+.tray .fiber.other {
+  border-left-color: #ffba52;
+  background: #513e2b;
 }
 .tray .fiber.cut {
   border-left-color: #ff9623;
@@ -203,10 +216,10 @@ svg {
 }
 .fiber-line {
   display: inline-block;
-  width: 28px;
-  height: 3px;
-  margin-right: 8px;
-  background: #63edcc;
+  width: 18px;
+  height: 4px;
+  margin-right: 5px;
+  background: var(--fiber-color);
   vertical-align: middle;
 }
 .cut-action,
@@ -226,10 +239,30 @@ svg {
   color: #102338;
   background: #63edcc;
   border-radius: 6px;
-  padding: 4px 6px;
+  padding: 2px 4px;
+}
+.splitter-toggle {
+  display: inline-block;
+  margin-left: 5px;
+  color: #63edcc;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 11px;
+}
+.splitter-choices:not([hidden]) {
+  display: block;
+}
+.bound-marker {
+  display: block;
+  color: #b8d7f6;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.fiber.other .bound-marker {
+  color: #ffcf82;
 }
 .tray .splitter.nested {
-  margin-left: 14px;
+  margin-left: 8px;
   background: #3a301d;
   border-left-color: #ff9623;
 }
@@ -263,6 +296,15 @@ svg {
 .tray details {
   margin: 4px 0;
   width: 100%;
+}
+@media (max-width: 700px) {
+  .tray {
+    grid-template-columns: minmax(120px, 1fr) minmax(150px, 1fr) minmax(
+        120px,
+        1fr
+      );
+    overflow-x: auto;
+  }
 }
 .tray summary {
   cursor: pointer;

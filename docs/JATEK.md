@@ -2,6 +2,16 @@
 
 A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejléc az aktív házak számát mutatja. Az összes ház bekötése után folytatható a karbantartás. Nincs időkorlát vagy külön győzelmi képernyő.
 
+Az új településeken különböző méretű családi házak és négylakásos társasházak állnak. A társasház felirata mutatja a lakások számát. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A régi mentések házai egylakásosak maradnak.
+
+## Tapasztalati pontok
+
+Egy ház első sikeres bekötésekor XP jár, és az eredmény a fejlécben látható. A hosszabb és nagyobb kapacitású kábel, a kötődoboz és az osztó növeli az útvonal költségét, így csökkenti a jutalmat. A ténylegesen jelet szállító közös eszközök költsége az adott pillanatban ezeket használó aktív házak között oszlik meg; társasháznál az összes élő bekötőszál útja számít. A jutalom `max(1, kerekítve(1000 / (1 + megosztott költség)))` XP; a kábel költsége a hossza szorozva az 1×1, 1×4, 2×6 és 4×6 típushoz rendelt 1, 1,3, 1,8 és 2,4 értékkel. Egy használt doboz költsége 0,8, az osztóé `0,6 + 0,2 × kimenetszám`.
+
+Az új települések utcái enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb járdák mentén fák és gyalogosok is megjelennek; az autó megáll a közvetlenül előtte álló szereplőnél, de a járdán álló mellett elhaladhat. A korábbi mentések utcái nem rendeződnek át.
+
+A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, illetve a hibajavítás nem ad újabb XP-t. A már kiosztott pont nem változik, ha később több ház osztozik a hálózaton. Korábbi mentés betöltésekor a már aktív házak jutalmazottnak számítanak, de nem kapnak visszamenőleg pontot.
+
 ## Kezelés
 
 | Billentyű | Funkció |
@@ -14,16 +24,18 @@ A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejl�
 | Egérhúzás | Izometrikus gyalogos irányváltás |
 | Kattintás, egér vagy négy nyíl | FPS-ben körülnézés gyalogosan |
 | F | Beszállás az autó közelében vagy kiszállás |
-| B | Hátsó ajtó nyitása és raktér megnyitása, illetve ajtó zárása, gyalog az autó mögött |
+| B | Hátsó ajtó nyitása vagy zárása gyalog az autó mögött; izometrikus nézetben a raktárpanel is megnyílik |
 | I | Inventori megtekintése és eszköz kiválasztása gyalog |
-| E | Kiválasztott eszköz használata, üres kézzel vizsgálat és helyszíni eszközválasztás |
-| X | Első rögzítés törlése, a kábel kézben marad |
+| E | FPS-ben a célzott raktári tároló választója; egyébként kiválasztott eszköz használata vagy vizsgálat |
+| X | Kábellehelyezés megszakítása, a kábel az inventoriban és kézben marad |
 | T | Kötéstálca a közeli doboznál |
 | M | Térkép megnyitása és bezárása |
 | H | Súgó, hibaszimuláció vagy új játék 1–20 házzal |
 | Esc | Egér felszabadítása, panel vagy térkép bezárása |
 
-A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. A játék a legközelebbi elérhető ponttal dolgozik. Állj az autó mögé, és B-vel nyisd ki a hátsó ajtót: a megjelenő raktérpanelről több kábelt, kötődobozt és különböző méretű PLC vagy FBT osztót is felvehetsz vagy visszatehetsz. Esc bezárja a panelt, de az ajtó nyitva marad; mögötte B-vel zárható, majd újra kinyitható. Beszálláskor az ajtó automatikusan bezárul. I-vel az autótól távol is megtekintheted az inventoridat, és kiválaszthatod a következő kábelt vagy kötődobozt. Üres kézzel E-nél a pont paneljén is választhatsz felszerelést. Az elkezdett kábel befejezéséig vagy visszavonásáig a raktér, az eszközváltás és a beszállás le van tiltva. X után a kábel az inventoriban marad.
+A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. Állj az autó mögé, és B-vel nyisd ki a hátsó ajtót. Izometrikus nézetben a teljes raktérpanel nyílik meg; FPS-ben nézz a feliratozott kábel-, kötődoboz- vagy osztótárolóra, majd E-vel nyisd meg annak választóját. A panelről felvehetsz vagy visszatehetsz felszerelést. Esc bezárja a panelt, az ajtó nyitva marad; mögötte B-vel zárható. Beszálláskor bezárul. I-vel az autótól távol is megtekintheted az inventoridat. Az elkezdett kábel befejezéséig vagy visszavonásáig a raktér, az eszközváltás és a beszállás le van tiltva. A lehelyezést X-szel vagy az inventori megszakításgombjával állíthatod le; a kábel az inventoriban és kézben marad.
+
+Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételkor fokozatosan lassul. A/D-vel kormányoz, de csak mozgásban fordul. Tolatáskor a fordulás iránya megfordul. F-fel csak közel álló autóból lehet kiszállni.
 
 ## Első bekötés
 
@@ -32,7 +44,7 @@ A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. A játék 
 3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. O2-nél E-vel szereld fel.
 4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. O2-nél E, majd egy H jelű háznál E. A fizikai út kész, a ház még inaktív.
 5. O2-nél T. A bal oldalon kattints a C1·P1·Sz1 szálra, majd a jobb oldalon a C2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
-6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A × jelű foglalt végpontra kattintva bonthatod a kötést.
+6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A kötés a kötéstálca táblázatában bontható.
 
 ## Két ház ellátása egy szálról
 
@@ -50,15 +62,21 @@ A ● a rendelkezésre álló jelet mutatja. A szín mellett mindig nézd a pás
 
 A kötéstálca bal és jobb oldala pászma szerint csoportosítja a szálakat. A P1, P2 és további címekre kattintva az adott csoport összecsukható vagy kinyitható. Az D azonosítók osztóbemenetet és osztókimenetet jelölnek.
 
-A bal oldali szabad szál vagy első szintű osztókimenet melletti gombokkal válaszd ki az inventoriban lévő PLC vagy FBT osztót és a méretét. Egy első szintű osztó közvetlenül optikai szálra kerül. A második szintű osztó egy első szintű osztókimenetre kapcsolódhat. Harmadik szint nem építhető. Leválasztáskor az érintett osztók visszakerülnek az inventoriba; a visszavonáshoz újra rendelkezésre kell állniuk.
+A bal oldali szabad szál vagy első szintű osztókimenet melletti „+ osztó” választóval válaszd ki az inventoriban lévő PLC vagy FBT osztót és a méretét. Egy első szintű osztó közvetlenül optikai szálra kerül. A második szintű osztó egy első szintű osztókimenetre kapcsolódhat. Harmadik szint nem építhető. Leválasztáskor az érintett osztók visszakerülnek az inventoriba; a visszavonáshoz újra rendelkezésre kell állniuk.
 
 A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat, jobb oldalon pedig a kimenő kábel szálait jeleníti meg. Az első szint zöld szegéllyel, a második narancssárga szegéllyel különül el. Egy osztó bemenete a bal oldali szálhoz vagy első szintű kimenethez köthető, kimenete pedig kimenő szálhoz vagy második szintű osztóbemenethez.
 
 Kötéstípusok: szál–szál kapcsolat „Átmenő”, szál–osztó vagy osztó–szál kapcsolat „Csatlakozó”. A még nem használt bal oldali szálon a „Vágott kötés” művelet „lezárt” állapotot hoz létre.
 
+A szál sorában a „Kötött” felirat és a kábelazonosítók mutatják az összeköttetést. A „Másik kábel” külön jelzi, ha a kapcsolat nem az éppen kiválasztott másik kábelhez vezet. Osztón keresztüli elágazásnál több kábelazonosító is megjelenhet. A foglalt végpontot új kötés előtt bontani kell.
+
 ## Térkép, javítás és bontás
 
 K a központ, O az oszlop, A az akna, H a ház. A kék nyíl a játékos. Zöld ponton van jel, szürke ponton nincs. A sárga kábel jel nélküli, a piros szakasz szakadt. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak szürkék.
+
+Az oszlop és az akna közötti kábel az oszlop akna felőli oldalán ereszkedik le, majd a föld alatt éri el az aknát. A föld alatti szakaszt a talaj eltakarja; a nyomvonala a térképen követhető.
+Betáplált aknából másik, szabad aknába is lehelyezhető kábel. Ez végig a föld alatt halad; mindkét fedél szélén sárga jel mutat a másik akna felé. A szálak összekötéséhez továbbra is kötődoboz szükséges.
+Az aknába telepített kötődoboz a fedélen látható türkiz keresztet kap, maga a berendezés nem áll ki az aknából.
 
 H alatt szimulálj hibát egy működő hálózaton. M-mel térj vissza. Üres kézzel menj a piros szakasz egyik végéhez, E, majd Szakadás javítása. Ha valamit tartasz, B alatt tedd vissza. Ellenőrizd újra a térképet. Ha a ház szürke marad, kövesd visszafelé a kötéseket, az osztó betápját és a további hibákat.
 

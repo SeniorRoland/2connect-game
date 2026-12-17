@@ -65,12 +65,41 @@ function traySnapshot(n) {
   });
   if (n.history.length > 60) n.history.shift();
 }
-function trayLinkClass(n, f, side) {
-  let l = n.links.find((x) => x[side == 0 ? 0 : 1] == f);
-  if (l) return l[1] == "CUT" ? "cut" : "bound";
-  let d = n.links.find((x) => x[0] == f);
-  if (d) return "bound";
-  return "free";
+function trayFiberStatus(n, f, otherCable) {
+  let link = n.links.find((l) => l[0] == f || l[1] == f);
+  if (!link) return { kind: "free", label: "Szabad" };
+  if (link[1] == "CUT") return { kind: "cut", label: "Vágott · lezárva" };
+  let seen = new Set(),
+    pending = [f],
+    cables = new Set(),
+    splitters = new Set();
+  while (pending.length) {
+    let port = pending.pop();
+    if (seen.has(port)) continue;
+    seen.add(port);
+    let cable = /^(C\d+)·/.exec(port);
+    if (cable && !f.startsWith(cable[1] + "·")) cables.add(cable[1]);
+    let splitter = /^(D\d+)(?:·\d+)?$/.exec(port);
+    if (splitter) {
+      splitters.add(splitter[1]);
+      let size = n.sp[+splitter[1].slice(1) - 1] || 0;
+      pending.push(splitter[1]);
+      for (let i = 1; i <= size; i++) pending.push(splitter[1] + "·" + i);
+    }
+    for (let [a, b] of n.links) {
+      if (b == "CUT") continue;
+      if (a == port) pending.push(b);
+      if (b == port) pending.push(a);
+    }
+  }
+  let names = [...cables].sort();
+  let selected = otherCable && cables.has("C" + otherCable);
+  return {
+    kind: names.length && !selected ? "other" : "bound",
+    label: names.length
+      ? (selected ? "Kötött · " : "Másik kábel · ") + names.join(", ")
+      : "Kötött · " + [...splitters].join(", "),
+  };
 }
 function tray() {
   view = "tray";
@@ -103,6 +132,36 @@ function tray() {
         .join("") +
       "</select>"
     );
+  }
+  function splitterChoices(source, level) {
+    let options = splitterTypes
+      .map((tech, t) =>
+        sizes
+          .map((s, i) =>
+            g.carried.splitters[t][i]
+              ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(' +
+                level +
+                ",this.dataset.source," +
+                i +
+                "," +
+                t +
+                ')" data-source="' +
+                source +
+                '">' +
+                tech +
+                " 1:" +
+                s +
+                "</span>"
+              : "",
+          )
+          .join(""),
+      )
+      .join("");
+    return options
+      ? '<span class="splitter-toggle" onclick="event.stopPropagation();this.nextElementSibling.hidden=!this.nextElementSibling.hidden">+ osztó</span><span class="splitter-choices" hidden>' +
+          options +
+          "</span>"
+      : "";
   }
   function groupFibers(arr, side) {
     let byP = new Map();
@@ -141,34 +200,13 @@ function tray() {
           visible
             .map((f) => {
               let pos = trayFiberPosition(f),
-                used = n.links.find((l) => l[side == 0 ? 0 : 1] == f),
-                cut = isCut(f),
+                status = trayFiberStatus(n, f, side == 0 ? st.right : st.left),
+                used = status.kind != "free",
+                cut = status.kind == "cut",
                 cls = chosen == f ? "on " : "";
-              cls += cut ? "cut " : used ? "bound " : "free ";
+              cls += status.kind + " ";
               let splitAdd =
-                side == 0 && !used && !cut
-                  ? splitterTypes
-                      .map((tech, t) =>
-                        sizes
-                          .map((s, i) =>
-                            g.carried.splitters[t][i]
-                              ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(1,this.dataset.source,' +
-                                i +
-                                "," +
-                                t +
-                                ')" data-source="' +
-                                f +
-                                '">+ 1. szint ' +
-                                tech +
-                                " 1:" +
-                                s +
-                                "</span>"
-                              : "",
-                          )
-                          .join(""),
-                      )
-                      .join("")
-                  : "";
+                side == 0 && !used && !cut ? splitterChoices(f, 1) : "";
               return (
                 '<button id="' +
                 f +
@@ -181,20 +219,27 @@ function tray() {
                 ')" ondragover="event.preventEventDefault?event.preventDefault():event.preventDefault()" ondrop="trayDrop(event,this.id,' +
                 side +
                 ')">' +
-                '<span class="fiber-line"></span><span>Sz' +
+                '<span class="fiber-line" style="--fiber-color:' +
+                [
+                  "#5cbcff",
+                  "#ff9c43",
+                  "#6ddb85",
+                  "#c885e8",
+                  "#f0e576",
+                  "#eeeeee",
+                ][(pos.s - 1) % 6] +
+                '"></span><span>Sz' +
                 pos.s +
-                " · " +
-                f +
                 "</span>" +
                 (cut
                   ? '<span class="cut-marker">Vágott ×</span>'
                   : used
-                    ? '<span class="bound-marker">×</span>'
+                    ? '<span class="bound-marker">' + status.label + "</span>"
                     : side == 0
                       ? '<span class="cut-action" onclick="event.stopPropagation();trayCut(this.dataset.f)" data-f="' +
                         f +
                         '">vágott</span>'
-                      : "") +
+                      : '<span class="bound-marker">Szabad</span>') +
                 splitAdd +
                 "</button>"
               );
@@ -220,30 +265,7 @@ function tray() {
             ? splitterCard(+target.slice(1) - 1, true)
             : ""
           : "";
-        let splitAdd =
-          depth == 1 && !target
-            ? splitterTypes
-                .map((tech, t) =>
-                  sizes
-                    .map((s, i) =>
-                      g.carried.splitters[t][i]
-                        ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(2,this.dataset.source,' +
-                          i +
-                          "," +
-                          t +
-                          ')" data-source="' +
-                          f +
-                          '">+ 2. szint ' +
-                          tech +
-                          " 1:" +
-                          s +
-                          "</span>"
-                        : "",
-                    )
-                    .join(""),
-                )
-                .join("")
-            : "";
+        let splitAdd = depth == 1 && !target ? splitterChoices(f, 2) : "";
         return (
           '<button id="' +
           f +
@@ -329,9 +351,17 @@ function tray() {
       (left.length ? groupFibers(left, 0) : "<p>Válassz kiinduló kábelt.</p>") +
       "</div><div><h3>Osztók</h3>" +
       n.sp
-        .map((s, i) =>
-          splitterDepth(n, "D" + (i + 1)) == 1 ? splitterCard(i) : "",
-        )
+        .map((s, i) => i)
+        .filter((i) => splitterDepth(n, "D" + (i + 1)) == 1)
+        .sort((a, b) => {
+          let selected = (i) =>
+            n.links.some(
+              (l) =>
+                l[1] == "D" + (i + 1) && l[0].startsWith("C" + st.left + "·"),
+            );
+          return Number(selected(b)) - Number(selected(a));
+        })
+        .map((i) => splitterCard(i))
         .join("") +
       "</div><div>" +
       rightHeader +
@@ -348,7 +378,9 @@ function drawTrayLines(n) {
     r = svg?.getBoundingClientRect();
   if (!svg) return;
   svg.innerHTML = n.links
-    .filter((l) => l[1] != "CUT")
+    .filter(
+      (l) => l[1] != "CUT" && !(l[0].startsWith("D") && l[1].startsWith("D")),
+    )
     .map((l) => {
       let [f, t, type] = l,
         p = $(f),
@@ -458,7 +490,7 @@ function trayTogglePaszma(e, summary) {
   if (open) st.collapsed.push(key);
   else st.collapsed = st.collapsed.filter((x) => x != key);
   details.open = !open;
-  setTimeout(drawTrayLines, 0);
+  setTimeout(() => drawTrayLines(n), 0);
 }
 function trayTableFilter(value) {
   let n = node(sel);
@@ -493,7 +525,8 @@ function trayConnect(a, aSide, b, bSide) {
       );
     if (n.links.some((l) => l[1] == b))
       return say("Az osztóbemenet már foglalt.");
-    if (n.links.some((l) => l[0] == a)) return say("A forrás már foglalt.");
+    if (n.links.some((l) => l[0] == a || l[1] == a))
+      return say("A forrás már foglalt.");
     let depth = a.startsWith("C") ? 1 : splitterDepth(n, a.split("·")[0]) + 1;
     if (depth > 2)
       return say("Legfeljebb két szintű osztóhierarchia építhető.");
@@ -505,11 +538,11 @@ function trayConnect(a, aSide, b, bSide) {
     return;
   }
   if (aSide == 2 && /^D\d+$/.test(a)) {
-    if (bSide != 0 && bSide != 1)
-      return say("Az osztóbemenetre bal vagy jobb végpontot válassz.");
+    if (bSide != 0) return say("Az osztóbemenetre bal oldali szálat válassz.");
     if (n.links.some((l) => l[1] == a))
       return say("Az osztóbemenet már foglalt.");
-    if (n.links.some((l) => l[0] == b)) return say("A forrás már foglalt.");
+    if (n.links.some((l) => l[0] == b || l[1] == b))
+      return say("A forrás már foglalt.");
     let depth = b.startsWith("C") ? 1 : splitterDepth(n, b.split("·")[0]) + 1;
     if (depth > 2)
       return say("Legfeljebb két szintű osztóhierarchia építhető.");
@@ -531,7 +564,12 @@ function trayConnect(a, aSide, b, bSide) {
     let target = left && !left.startsWith("D") ? left : right;
     if (!target) return say("Az osztókimenethez válassz kimenő szálat.");
     if (!/^D\d+·/.test(output)) return say("Csak osztókimenet köthető.");
-    if (n.links.some((l) => l[0] == output || l[1] == output))
+    if (
+      n.links.some(
+        (l) =>
+          l[0] == output || l[1] == output || l[0] == target || l[1] == target,
+      )
+    )
       return say("A foglalt osztókimenet vagy szál nem köthető újra.");
     traySnapshot(n);
     n.links.push([output, target, "Csatlakozó"]);

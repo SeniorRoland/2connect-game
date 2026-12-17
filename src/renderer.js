@@ -25,7 +25,7 @@ let fading = false,
   ghostCount = 0;
 function cube(x, y, h, a, b, l, col, r = 0) {
   obj.position.set(x, -y, h + l / 2);
-  obj.rotation.z = -r;
+  obj.rotation.set(0, 0, -r);
   obj.scale.set(2 * a, 2 * b, l);
   obj.updateMatrix();
   if (fading) {
@@ -37,12 +37,104 @@ function cube(x, y, h, a, b, l, col, r = 0) {
   mesh.setColorAt(cursor++, paint.setHex(col));
 }
 
-function tag(n, h, s, bg) {
+const cableRadius = 0.006;
+function cableSegment(a, b, color) {
+  let from = new THREE.Vector3(a.x, -a.y, a.h),
+    to = new THREE.Vector3(b.x, -b.y, b.h),
+    direction = to.clone().sub(from),
+    length = direction.length();
+  if (!length) return;
+  obj.position.copy(from.add(to).multiplyScalar(0.5));
+  obj.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    direction.normalize(),
+  );
+  obj.scale.set(cableRadius * 2, cableRadius * 2, length + cableRadius * 2);
+  obj.updateMatrix();
+  mesh.setMatrixAt(cursor, obj.matrix);
+  mesh.setColorAt(cursor++, paint.setHex(color));
+}
+function drawCable(a, b, color, temporary = false) {
+  if (!temporary && a.t == "A" && b.t == "A") {
+    cableSegment(
+      { x: a.x, y: a.y, h: -0.06 },
+      { x: b.x, y: b.y, h: -0.06 },
+      color,
+    );
+    return;
+  }
+  if (
+    !temporary &&
+    ((a.t == "O" && b.t == "A") || (a.t == "A" && b.t == "O"))
+  ) {
+    let pole = a.t == "O" ? a : b,
+      pit = a.t == "A" ? a : b,
+      dx = pit.x - pole.x,
+      dy = pit.y - pole.y,
+      x =
+        pole.x +
+        (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx || 1) * 0.044 : 0),
+      y = pole.y + (Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) * 0.044 : 0),
+      top = { x, y, h: 0.96 },
+      bottom = { x, y, h: -0.06 };
+    cableSegment({ x: pole.x, y: pole.y, h: 0.96 }, top, color);
+    cableSegment(top, bottom, color);
+    cableSegment(bottom, { x: pit.x, y: pit.y, h: -0.06 }, color);
+    return;
+  }
+  let height = (n) => ({ O: 0.96, K: 0.8, A: 0.04, H: 0.41 })[n.t] || 0.17,
+    steps = Math.ceil(dist(a, b) * 20) + 12,
+    point = (f) => ({
+      x: a.x + (b.x - a.x) * f,
+      y: a.y + (b.y - a.y) * f,
+      h:
+        Math.max(
+          0.03,
+          height(a) * (1 - f) + height(b) * f - 0.44 * f * (1 - f),
+        ) + 0.0135,
+    });
+  for (let i = 0; i < steps; i++) {
+    cableSegment(point(i / steps), point((i + 1) / steps), color);
+  }
+}
+
+function drawPit(n) {
+  cube(n.x, n.y, 0.005, 0.14, 0.14, 0.02, 0x273342);
+  if (n.box) {
+    cube(n.x, n.y, 0.025, 0.065, 0.01, 0.002, 0x14b8ac);
+    cube(n.x, n.y, 0.025, 0.01, 0.065, 0.002, 0x14b8ac);
+  }
+  for (let e of [...incoming(n), ...out(n)]) {
+    let other = node(e.a == n.id ? e.b : e.a);
+    if (other.t != "A") continue;
+    let dx = other.x - n.x,
+      dy = other.y - n.y,
+      length = Math.hypot(dx, dy);
+    if (!length) continue;
+    let ux = dx / length,
+      uy = dy / length,
+      end = 0.13 / Math.max(Math.abs(ux), Math.abs(uy)),
+      middle = end - 0.03;
+    cube(
+      n.x + ux * middle,
+      n.y + uy * middle,
+      0.028,
+      0.03,
+      0.009,
+      0.004,
+      0xffc247,
+      Math.atan2(dy, dx),
+    );
+  }
+}
+
+function tag(n, h, s, bg, showNear = false) {
   let [x, y, d, w] = project(n.x, n.y, h);
   if (
     w < 0.1 ||
     d > w ||
-    (mode == 2 &&
+    (!showNear &&
+      mode == 2 &&
       Math.abs((x * W) / w) < 90 &&
       Math.abs((y * H) / w) < (H * 0.55) / scale + 32)
   )
@@ -78,10 +170,16 @@ function scene() {
     });
   else cam.aspect = W / H;
   cam.up.set(0, 0, 1);
-  let driverX = ride && !iso ? me.x + 0.07 * cos(van.a) + 0.09 * sin(van.a) : me.x,
-    driverY = ride && !iso ? me.y + 0.07 * sin(van.a) - 0.09 * cos(van.a) : me.y;
+  let driverX =
+      ride && !iso ? me.x + 0.07 * cos(van.a) + 0.09 * sin(van.a) : me.x,
+    driverY =
+      ride && !iso ? me.y + 0.07 * sin(van.a) - 0.09 * cos(van.a) : me.y;
   if (ride && !iso) eye = 0.38;
-  cam.position.set(driverX - u * r * back, -driverY + v * r * back, eye + t * back);
+  cam.position.set(
+    driverX - u * r * back,
+    -driverY + v * r * back,
+    eye + t * back,
+  );
   cam.lookAt(driverX + u * r, -driverY - v * r, eye - t);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
@@ -104,18 +202,50 @@ function scene() {
     );
   }
   cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
-  for (let i of [-3, 0, 3]) {
-    cube(i, 0, -0.01, 0.44, 5.6, 0.01, 0x687889);
-    cube(0, i, -0.01, 5.6, 0.44, 0.011, 0x687889);
-    for (let j = -5; j <= 5; j += 0.55) {
-      cube(i, j, 0.002, 0.009, 0.12, 0.002, 0xffedb5);
-      cube(j, i, 0.002, 0.12, 0.009, 0.002, 0xffedb5);
-    }
-  }
-  for (let j of [-3, 0, 3])
-    for (let s of [-1, 1]) {
-      cube(j + s * 0.42, 0, 0.002, 0.056, 5.6, 0.01, 0xded6bf);
-      cube(0, j + s * 0.42, 0.002, 5.6, 0.056, 0.011, 0xded6bf);
+  for (let [half, h, color] of [
+    [shoulderHalf, -0.012, 0xded6bf],
+    [roadHalf, -0.01, 0x687889],
+  ])
+    for (let road of roads())
+      for (let i = 1; i < road.length; i++) {
+        let [x, y] = road[i - 1],
+          [xx, yy] = road[i],
+          dx = xx - x,
+          dy = yy - y;
+        cube(
+          (x + xx) / 2,
+          (y + yy) / 2,
+          h,
+          Math.hypot(dx, dy) / 2 + 0.06,
+          half,
+          0.012,
+          color,
+          Math.atan2(dy, dx),
+        );
+      }
+  for (let road of roads())
+    for (let i = 1; i < road.length; i += 3) {
+      let [x, y] = road[i - 1],
+        [xx, yy] = road[i],
+        mx = (x + xx) / 2,
+        my = (y + yy) / 2;
+      if (
+        roads().some(
+          (other) =>
+            other !== road && roadDistance(mx, my, other) < roadHalf + 0.16,
+        )
+      )
+        continue;
+      cube(
+        mx,
+        my,
+        0.003,
+        Math.hypot(xx - x, yy - y) / 2,
+        0.009,
+        0.002,
+        0xffedb5,
+        Math.atan2(yy - y, xx - x),
+      );
     }
   g.trees.forEach(([x, y, k], i) => {
     fading = blocks(x, y, 0.4, k * 1.1) || hypot(x - me.x, y - me.y) < 0.29;
@@ -130,7 +260,7 @@ function scene() {
       x,
       y,
       { H: 0.57, K: 0.47, O: 0.17, A: 0.2 }[t],
-      { H: 0.87, K: 0.85, O: 1, A: 0.21 }[t],
+      { H: apartmentCount(n) > 1 ? 1.2 : 0.87, K: 0.85, O: 1, A: 0.21 }[t],
     );
     if (t == "H") cottage(n);
     if (t == "K") {
@@ -157,9 +287,16 @@ function scene() {
       cube(x, y, 0, 0.037, 0.037, 1, 0x976541);
       cube(x, y, 0.9, 0.19, 0.04, 0.055, 0x344354);
     }
-    if (t == "A") cube(x, y, 0.005, 0.14, 0.14, 0.02, 0x273342);
-    if (n.box) cube(x, y, t == "O" ? 0.47 : 0.03, 0.093, 0.092, 0.17, 0x14b8ac);
-    tag(n, { K: 1, H: 0.86, O: 1.12, A: 0.27 }[t], n.id, color(n));
+    if (t == "A") drawPit(n);
+    if (n.box && t == "O") cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
+    tag(
+      n,
+      { K: 1, H: apartmentCount(n) > 1 ? 0.78 : 0.86, O: 1.12, A: 0.27 }[t],
+      n.id +
+        (apartmentCount(n) > 1 ? " · " + apartmentCount(n) + " lakás" : ""),
+      color(n),
+      t == "H" && apartmentCount(n) > 1,
+    );
     fading = false;
   }
   function model(p, a) {
@@ -191,24 +328,8 @@ function scene() {
   }
   for (let e of [...g.edges, ...(start ? [{ a: start, temp: true }] : [])]) {
     let A = node(e.a),
-      B = e.temp ? me : node(e.b),
-      height = (n) => ({ O: 0.96, K: 0.8, A: 0.04, H: 0.41 })[n.t] || 0.17;
-    let steps = Math.ceil(dist(A, B) * 40) + 12;
-    for (let i = 0; i <= steps; i++) {
-      let f = i / steps;
-      cube(
-        A.x + (B.x - A.x) * f,
-        A.y + (B.y - A.y) * f,
-        Math.max(
-          0.03,
-          height(A) * (1 - f) + height(B) * f - 0.44 * f * (1 - f),
-        ),
-        0.016,
-        0.016,
-        0.027,
-        e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334,
-      );
-    }
+      B = e.temp ? me : node(e.b);
+    drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
   }
   mask.count = ghost.count = ghostCount;
   if (ghostCount) {

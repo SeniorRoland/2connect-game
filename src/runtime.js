@@ -23,6 +23,7 @@ let keys = {},
   doorOpen = false,
   wheelTurn = 0,
   wheelSpin = 0,
+  vehicleSpeed = 0,
   verts = [],
   mode = 2,
   ride = false,
@@ -58,6 +59,7 @@ function init() {
   doorOpen = false;
   wheelTurn = 0;
   wheelSpin = 0;
+  vehicleSpeed = 0;
   turn = 0;
   me = { x: -4.38, y: 0.12 };
   van = { x: -4.35, y: -0.39, a: 0 };

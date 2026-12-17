@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-function setup() {
+function setup(count = 20) {
   const code = ["state", "town", "network"]
     .map((f) => readFileSync("src/" + f + ".js", "utf8"))
     .join("\n");
   return runInNewContext(
     code +
-      "\nfresh(20);({g,node,fib,trace,splitterDepth,activeAt:id=>active.has(id)})",
+      `\nfresh(${count});({g,node,fib,trace,splitterDepth,upgradeTown,roadDistance,roads,treeAllowed,plantTrees,activeAt:id=>active.has(id)})`,
     { document: { querySelector: () => ({ getContext() {} }) }, init() {} },
   );
 }
@@ -16,6 +16,241 @@ test("20 igényhely és egy központ", () => {
   let { g } = setup();
   assert.equal(g.nodes.filter((n) => n.t === "H").length, 20);
   assert.equal(g.nodes.filter((n) => n.t === "K").length, 1);
+});
+test("A növények nem nyúlnak az utakra és nem takarják a házakat", () => {
+  for (let count of [1, 8])
+    for (let iteration = 0; iteration < 10; iteration++)
+      assert.ok(setup(count).g.trees.length >= 1);
+  for (let iteration = 0; iteration < 20; iteration++) {
+    let { g, roadDistance, roads } = setup();
+    assert.ok(g.nodes.some((n) => n.t == "H" && n.apartments > 1));
+    let close = 0;
+    for (let [x, y] of g.trees) {
+      assert.ok(roads().every((r) => roadDistance(x, y, r) >= 0.95 - 1e-8));
+      for (let n of g.nodes.filter((n) => n.t == "H")) {
+        let dx = x - n.x,
+          dy = y - n.y,
+          a = ((+n.id.slice(1) % 4) * Math.PI) / 2,
+          u = dx * Math.cos(a) + dy * Math.sin(a),
+          v = -dx * Math.sin(a) + dy * Math.cos(a);
+        assert.ok(Math.abs(dx) >= 0.65 || Math.abs(dy) >= 0.65);
+        assert.ok(Math.abs(u) >= 1.05 || Math.abs(v) >= 0.46);
+        if (Math.hypot(dx, dy) < 1.3) close++;
+      }
+    }
+    assert.ok(close >= 3);
+  }
+});
+test("Társasház csak elegendő külön szál jelével aktív és egyszer ad XP-t", () => {
+  let { g, node, trace, activeAt } = setup(),
+    house = node("H4");
+  assert.equal(house.apartments, 4);
+  g.edges = [
+    { id: 1, a: "K", b: "O1", k: 1 },
+    { id: 2, a: "O1", b: "H4", k: 1 },
+  ];
+  let box = node("O1");
+  box.links = Array.from({ length: 3 }, (_, i) => [
+    "C1·P1·Sz" + (i + 1),
+    "C2·P1·Sz" + (i + 1),
+  ]);
+  trace();
+  assert.equal(activeAt("H4"), false);
+  assert.equal(g.progress.xp, 0);
+  box.links.push(["C1·P1·Sz4", "C2·P1·Sz4"]);
+  trace();
+  assert.equal(activeAt("H4"), true);
+  let xp = g.progress.xp;
+  assert.ok(xp > 0);
+  box.links.pop();
+  trace();
+  assert.equal(activeAt("H4"), false);
+  box.links.push(["C1·P1·Sz4", "C2·P1·Sz4"]);
+  trace();
+  assert.equal(g.progress.xp, xp);
+  g.edges[1].bad = true;
+  trace();
+  assert.equal(activeAt("H4"), false);
+  g.edges[1].bad = false;
+  g.edges[1].k = 0;
+  trace();
+  assert.equal(activeAt("H4"), false);
+  delete house.apartments;
+  trace();
+  assert.equal(activeAt("H4"), true);
+});
+test("A társasház XP-je minden élő szálán használt osztót elszámolja", () => {
+  function score(splitters) {
+    let { g, node, trace } = setup(),
+      box = node("O1");
+    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(box, { x: 1, y: 0 });
+    Object.assign(node("H4"), { x: 2, y: 0 });
+    g.edges = [
+      { id: 1, a: "K", b: "O1", k: 1 },
+      { id: 2, a: "O1", b: "H4", k: 1 },
+    ];
+    if (splitters == 1) {
+      box.sp = [4];
+      box.links = [
+        ["C1·P1·Sz1", "D1"],
+        ...Array.from({ length: 4 }, (_, i) => [
+          "D1·" + (i + 1),
+          "C2·P1·Sz" + (i + 1),
+        ]),
+      ];
+    } else {
+      box.sp = [2, 2];
+      box.links = [
+        ["C1·P1·Sz1", "D1"],
+        ["C1·P1·Sz2", "D2"],
+        ["D1·1", "C2·P1·Sz1"],
+        ["D1·2", "C2·P1·Sz2"],
+        ["D2·1", "C2·P1·Sz3"],
+        ["D2·2", "C2·P1·Sz4"],
+      ];
+    }
+    trace();
+    return g.progress.xp;
+  }
+  assert.ok(score(1) > score(2));
+});
+test("Széles utak, padkák és ütközésmentes oszlopok, régi pálya migrálása", () => {
+  for (let run = 0; run < 10; run++) {
+    let { g, roadDistance, roads } = setup();
+    assert.equal(g.roads.length, 6);
+    assert.ok(g.roads.some((road) => road.length < 40));
+    assert.ok(
+      g.roads.some(
+        (road) =>
+          Math.abs(
+            (road[5][0] - road[0][0]) * (road[15][1] - road[0][1]) -
+              (road[5][1] - road[0][1]) * (road[15][0] - road[0][0]),
+          ) > 0.02,
+      ),
+    );
+    for (let n of g.nodes.filter((n) => n.t === "O")) {
+      assert.ok(roads().every((r) => roadDistance(n.x, n.y, r) >= 0.5 + 0.037));
+      for (let h of g.nodes.filter((item) => item.t === "H"))
+        assert.ok(Math.abs(n.x - h.x) >= 0.4 || Math.abs(n.y - h.y) >= 0.4);
+    }
+    let houses = g.nodes.filter((n) => n.t === "H");
+    for (let [i, h] of houses.entries()) {
+      assert.ok(roads().every((r) => roadDistance(h.x, h.y, r) >= 0.71 + 0.28));
+      for (let other of houses.slice(i + 1))
+        assert.ok(
+          Math.abs(h.x - other.x) >= 0.64 || Math.abs(h.y - other.y) >= 0.64,
+        );
+    }
+  }
+  let { g, node, upgradeTown } = setup();
+  delete g.townGeometry;
+  Object.assign(node("O1"), { x: -3, y: -3 });
+  Object.assign(node("H1"), { x: -2.12, y: -2.1 });
+  g.edges = [{ id: 1, a: "O1", b: "H1", k: 0 }];
+  upgradeTown();
+  assert.ok(Math.abs(node("O1").x + 2.35) < 1e-9);
+  assert.ok(Math.abs(node("H1").x + 1.92) < 1e-9);
+  assert.equal(g.edges[0].b, "H1");
+  upgradeTown();
+  assert.ok(Math.abs(node("O1").x + 2.35) < 1e-9);
+});
+test("XP az élő úttól függ, egyszeri, és a régi aktív házak nem kapnak visszamenőleg", () => {
+  function connected(extraLength, legacy = false) {
+    let a = setup(),
+      { g, node, trace } = a;
+    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("O1"), { x: 1 + extraLength, y: 0 });
+    Object.assign(node("H1"), { x: 2 + extraLength, y: 0 });
+    g.edges = [
+      { id: 1, a: "K", b: "O1", k: 0 },
+      { id: 2, a: "O1", b: "H1", k: 0 },
+    ];
+    node("O1").links = [["C1·P1·Sz1", "C2·P1·Sz1"]];
+    if (legacy) delete g.progress;
+    trace();
+    return a;
+  }
+  let short = connected(0),
+    long = connected(3);
+  assert.ok(short.g.progress.xp > long.g.progress.xp);
+  let xp = short.g.progress.xp;
+  short.trace();
+  short.g.edges[0].bad = true;
+  short.trace();
+  short.g.edges[0].bad = false;
+  short.trace();
+  assert.equal(short.g.progress.xp, xp);
+  assert.equal(short.g.progress.rewarded.length, 1);
+  let old = connected(0, true);
+  assert.equal(old.g.progress.xp, 0);
+  old.trace();
+  assert.equal(old.g.progress.xp, 0);
+  assert.equal(old.g.progress.rewarded[0], "H1");
+  old.g.edges.push({ id: 3, a: "O1", b: "H2", k: 0 });
+  old.node("O1").links.push(["C1·P1·Sz2", "C3·P1·Sz1"]);
+  old.g.edges[0].k = 1;
+  old.trace();
+  assert.ok(old.g.progress.xp > 0);
+  assert.equal(old.g.progress.rewarded.length, 2);
+});
+test("XP megosztja a közös élő kábelt, dobozt és osztót", () => {
+  function score(shared) {
+    let { g, node, trace } = setup();
+    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("O1"), { x: 3, y: 0 });
+    Object.assign(node("H1"), { x: 4, y: 0 });
+    Object.assign(node("H2"), { x: 3, y: 1 });
+    g.edges = [
+      { id: 1, a: "K", b: "O1", k: 0 },
+      { id: 2, a: "O1", b: "H1", k: 0 },
+      { id: 3, a: "O1", b: "H2", k: 0, bad: !shared },
+    ];
+    Object.assign(node("O1"), {
+      sp: [2],
+      links: [
+        ["C1·P1·Sz1", "D1"],
+        ["D1·1", "C2·P1·Sz1"],
+        ["D1·2", "C3·P1·Sz1"],
+      ],
+    });
+    trace();
+    return g.progress.xp;
+  }
+  assert.ok(score(true) > score(false) * 2);
+});
+test("Az XP csak a használt osztókat és a választott kábel kapacitását számolja", () => {
+  function score(kind, splitCount) {
+    let { g, node, trace } = setup();
+    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("O1"), { x: 1, y: 0 });
+    Object.assign(node("H1"), { x: 2, y: 0 });
+    g.edges = [
+      { id: 1, a: "K", b: "O1", k: kind },
+      { id: 2, a: "O1", b: "H1", k: 0 },
+    ];
+    let n = node("O1");
+    n.sp = [2, 2, 8];
+    n.links =
+      splitCount == 0
+        ? [["C1·P1·Sz1", "C2·P1·Sz1"]]
+        : splitCount == 1
+          ? [
+              ["C1·P1·Sz1", "D1"],
+              ["D1·1", "C2·P1·Sz1"],
+            ]
+          : [
+              ["C1·P1·Sz1", "D1"],
+              ["D1·1", "D2"],
+              ["D2·1", "C2·P1·Sz1"],
+            ];
+    trace();
+    return g.progress.xp;
+  }
+  assert.ok(score(0, 0) > score(2, 0));
+  assert.ok(score(0, 0) > score(0, 1));
+  assert.ok(score(0, 1) > score(0, 2));
+  assert.equal(score(0, 0), Math.round(1000 / 3.8));
 });
 test("pászmahatár és egyedi szálazonosítók", () => {
   let { fib } = setup();
@@ -143,16 +378,111 @@ function inventorySetup() {
     fresh(8);
     panel = () => {}; tray = () => {};
     ({
-      g, node, ensureInventory, transfer, equip, act, cut, trayInstall, trayRemoveSplitter, trayUndo,
+      g, node, trace, ensureInventory, transfer, equip, act, cut, cancelCable, trayInstall, trayRemoveSplitter, trayUndo, trayConnect, trayFiberStatus,
       setHand: h => hand = h, getHand: () => hand,
       setNear: id => near = node(id), setSel: id => sel = id,
       setDoor: value => doorOpen = value, setPosition: x => me.x = x,
-      getStart: () => start, cancel: () => start = null,
+      getStart: () => start, cancel: cancelCable, activeAt: id => active.has(id),
       getMessage: () => message
     })`,
     { document: { querySelector: () => ({ getContext() {} }) }, init() {} },
   );
 }
+test("Akna–akna kábel csak betáplált aknából szabad célra építhető és továbbítja a jelet", () => {
+  let a = inventorySetup(),
+    first = a.g.nodes.find((n) => n.t == "A");
+  let second = { ...structuredClone(first), id: "A98", links: [], sp: [] },
+    third = { ...structuredClone(first), id: "A99", links: [], sp: [] };
+  a.g.nodes.push(second, third);
+  a.g.edges = [
+    { id: 1, a: "K", b: "O1", k: 0 },
+    { id: 2, a: "O1", b: first.id, k: 0 },
+  ];
+  a.g.serial = 2;
+  a.g.carried.cables[0] = 2;
+  a.equip("cable", 0);
+  a.setNear("A99");
+  a.act();
+  assert.equal(a.getStart(), null);
+  assert.match(a.getMessage(), /betáplált/);
+  a.setNear(first.id);
+  a.act();
+  a.setNear("O1");
+  a.act();
+  assert.equal(a.g.edges.length, 2);
+  assert.match(a.getMessage(), /szabad végpont/);
+  a.setNear("A98");
+  a.act();
+  assert.equal(a.g.edges.length, 3);
+  assert.equal(a.g.edges[2].a, first.id);
+  assert.equal(a.g.edges[2].b, "A98");
+  a.node("O1").links = [["C1·P1·Sz1", "C2·P1·Sz1"]];
+  first.links = [["C2·P1·Sz1", "C3·P1·Sz1"]];
+  a.trace();
+  assert.equal(a.activeAt("A98"), true);
+  a.g.edges[2].bad = true;
+  a.trace();
+  assert.equal(a.activeAt("A98"), false);
+});
+test("A megszakított kábel az inventoriban marad, és újra kezdhető", () => {
+  let a = inventorySetup();
+  a.g.carried.cables[0] = 1;
+  a.equip("cable", 0);
+  a.setNear("K");
+  a.act();
+  a.cancelCable();
+  assert.equal(a.getStart(), null);
+  assert.equal(a.g.edges.length, 0);
+  assert.equal(a.g.carried.cables[0], 1);
+  assert.equal(a.getHand(), "Kábel 1×1");
+  assert.match(a.getMessage(), /megszakítva/);
+  a.act();
+  assert.equal(a.getStart(), "K");
+});
+test("Társasház elutasítja a kevés szálas kábelt, megfelelő kábellel építhető", () => {
+  let a = inventorySetup();
+  a.transfer("cable", 0, 0, 1);
+  a.transfer("cable", 1, 0, 1);
+  a.equip("cable", 0);
+  a.setNear("K");
+  a.act();
+  a.setNear("O1");
+  a.act();
+  a.transfer("cable", 0, 0, 1);
+  a.equip("cable", 0);
+  a.act();
+  a.setNear("H4");
+  a.act();
+  assert.match(a.getMessage(), /legalább 4 szálas/);
+  assert.equal(a.g.edges.length, 1);
+  assert.equal(a.getStart(), "O1");
+  a.cancel();
+  a.equip("cable", 1);
+  a.setNear("O1");
+  a.act();
+  a.setNear("H4");
+  a.act();
+  assert.equal(a.g.edges.length, 2);
+  assert.equal(a.g.edges[1].k, 1);
+});
+test("Szálfoglaltság jelzi a másik kábelt és kizárja a kettős kötést", () => {
+  let a = inventorySetup(),
+    n = a.node("O1");
+  a.setSel("O1");
+  n.links = [
+    ["C1·P1·Sz1", "C3·P1·Sz1"],
+    ["D1·1", "C2·P1·Sz1"],
+  ];
+  n.sp = [2];
+  assert.equal(a.trayFiberStatus(n, "C1·P1·Sz1", 2).kind, "other");
+  assert.match(a.trayFiberStatus(n, "C1·P1·Sz1", 2).label, /C3/);
+  assert.equal(a.trayFiberStatus(n, "C1·P1·Sz1", 3).kind, "bound");
+  a.trayConnect("D1·2", 2, "C2·P1·Sz1", 1);
+  assert.equal(n.links.length, 2);
+  assert.match(a.getMessage(), /foglalt/);
+  a.trayConnect("D1·2", 2, "C2·P1·Sz2", 1);
+  assert.equal(n.links.length, 3);
+});
 test("Régi field3 inventori migráció megtartja a kézben lévő eszközt és a táskát", () => {
   const a = inventorySetup();
   delete a.g.carried;
@@ -240,4 +570,29 @@ test("A betápkábel bontása az illesztett osztókat visszaadja", () => {
   assert.equal(a.g.carried.splitters[1][1], 1);
   assert.equal(a.node("O1").links.length, 0);
   assert.equal(a.node("O1").history.length, 0);
+});
+
+test("Az autó fokozatosan gyorsul, fékez, és csak mozgásban fordul", () => {
+  const step = runInNewContext(
+    readFileSync("src/vehicle-physics.js", "utf8") + "\nvehicleStep",
+  );
+  let parked = step(0, 0, 0, 1, 0.05);
+  assert.equal(parked.turn, 0);
+  let moving = step(0, 0, 1, 1, 0.05);
+  assert.ok(moving.speed > 0 && moving.speed < 1.35);
+  assert.ok(moving.turn > 0);
+  let braking = step(1, 0, -1, 0, 0.05);
+  assert.ok(braking.speed > 0 && braking.speed < 1);
+  let reverse = step(-1, 0.3, -1, 1, 0.05);
+  assert.ok(reverse.turn < 0);
+  let coast = step(1, 0, 0, 0, 0.05);
+  assert.ok(coast.speed > 0 && coast.speed < 1);
+  let speed = 0,
+    steer = 0;
+  for (let i = 0; i < 200; i++)
+    ({ speed, steer } = step(speed, steer, 1, 0, 0.05));
+  assert.equal(speed, 1.35);
+  for (let i = 0; i < 200; i++)
+    ({ speed, steer } = step(speed, steer, -1, 0, 0.05));
+  assert.equal(speed, -0.65);
 });

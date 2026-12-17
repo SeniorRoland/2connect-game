@@ -1,11 +1,11 @@
 function garden(x, y, k, index) {
   let pine = index % 3 == 0,
     leaf = [0x398450, 0x569b40, 0x92b936, 0xe29b37, 0x329265][index % 5];
-  cube(x + 0.08, y + 0.07, -0.009, 0.28, 0.23, 0.004, 0x6da356);
-  cube(x, y, 0, 0.043, 0.045, 0.58 * k, 0x795133);
+  cube(x, y, -0.009, 0.19, 0.19, 0.004, 0x6da356);
+  cube(x, y, 0, 0.035, 0.035, 0.58 * k, 0x795133);
   if (pine) {
     for (let j = 0; j < 7; j++) {
-      let w = 0.285 - j * 0.038;
+      let w = 0.2 - j * 0.027;
       cube(
         x,
         y,
@@ -19,10 +19,10 @@ function garden(x, y, k, index) {
   } else
     for (let j = 0; j < 9; j++) {
       let a = j * 2.4,
-        w = j > 6 ? 0.135 : 0.165;
+        w = j > 6 ? 0.09 : 0.11;
       cube(
-        x + 0.17 * cos(a),
-        y + 0.17 * sin(a),
+        x + 0.1 * cos(a),
+        y + 0.1 * sin(a),
         (0.36 + j * 0.041) * k,
         w,
         w,
@@ -30,19 +30,11 @@ function garden(x, y, k, index) {
         leaf + (j % 3) * 0x080801,
       );
     }
-  cube(
-    x,
-    y,
-    0.76 * k,
-    0.145,
-    0.15,
-    0.18 * k,
-    pine ? 0x398d62 : leaf + 0x101007,
-  );
+  cube(x, y, 0.76 * k, 0.12, 0.12, 0.18 * k, pine ? 0x398d62 : leaf + 0x101007);
   for (let j = 0; j < 7; j++) {
     let a = j * 1.93,
-      X = x + 0.32 * cos(a),
-      Y = y + 0.33 * sin(a);
+      X = x + 0.16 * cos(a),
+      Y = y + 0.16 * sin(a);
     cube(X, Y, 0, 0.034, 0.024, 0.046, 0x488b37);
     cube(
       X,
@@ -58,8 +50,58 @@ function garden(x, y, k, index) {
 function cottage(n) {
   let { x, y } = n,
     i = +n.id.slice(1),
-    m = modelAt(x, y, ((i % 4) * Math.PI) / 2),
+    base = modelAt(x, y, ((i % 4) * Math.PI) / 2),
+    size = n.houseSize || 1,
+    m = (u, v, h, w, d, l, k) =>
+      base(
+        u * size * 0.62,
+        v * size * 0.62,
+        h * size,
+        w * size * 0.62,
+        d * size * 0.62,
+        l * size,
+        k,
+      ),
     tile = parseInt(n.roof.slice(1), 16);
+  if ((n.apartments || 1) > 1) {
+    m(0, 0, 0, 0.36, 0.34, 1.12, 0xe7d2ab);
+    for (let floor = 0; floor < 3; floor++) {
+      m(0, 0, 0.36 + floor * 0.36, 0.38, 0.36, 0.025, 0xc3b29a);
+      for (let side of [-1, 1])
+        for (let col of [-1, 1]) {
+          m(
+            col * 0.19,
+            side * 0.345,
+            0.09 + floor * 0.36,
+            0.105,
+            0.01,
+            0.19,
+            0xf3f1e8,
+          );
+          m(
+            col * 0.19,
+            side * 0.359,
+            0.11 + floor * 0.36,
+            0.078,
+            0.008,
+            0.15,
+            0x5796ae,
+          );
+          m(
+            col * 0.19,
+            side * 0.369,
+            0.11 + floor * 0.36,
+            0.008,
+            0.005,
+            0.15,
+            0xf3f1e8,
+          );
+        }
+    }
+    m(0, 0, 1.12, 0.4, 0.38, 0.06, tile);
+    m(0.365, 0, 0, 0.015, 0.075, 0.27, 0x704734);
+    return;
+  }
   m(0.045, 0.045, -0.009, 0.39, 0.36, 0.006, 0x699653);
   m(0, 0, 0, 0.35, 0.32, 0.07, 0x907f70);
   m(
@@ -101,16 +143,12 @@ function cottage(n) {
           0x5796ae,
         );
       m(j * 0.167, s * 0.35, 0.129, 0.11, 0.031, 0.023, 0x754533);
-      m(j * 0.167, s * 0.354, 0.15, 0.08, 0.026, 0.028, 0x588f39);
-      m(j * 0.167, s * 0.36, 0.18, 0.035, 0.018, 0.023, 0xff6066);
     }
     m(s * 0.347, 0, 0.052, 0.016, 0.083, 0.29, 0x704734);
     m(s * 0.365, 0, 0.205, 0.007, 0.054, 0.096, 0x88c3d5);
     m(s * 0.38, 0, 0.015, 0.048, 0.118, 0.043, 0xc3b9ab);
     m(s * 0.38, 0, 0.35, 0.075, 0.126, 0.03, tile);
     m(s * 0.35, 0, 0.496, 0.014, 0.052, 0.084, 0x3e6475);
-    for (let j = -2; j <= 2; j++)
-      m(0.14 * j, s * 0.423, 0, 0.065, 0.044, 0.095 + 0.02 * cos(j), 0x579744);
   }
 }
 function modelAt(x, y, a) {

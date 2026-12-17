@@ -14,6 +14,409 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(pathToFileURL("dist/index.html").href);
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  const npcCollision = await page.evaluate(() => ({
+    roadside: personBlocksMovement(
+      { x: 0.1, y: 0.62 },
+      { x: 0, y: 0 },
+      { x: 0.02, y: 0 },
+      true,
+      0,
+    ),
+    ahead: personBlocksMovement(
+      { x: 0.52, y: 0 },
+      { x: 0, y: 0 },
+      { x: 0.02, y: 0 },
+      true,
+      0,
+    ),
+    walking: personBlocksMovement(
+      { x: 0.24, y: 0 },
+      { x: 0, y: 0 },
+      { x: 0.02, y: 0 },
+      false,
+      0,
+    ),
+    retreat: personBlocksMovement(
+      { x: 0.5, y: 0 },
+      { x: 0, y: 0 },
+      { x: -0.02, y: 0 },
+      true,
+      0,
+    ),
+    rotatedAhead: personBlocksMovement(
+      { x: 0, y: 0.52 },
+      { x: 0, y: 0 },
+      { x: 0, y: 0.02 },
+      true,
+      Math.PI / 2,
+    ),
+    rotatedSide: personBlocksMovement(
+      { x: 0.62, y: 0.1 },
+      { x: 0, y: 0 },
+      { x: 0, y: 0.02 },
+      true,
+      Math.PI / 2,
+    ),
+  }));
+  assert.deepEqual(npcCollision, {
+    roadside: false,
+    ahead: true,
+    walking: true,
+    retreat: false,
+    rotatedAhead: true,
+    rotatedSide: false,
+  });
+  const drivingPage = await browser.newPage({
+    viewport: { width: 800, height: 600 },
+  });
+  await drivingPage.goto(pathToFileURL("dist/index.html").href);
+  await drivingPage.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
+  const pedestrianRoutes = await drivingPage.evaluate(() => {
+    g.nodes = [];
+    g.trees = [];
+    me = { x: 5, y: 5 };
+    van = { x: 5, y: 5 };
+    populationMap = null;
+    view = "play";
+    walk(0);
+    let before = people.map((p) => ({ x: p.x, y: p.y }));
+    walk(0.5);
+    return {
+      count: people.length,
+      moved: people.filter(
+        (p, i) => Math.hypot(p.x - before[i].x, p.y - before[i].y) > 0.01,
+      ).length,
+      distances: people.map((p) => roadDistance(p.x, p.y, roads()[p.road])),
+    };
+  });
+  assert.equal(pedestrianRoutes.count, 6);
+  assert.ok(pedestrianRoutes.moved >= 3);
+  assert.ok(
+    pedestrianRoutes.distances.every((d) => Math.abs(d - 0.605) < 0.01),
+  );
+  await drivingPage.evaluate(() => {
+    fresh(8);
+    view = "play";
+    mode = 2;
+    ride = true;
+    angle = 0;
+    vehicleSpeed = 0;
+    me = { x: 0, y: 0 };
+    Object.assign(van, me, { a: 0 });
+    populationMap = g;
+    people = [{ x: 0.5, y: 0.61, pause: 10000 }];
+  });
+  await drivingPage.keyboard.down("w");
+  await drivingPage.waitForTimeout(1000);
+  await drivingPage.keyboard.up("w");
+  assert.ok(await drivingPage.evaluate(() => me.x > 0.2));
+  await drivingPage.evaluate(() => {
+    me = { x: 0, y: 0 };
+    Object.assign(van, me);
+    vehicleSpeed = 0;
+    people = [{ x: 0.52, y: 0, pause: 10000 }];
+  });
+  await drivingPage.keyboard.down("w");
+  await drivingPage.waitForTimeout(700);
+  await drivingPage.keyboard.up("w");
+  assert.ok(await drivingPage.evaluate(() => me.x < 0.02));
+  await drivingPage.keyboard.down("s");
+  await drivingPage.waitForTimeout(700);
+  await drivingPage.keyboard.up("s");
+  assert.ok(await drivingPage.evaluate(() => me.x < -0.1));
+  await drivingPage.evaluate(() => {
+    ride = false;
+    g.carried.cables[0] = 1;
+    equip("cable", 0);
+    near = node("K");
+    act();
+  });
+  await drivingPage.waitForFunction(() =>
+    document.querySelector("footer").textContent.includes("Kábel megszakítása"),
+  );
+  await drivingPage.keyboard.press("x");
+  assert.deepEqual(
+    await drivingPage.evaluate(() => ({
+      start,
+      hand,
+      count: g.carried.cables[0],
+      savedStart: JSON.parse(localStorage.field3).start,
+    })),
+    { start: null, hand: "Kábel 1×1", count: 1, savedStart: null },
+  );
+  await drivingPage.evaluate(() => {
+    near = node("K");
+    act();
+    showCarried();
+  });
+  await drivingPage
+    .getByRole("button", { name: "Kábel lehelyezésének megszakítása · X" })
+    .click();
+  assert.equal(await drivingPage.evaluate(() => start), null);
+  assert.equal(await drivingPage.evaluate(() => g.carried.cables[0]), 1);
+  await drivingPage.reload();
+  await drivingPage.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
+  assert.equal(await drivingPage.evaluate(() => start), null);
+  await drivingPage.close();
+  const apartmentLabel = await page.evaluate(() => {
+    let original = tag,
+      found = [];
+    try {
+      tag = (n, h, text, color, showNear) => {
+        if (n.t == "H" && apartmentCount(n) > 1) found.push({ text, showNear });
+      };
+      scene();
+      return found;
+    } finally {
+      tag = original;
+    }
+  });
+  assert.ok(
+    apartmentLabel.some(
+      (item) => item.text.includes("4 lakás") && item.showNear,
+    ),
+  );
+  await page.evaluate(() =>
+    inspect(g.nodes.find((n) => n.t == "H" && n.apartments > 1)),
+  );
+  assert.ok(
+    await page
+      .locator("aside")
+      .getByText("4 lakás · 0 / 4 szükséges szálon van jel")
+      .isVisible(),
+  );
+  await page.evaluate(() => hide());
+  const cableGeometry = await page.evaluate(() => {
+    let original = cableSegment;
+    function sample(a, b, color, temporary = false) {
+      let parts = [];
+      cableSegment = (...args) => parts.push(args);
+      try {
+        drawCable(a, b, color, temporary);
+      } finally {
+        cableSegment = original;
+      }
+      return parts;
+    }
+    let pole = { t: "O", x: 0, y: 0 };
+    return {
+      forward: sample(pole, { t: "A", x: 2, y: 0 }, 0x142334),
+      reverse: sample({ t: "A", x: 2, y: 0 }, pole, 0xff2929),
+      otherSide: sample(pole, { t: "A", x: 0, y: -2 }, 0x142334),
+      pits: sample({ t: "A", x: 0, y: 0 }, { t: "A", x: 2, y: 1 }, 0x142334),
+      pitsReverse: sample(
+        { t: "A", x: 2, y: 1 },
+        { t: "A", x: 0, y: 0 },
+        0xff2929,
+      ),
+      aerial: sample(pole, { t: "O", x: 2, y: 0 }, 0x142334),
+      temporary: sample(pole, { t: "A", x: 2, y: 0 }, 0xffbc28, true),
+    };
+  });
+  let [top, drop, underground] = cableGeometry.forward;
+  assert.equal(top[1].x, 0.044);
+  assert.equal(top[1].y, 0);
+  assert.deepEqual(drop[0], top[1]);
+  assert.equal(drop[0].h, 0.96);
+  assert.equal(drop[1].h, -0.06);
+  assert.deepEqual(underground[0], drop[1]);
+  assert.equal(underground[1].x, 2);
+  assert.equal(underground[1].h, -0.06);
+  assert.deepEqual(
+    cableGeometry.reverse.map((part) => part.slice(0, 2)),
+    cableGeometry.forward.map((part) => part.slice(0, 2)),
+  );
+  assert.ok(cableGeometry.reverse.every((part) => part[2] === 0xff2929));
+  assert.equal(cableGeometry.otherSide[0][1].y, -0.044);
+  assert.deepEqual(cableGeometry.pits[0].slice(0, 2), [
+    { x: 0, y: 0, h: -0.06 },
+    { x: 2, y: 1, h: -0.06 },
+  ]);
+  assert.deepEqual(cableGeometry.pitsReverse[0].slice(0, 2), [
+    { x: 2, y: 1, h: -0.06 },
+    { x: 0, y: 0, h: -0.06 },
+  ]);
+  for (const route of [cableGeometry.aerial, cableGeometry.temporary]) {
+    assert.ok(route.every((part) => part[0].h >= 0.03 && part[1].h >= 0.03));
+    for (let i = 1; i < route.length; i++)
+      assert.deepEqual(route[i - 1][1], route[i][0]);
+  }
+  const dimensions = await page.evaluate(() => {
+    let originalMatrix = mesh.setMatrixAt,
+      originalColor = mesh.setColorAt,
+      savedCursor = cursor,
+      matrix;
+    try {
+      mesh.setMatrixAt = (index, value) => (matrix = value.clone());
+      mesh.setColorAt = () => {};
+      cableSegment({ x: 0, y: 0, h: 1 }, { x: 1, y: 2, h: 0 }, 0);
+      let scale = new THREE.Vector3();
+      matrix.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
+      return scale.toArray();
+    } finally {
+      mesh.setMatrixAt = originalMatrix;
+      mesh.setColorAt = originalColor;
+      cursor = savedCursor;
+    }
+  });
+  assert.ok(dimensions[0] <= 0.01201 && dimensions[1] <= 0.01201);
+  assert.ok(dimensions[2] >= Math.sqrt(6));
+  const cubeOrientation = await page.evaluate(() => {
+    let originalMatrix = mesh.setMatrixAt,
+      originalColor = mesh.setColorAt,
+      savedCursor = cursor,
+      savedFading = fading,
+      matrix;
+    try {
+      mesh.setMatrixAt = (index, value) => (matrix = value.clone());
+      mesh.setColorAt = () => {};
+      fading = false;
+      cableSegment({ x: 0, y: 0, h: 1 }, { x: 1, y: 2, h: 0 }, 0);
+      cube(0, 0, 0, 1, 1, 1, 0);
+      let rotation = new THREE.Quaternion();
+      matrix.decompose(new THREE.Vector3(), rotation, new THREE.Vector3());
+      return rotation.toArray();
+    } finally {
+      mesh.setMatrixAt = originalMatrix;
+      mesh.setColorAt = originalColor;
+      cursor = savedCursor;
+      fading = savedFading;
+    }
+  });
+  assert.ok(cubeOrientation.slice(0, 3).every((v) => Math.abs(v) < 1e-10));
+  assert.ok(Math.abs(cubeOrientation[3] - 1) < 1e-10);
+  const pits = await page.evaluate(() => {
+    let original = cube;
+    function sample(box) {
+      let parts = [];
+      cube = (...args) => parts.push(args);
+      try {
+        drawPit({ x: 0, y: 0, box });
+      } finally {
+        cube = original;
+      }
+      return parts;
+    }
+    return { empty: sample(false), equipped: sample(true) };
+  });
+  assert.equal(pits.empty.length, 1);
+  assert.deepEqual(pits.equipped[0], pits.empty[0]);
+  assert.equal(pits.equipped.length, 3);
+  const pitMarkers = await page.evaluate(() => {
+    let original = cube,
+      savedNodes = g.nodes,
+      savedEdges = g.edges,
+      parts = [];
+    try {
+      g.nodes = [
+        { id: "A1", t: "A", x: 0, y: 0, box: true },
+        { id: "A2", t: "A", x: 2, y: 1 },
+        { id: "O1", t: "O", x: -1, y: 0 },
+      ];
+      g.edges = [
+        { a: "A1", b: "A2" },
+        { a: "O1", b: "A1" },
+      ];
+      cube = (...args) => parts.push(args);
+      drawPit(g.nodes[0]);
+      let a = parts;
+      parts = [];
+      drawPit(g.nodes[1]);
+      let b = parts;
+      parts = [];
+      g.edges = [];
+      drawPit(g.nodes[0]);
+      return { a, b, removed: parts };
+    } finally {
+      cube = original;
+      g.nodes = savedNodes;
+      g.edges = savedEdges;
+    }
+  });
+  assert.equal(pitMarkers.a.length, 4);
+  assert.equal(pitMarkers.b.length, 2);
+  assert.equal(pitMarkers.removed.length, 3);
+  let markA = pitMarkers.a[3],
+    markB = pitMarkers.b[1];
+  assert.ok(markA[0] > 0 && markA[1] > 0);
+  assert.ok(markB[0] < 2 && markB[1] < 1);
+  assert.ok(Math.abs(markA[7] - Math.atan2(1, 2)) < 1e-10);
+  assert.ok(Math.abs(Math.cos(markA[7] - markB[7]) + 1) < 1e-10);
+  assert.ok(
+    pits.equipped
+      .slice(1)
+      .every(
+        (part) => part[2] === 0.025 && part[5] <= 0.002 && part[6] === 0x14b8ac,
+      ),
+  );
+  const sceneEquipment = await page.evaluate(() => {
+    let original = cube,
+      savedNodes = g.nodes,
+      savedEdges = g.edges,
+      savedStart = start,
+      parts = [];
+    try {
+      g.nodes = [
+        { id: "Otest", t: "O", x: 1.234, y: 1.234, box: true },
+        { id: "Atest", t: "A", x: 2.234, y: 2.234, box: true },
+        { id: "Aempty", t: "A", x: 3.234, y: 3.234, box: false },
+      ];
+      g.edges = [];
+      start = null;
+      cube = (...args) => parts.push(args);
+      scene();
+      return parts.filter((p) => p[6] === 0x14b8ac);
+    } finally {
+      cube = original;
+      g.nodes = savedNodes;
+      g.edges = savedEdges;
+      start = savedStart;
+    }
+  });
+  assert.equal(
+    sceneEquipment.filter((p) => p[0] === 1.234 && p[5] === 0.17).length,
+    1,
+  );
+  assert.equal(
+    sceneEquipment.filter((p) => p[0] === 2.234 && p[5] === 0.002).length,
+    2,
+  );
+  assert.equal(sceneEquipment.filter((p) => p[0] === 3.234).length, 0);
+  const renderedCable = await page.evaluate(() => {
+    let previous = g.edges,
+      previousStart = start,
+      original = drawCable,
+      calls = [];
+    try {
+      g.edges = [
+        {
+          id: 999,
+          a: "O1",
+          b: g.nodes.find((n) => n.t == "A").id,
+          k: 0,
+          bad: true,
+        },
+      ];
+      start = null;
+      drawCable = (...args) => calls.push(args);
+      scene();
+      return calls.map(([a, b, color, temporary]) => [
+        a.t,
+        b.t,
+        color,
+        temporary,
+      ]);
+    } finally {
+      drawCable = original;
+      g.edges = previous;
+      start = previousStart;
+    }
+  });
+  assert.deepEqual(renderedCable, [["O", "A", 0xff2929, false]]);
   await page.evaluate(() => {
     me.x = van.x + 0.5;
     me.y = van.y;
@@ -27,7 +430,9 @@ try {
   });
   await page.keyboard.press("b");
   assert.equal(await page.evaluate(() => doorOpen), true);
-  await page.waitForFunction(() => vehicleDoors.every(({ hinge }) => hinge.rotation.z !== 0));
+  await page.waitForFunction(() =>
+    vehicleDoors.every(({ hinge }) => hinge.rotation.z !== 0),
+  );
   assert.equal(await page.locator(".cargo-display > div").count(), 3);
   await page
     .locator("aside p")
@@ -51,8 +456,18 @@ try {
     .getByRole("button", { name: "Kábel 2 × 6 · 1 db" })
     .click();
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
+  const savedRoads = await page.evaluate(() => {
+    save();
+    return JSON.stringify({ roads: g.roads, trees: g.trees });
+  });
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  assert.equal(
+    await page.evaluate(() =>
+      JSON.stringify({ roads: g.roads, trees: g.trees }),
+    ),
+    savedRoads,
+  );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
   await page.evaluate(() => fresh(8));
@@ -81,11 +496,19 @@ try {
       return active.has("H1");
     }),
   );
+  assert.ok(await page.evaluate(() => g.progress.xp > 0));
+  assert.match(
+    await page.locator('[id="C1·P1·Sz1"] .bound-marker').innerText(),
+    /Kötött.*C2/,
+  );
+  await page.locator('[data-paszma="0-P1"] > summary').click();
+  await page.locator('[data-paszma="0-P1"] > summary').click();
   await page.evaluate(() => {
     transfer("splitter", 1, 1, 1);
     sel = "O2";
     tray();
   });
+  await page.locator('[id="C1·P1·Sz2"] .splitter-toggle').click();
   await page
     .locator('aside .splitter-add[data-source="C1·P1·Sz2"]')
     .filter({ hasText: "FBT 1:4" })
@@ -94,7 +517,10 @@ try {
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
   await page.locator("aside .splitter .unlink").click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
-  await page.locator("aside").getByRole("button", { name: "Visszavonás" }).click();
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Visszavonás" })
+    .click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
   await page.evaluate(() => {
     delete g.carried;
@@ -103,13 +529,68 @@ try {
     g.tool = 2;
     hand = "Kábel 2×6";
     start = "K";
+    delete g.progress;
+    delete g.townGeometry;
+    delete g.roads;
+    delete g.treeLayout;
+    Object.assign(node("O2"), { x: 0, y: 0 });
+    for (let n of g.nodes.filter((item) => item.t == "H")) {
+      delete n.apartments;
+      delete n.houseSize;
+    }
+    g.trees.push([node("H1").x, node("H1").y, 1]);
+    g.trees.push([0, 0, 1]);
     save();
   });
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
-  assert.deepEqual(await page.evaluate(() => g.carried.splitters[0]), [3, 2, 1]);
+  assert.deepEqual(
+    await page.evaluate(() => g.carried.splitters[0]),
+    [3, 2, 1],
+  );
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
   assert.equal(await page.evaluate(() => start), "K");
+  assert.deepEqual(await page.evaluate(() => g.progress.rewarded), ["H1"]);
+  assert.equal(await page.evaluate(() => g.progress.xp), 0);
+  assert.equal(await page.evaluate(() => node("O2").x), 0.65);
+  assert.equal(
+    await page.evaluate(() => g.roads === undefined && roads() === oldRoads),
+    true,
+  );
+  assert.equal(await page.evaluate(() => g.treeLayout), 1);
+  assert.equal(await page.evaluate(() => apartmentCount(node("H1"))), 1);
+  assert.equal(await page.evaluate(() => active.has("H1")), true);
+  assert.equal(
+    await page.evaluate(() =>
+      g.trees.some(
+        ([x, y]) =>
+          (x === node("H1").x && y === node("H1").y) || (x === 0 && y === 0),
+      ),
+    ),
+    false,
+  );
+  const migratedTown = await page.evaluate(() => {
+    save();
+    return JSON.stringify({
+      nodes: g.nodes.map(({ id, x, y }) => ({ id, x, y })),
+      trees: g.trees,
+    });
+  });
+  await page.reload();
+  await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  assert.equal(
+    await page.evaluate(() =>
+      JSON.stringify({
+        nodes: g.nodes.map(({ id, x, y }) => ({ id, x, y })),
+        trees: g.trees,
+      }),
+    ),
+    migratedTown,
+  );
+  assert.equal(
+    await page.evaluate(() => g.roads === undefined && active.has("H1")),
+    true,
+  );
   await page.evaluate(() => {
     start = null;
     me = { x: van.x, y: van.y };
@@ -131,11 +612,70 @@ try {
   await page.keyboard.down("w");
   await page.keyboard.down("d");
   await page.waitForFunction(() => wheelSpin !== 0 && wheelTurn > 0);
-  assert.ok(await page.evaluate(() => vehicleWheels.filter((w) => w.front).every((w) => w.pivot.rotation.z < 0)));
-  assert.ok(await page.evaluate(() => vehicleWheels.every((w) => w.wheel.rotation.y !== 0)));
+  await page.waitForFunction(() => {
+    let center = steeringPivot.localToWorld(new THREE.Vector3()).project(fps),
+      top = steeringPivot
+        .localToWorld(new THREE.Vector3(0, 0, 0.052))
+        .project(fps);
+    return steeringPivot.rotation.x > 0 && top.x > center.x;
+  });
+  assert.ok(
+    await page.evaluate(() =>
+      vehicleWheels.filter((w) => w.front).every((w) => w.pivot.rotation.z < 0),
+    ),
+  );
+  assert.ok(
+    await page.evaluate(() =>
+      vehicleWheels.every((w) => w.wheel.rotation.y !== 0),
+    ),
+  );
   await page.keyboard.up("w");
   await page.keyboard.up("d");
   await page.waitForFunction(() => wheelTurn === 0);
+  await page.waitForFunction(() => steeringPivot.rotation.x === 0);
+  await page.keyboard.down("a");
+  await page.waitForFunction(() => {
+    let center = steeringPivot.localToWorld(new THREE.Vector3()).project(fps),
+      top = steeringPivot
+        .localToWorld(new THREE.Vector3(0, 0, 0.052))
+        .project(fps);
+    return wheelTurn < 0 && steeringPivot.rotation.x < 0 && top.x < center.x;
+  });
+  await page.keyboard.up("a");
+  await page.waitForFunction(
+    () => wheelTurn === 0 && steeringPivot.rotation.x === 0,
+  );
+  await page.evaluate(() => {
+    ride = false;
+    vehicleSpeed = 0;
+    van = { x: 0, y: 0, a: 0 };
+    me = { x: -0.85, y: 0 };
+    doorOpen = false;
+    hide();
+  });
+  await page.keyboard.press("b");
+  assert.equal(await page.locator("aside").isHidden(), true);
+  for (const [kind, title, row] of [
+    ["cable", "Kábelek", "1 × 1 · autó"],
+    ["box", "Kötődobozok", "Kötődoboz · autó"],
+    ["splitter", "Osztók", "PLC 1:2 · autó"],
+  ]) {
+    await page.evaluate((kind) => {
+      let target = cargoGroups[kind].userData.target;
+      updateVehicle(false);
+      vehicle.updateMatrixWorld(true);
+      let p = target.getWorldPosition(new THREE.Vector3());
+      angle = Math.atan2(-p.y - me.y, p.x - me.x);
+      pitch = Math.atan2(0.29 - p.z, Math.hypot(p.x - me.x, -p.y - me.y));
+    }, kind);
+    await page.waitForFunction((kind) => cargoTarget() === kind, kind);
+    await page.keyboard.press("e");
+    assert.ok(await page.locator("aside h2").getByText(title).isVisible());
+    const item = page.locator("aside p").filter({ hasText: row });
+    await item.getByRole("button", { name: "Felvesz" }).click();
+    await item.getByRole("button", { name: "Visszatesz" }).click();
+    await page.keyboard.press("Escape");
+  }
   await page.goto("about:blank");
   await page.setContent(
     '<iframe sandbox="allow-scripts" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',

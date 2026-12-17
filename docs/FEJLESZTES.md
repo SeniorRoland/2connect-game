@@ -6,7 +6,11 @@ Az npm test a tests/network.test.mjs fájlt futtatja. A node:vm izolált környe
 
 Az inventoritesztek a készletek áthelyezését, az eszközök felhasználását, a régi táska és kézben tartott eszköz migrációját, valamint a különböző típusú osztók leválasztását és visszavonását is ellenőrzik. A böngészőteszt az inventori felületét és a régi formátum betöltését is érinti.
 
-Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
+A geometriatesztek a görbe utak, járdák, fák, házbejáratok és oszlopok távolságát, valamint a régi pálya átalakítását vizsgálják. Az akna–akna kapcsolat tesztje a lehetséges és elutasított építést, a jel továbbítását és a szakadást is lefedi. Az XP-tesztek a tényleges út hosszát, a közös infrastruktúra megosztását, az egyszeri jutalmat és a régi aktív házakat is lefedik. A kötéstálca foglaltság- és kettős kötési regressziót is kapott.
+
+A társasháztesztek az elégtelen kapacitás elutasítását, a szükséges számú élő szálat, a szálkiesést és az XP elszámolását is vizsgálják. A növényzet helyét és a jármű sebességhatárát automatizált teszt védi; a böngészőteszt az utastéri kormányt és a régi mentés egylakásos házait is ellenőrzi.
+
+Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Valós billentyűnyomásokkal vizsgálja az NPC melletti elhaladást, a megállást és a tolatást; ellenőrzi a járdán közlekedő szereplőket és a régi mentés ismételt betöltését is. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
 
 ## Kézi kiadási ellenőrzés
 

@@ -25,8 +25,15 @@ onkeydown = (e) => {
   if (mode == 2 && k == "arrowleft") turn--;
   if (k == "h") menu();
   if (k == "i" && !ride) showCarried();
-  if (k == "x") start = null;
-  if (k == "e") act();
+  if (k == "x") cancelCable();
+  if (k == "e") {
+    let cargo =
+      mode == 1 && !ride && doorOpen && nearRear() && !start
+        ? cargoTarget()
+        : null;
+    if (cargo) inventory(cargo);
+    else act();
+  }
   if (k == "t" && !ride && near?.box) {
     sel = near.id;
     chosen = "";
@@ -34,7 +41,13 @@ onkeydown = (e) => {
   }
   if (k == "b" && !ride && !start) openCargo();
   if (k == "f" && !start && (ride || dist(me, van) < 0.88)) {
+    if (ride && Math.abs(vehicleSpeed) > 0.15) {
+      say("Kiszállás előtt állj meg.");
+      return;
+    }
     ride = !ride;
+    vehicleSpeed = 0;
+    wheelTurn = 0;
     if (ride) {
       doorOpen = false;
       angle = van.a;
