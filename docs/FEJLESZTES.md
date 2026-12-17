@@ -1,0 +1,44 @@
+# Tesztelés, hibakeresés és következő feladatok
+
+## Automatizált ellenőrzés
+
+Az npm test a tests/network.test.mjs fájlt futtatja. A node:vm izolált környezetben a tényleges state, town és network forrást olvassa minimális DOM-helyettesítéssel. A négy eset a pálya méretét, a 4×6 pászmahatárt, valamint egy 1:2 osztás leágazási és betáphibáját, javítását és kötésbontását és a két doboz osztóinak elkülönítését fedi. A teszt nem ellenőrzi a teljes felhasználói felületet.
+
+Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
+
+## Kézi kiadási ellenőrzés
+
+| Próba | Várt eredmény |
+|---|---|
+| H, új játék 1, majd 20 házzal | A számláló pontos, egy központ, kilenc oszlop és legalább egy akna |
+| V, kattintás, egér, A/D, Esc | A nézési irány oldalazáskor nem változik. Esc visszaadja a kurzort |
+| Váltás izometrikus nézetbe, négy jobbra forgatás | A kiinduló kamera visszatér, takaró ház áttetsző, távolodva újra fed |
+| F, vezetés, F, B | Az autó az új helyen marad, a raktér elérhető |
+| Első vég, X, visszatétel | Nincs új él, a készlet visszaáll |
+| Központból házra, illetve foglalt célra próbált kábel | A második rögzítés sikertelen, az első vég visszavonható |
+| O → A → H, mindkét dobozban szálkötés | Csak teljes folytonosság esetén aktív a ház |
+| 1:2 osztás, húzás és kattintás, majd ág bontása | A másik ház kapcsolata megmarad |
+| Hibaindítás és javítás | A térkép, fejléc és javításszám követi a változást |
+| Frissítés félbehagyott kábelezésnél | Az első pont és a kézben lévő eszköz visszatér |
+| Legalább két külön doboz D1 osztóval | Az egyik ág hibája nem táplálhatja a másikat. Regressziós teszt védi |
+
+## Hibakeresés
+
+- Ha az npm parancsfájl futtatását a PowerShell tiltja, használd az npm.cmd változatot. A gép házirendjének módosítása szükségtelen.
+- EADDRINUSE esetén adj másik PORT értéket. Ha üres az oldal, ellenőrizd a konzol első hibáját, a WebGL elérhetőségét és a kiszolgáló terminálját. A src/index.html helyett a fejlesztői URL-t vagy a dist fájlt nyisd meg.
+- Ha nem változott a build, ellenőrizd a sablonban a fájlhivatkozást. A build jelenleg csak a helyi script src fájlokat és a style.css-t ágyazza be.
+- Eltűnt jel esetén vizsgáld a konzolban a node('O2'), incoming(node('O2')), g.edges, live és active értékeit. A dist fájl szerkesztése helyett javítsd a megfelelő src fájlt.
+- Teljesítményproblémánál mérd a frame és scene futását a böngésző Performance lapján. A terep és a HUD jelenleg minden képkockában újraépül.
+
+## Javasolt sorrend a további fejlesztéshez
+
+1. Verziózott mentés, export és import. A régi field3 érték betöltését és hibás bemenetnél az eredeti állás megőrzését teszteld.
+2. A gráflogika leválasztása a DOM-ról, globális eseménykezelők cseréje addEventListener hívásokra. Csak ezután válts böngészőoldali ES-modulokra az offline build megőrzésével.
+3. Állandó terep külön renderelése, ütközésvizsgálat, útvonalak és változatosabb utcahálózat. A teljesítményt ugyanazon a mentésen hasonlítsd össze.
+4. Opcionális szakmai bővítésként valós hossz- és csillapításmodell. A paramétereket külön specifikáció alapján add meg.
+
+## Első kérés Claude Code-ban
+
+> Olvasd el a CLAUDE.md és docs/ARCHITEKTURA.md fájlokat. Készíts tervet a mentések verziózására és JSON exportjára. Mutasd be, hogyan töltenél be egy régi field3 mentést, és hogyan őriznéd meg az aktuális játékot hibás import esetén. A megvalósítás előtt ismertesd a javasolt teszteket.
+
+A fenti feladatok tervek. A csoportos játék, központi mentés, felhasználókezelés, munkalapok és gazdasági szimuláció szintén nincsenek megvalósítva.

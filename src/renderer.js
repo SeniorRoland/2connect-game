@@ -1,0 +1,229 @@
+const ghost = new THREE.InstancedMesh(
+  mesh.geometry,
+  new THREE.MeshLambertMaterial({
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  }),
+  16000,
+);
+const mask = new THREE.InstancedMesh(
+  mesh.geometry,
+  new THREE.MeshBasicMaterial({
+    transparent: true,
+    colorWrite: false,
+    depthWrite: true,
+  }),
+  16000,
+);
+mask.instanceMatrix = ghost.instanceMatrix;
+mask.frustumCulled = ghost.frustumCulled = false;
+mask.renderOrder = 1;
+ghost.renderOrder = 2;
+world3.add(mask, ghost);
+let fading = false,
+  ghostCount = 0;
+function cube(x, y, h, a, b, l, col, r = 0) {
+  obj.position.set(x, -y, h + l / 2);
+  obj.rotation.z = -r;
+  obj.scale.set(2 * a, 2 * b, l);
+  obj.updateMatrix();
+  if (fading) {
+    ghost.setMatrixAt(ghostCount, obj.matrix);
+    ghost.setColorAt(ghostCount++, paint.setHex(col));
+    return;
+  }
+  mesh.setMatrixAt(cursor, obj.matrix);
+  mesh.setColorAt(cursor++, paint.setHex(col));
+}
+
+function tag(n, h, s, bg) {
+  let [x, y, d, w] = project(n.x, n.y, h);
+  if (
+    w < 0.1 ||
+    d > w ||
+    (mode == 2 &&
+      Math.abs((x * W) / w) < 90 &&
+      Math.abs((y * H) / w) < (H * 0.55) / scale + 32)
+  )
+    return;
+  x = ((1 + x / w) * W) / 2;
+  y = ((1 - y / w) * H) / 2;
+  let a = c.measureText(s).width + 14;
+  c.fillStyle = bg;
+  c.beginPath();
+  c.roundRect(x - a / 2, y - 11, a, 22, 6);
+  c.fill();
+  c.fillStyle = "white";
+  c.fillText(s, x, y + 5);
+}
+function scene() {
+  let iso = mode == 2,
+    a = iso ? Math.PI / 4 + (turn * Math.PI) / 2 : angle,
+    u = cos(a),
+    v = sin(a),
+    tilt = iso ? 0.66 : pitch,
+    t = sin(tilt),
+    r = cos(tilt),
+    back = iso ? 12 : 0,
+    eye = mode ? (ride ? 0.27 : 0.29) : 0.18;
+  const cam = iso ? ortho : fps,
+    half = scale / 1.35;
+  if (iso)
+    Object.assign(cam, {
+      left: (-half * W) / H,
+      right: (half * W) / H,
+      top: half,
+      bottom: -half,
+    });
+  else cam.aspect = W / H;
+  cam.up.set(0, 0, 1);
+  cam.position.set(me.x - u * r * back, -me.y + v * r * back, eye + t * back);
+  cam.lookAt(me.x + u * r, -me.y - v * r, eye - t);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+  project = (x, y, h) => {
+    let p = new THREE.Vector3(x, -y, h).project(cam);
+    return [p.x, p.y, p.z, 1];
+  };
+  cursor = 0;
+  ghostCount = 0;
+  fading = false;
+  function blocks(x, y, radius, h) {
+    if (!iso) return false;
+    let dx = x - me.x,
+      dy = y - me.y,
+      front = -dx * u - dy * v;
+    return (
+      front >= -radius &&
+      Math.abs(dx * v - dy * u) < radius + (ride ? 0.38 : 0.13) &&
+      (front - radius) * t < (h + 0.04) * r
+    );
+  }
+  cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
+  for (let i of [-3, 0, 3]) {
+    cube(i, 0, -0.01, 0.44, 5.6, 0.01, 0x687889);
+    cube(0, i, -0.01, 5.6, 0.44, 0.011, 0x687889);
+    for (let j = -5; j <= 5; j += 0.55) {
+      cube(i, j, 0.002, 0.009, 0.12, 0.002, 0xffedb5);
+      cube(j, i, 0.002, 0.12, 0.009, 0.002, 0xffedb5);
+    }
+  }
+  for (let j of [-3, 0, 3])
+    for (let s of [-1, 1]) {
+      cube(j + s * 0.42, 0, 0.002, 0.056, 5.6, 0.01, 0xded6bf);
+      cube(0, j + s * 0.42, 0.002, 5.6, 0.056, 0.011, 0xded6bf);
+    }
+  g.trees.forEach(([x, y, k], i) => {
+    fading = blocks(x, y, 0.4, k * 1.1) || hypot(x - me.x, y - me.y) < 0.29;
+    garden(x, y, k, i);
+    fading = false;
+  });
+  life(last / 1000);
+  for (let n of g.nodes) {
+    let { x, y, t } = n;
+    if (!iso && !mode && (x - me.x) * u + (y - me.y) * v < -0.32) continue;
+    fading = blocks(
+      x,
+      y,
+      { H: 0.57, K: 0.47, O: 0.17, A: 0.2 }[t],
+      { H: 0.87, K: 0.85, O: 1, A: 0.21 }[t],
+    );
+    if (t == "H") cottage(n);
+    if (t == "K") {
+      let k = t == "K";
+      cube(x, y, 0, 0.34, 0.31, k ? 0.8 : 0.46, k ? 0x204465 : 0xffe6bc);
+      cube(
+        x,
+        y,
+        k ? 0.74 : 0.46,
+        0.39,
+        0.36,
+        k ? 0.1 : 0.29,
+        k ? 0xffab32 : parseInt(n.roof.slice(1), 16),
+        0,
+        !k,
+      );
+      for (let i of [-1, 1]) {
+        cube(x + i * 0.345, y, 0.01, 0.012, 0.075, 0.3, 0x854e39);
+        for (let j of [-1, 1])
+          cube(x + i * 0.17, y + j * 0.315, 0.16, 0.085, 0.012, 0.17, 0x48839f);
+      }
+    }
+    if (t == "O") {
+      cube(x, y, 0, 0.037, 0.037, 1, 0x976541);
+      cube(x, y, 0.9, 0.19, 0.04, 0.055, 0x344354);
+    }
+    if (t == "A") cube(x, y, 0.005, 0.14, 0.14, 0.02, 0x273342);
+    if (n.box) cube(x, y, t == "O" ? 0.47 : 0.03, 0.093, 0.092, 0.17, 0x14b8ac);
+    tag(n, { K: 1, H: 0.86, O: 1.12, A: 0.27 }[t], n.id, color(n));
+    fading = false;
+  }
+  function model(p, a) {
+    return (x, y, h, w, b, l, k) =>
+      cube(
+        p.x + x * cos(a) - y * sin(a),
+        p.y + x * sin(a) + y * cos(a),
+        h,
+        w,
+        b,
+        l,
+        k,
+        a,
+      );
+  }
+  fading = !ride && blocks(van.x, van.y, 0.43, 0.48);
+  if (!ride || mode != 1) {
+    let m = model(van, van.a);
+    m(0, 0, 0.07, 0.37, 0.17, 0.34, 0xf5fbff);
+    m(0.24, 0, 0.23, 0.14, 0.175, 0.16, 0x21435c);
+    m(0, 0, 0.13, 0.38, 0.18, 0.065, 0x08bda9);
+    m(0, 0, 0.42, 0.12, 0.04, 0.04, 0xffa02b);
+    for (let i of [-1, 1])
+      for (let j of [-1, 1])
+        m(i * 0.23, j * 0.16, 0, 0.07, 0.04, 0.12, 0x1d2b37);
+    tag(van, 0.57, "2Connect", "#123450");
+  }
+  fading = false;
+  if (!ride && mode != 1) {
+    let m = model(me, angle);
+    for (let i of [-1, 1]) {
+      m(i * sin(phase) * 0.034, i * 0.033, 0, 0.029, 0.026, 0.13, 0x203654);
+      m(-i * sin(phase) * 0.035, i * 0.081, 0.135, 0.026, 0.022, 0.1, 0xf49b36);
+    }
+    m(0, 0, 0.12, 0.045, 0.065, 0.13, 0xff8126);
+    m(0, 0, 0.18, 0.048, 0.068, 0.025, 0xf4ffbf);
+    m(0, 0, 0.25, 0.041, 0.045, 0.064, 0xe5ab82);
+    m(0.01, 0, 0.305, 0.059, 0.055, 0.035, 0xffcc34);
+  }
+  for (let e of [...g.edges, ...(start ? [{ a: start, temp: true }] : [])]) {
+    let A = node(e.a),
+      B = e.temp ? me : node(e.b),
+      height = (n) => ({ O: 0.96, K: 0.8, A: 0.04, H: 0.41 })[n.t] || 0.17;
+    let steps = Math.ceil(dist(A, B) * 40) + 12;
+    for (let i = 0; i <= steps; i++) {
+      let f = i / steps;
+      cube(
+        A.x + (B.x - A.x) * f,
+        A.y + (B.y - A.y) * f,
+        Math.max(
+          0.03,
+          height(A) * (1 - f) + height(B) * f - 0.44 * f * (1 - f),
+        ),
+        0.016,
+        0.016,
+        0.027,
+        e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334,
+      );
+    }
+  }
+  mask.count = ghost.count = ghostCount;
+  if (ghostCount) {
+    ghost.instanceMatrix.needsUpdate = true;
+    ghost.instanceColor.needsUpdate = true;
+  }
+  mesh.count = cursor;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.needsUpdate = true;
+  renderer.render(world3, cam);
+}

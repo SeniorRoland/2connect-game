@@ -1,0 +1,23 @@
+{
+  "name": "2connect-field",
+  "version": "0.4.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "npm run dev",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/network.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "format": "prettier --write src scripts tests package.json"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "prettier": "3.5.3",
+    "playwright-core": "1.51.1"
+  }
+}
