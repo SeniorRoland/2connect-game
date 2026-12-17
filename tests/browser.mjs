@@ -180,6 +180,24 @@ try {
   });
   // Képernyőn: W fel (1), D jobbra (0), S le (3), A balra (2) minden kameraállásban.
   assert.deepEqual(isoMoves, Array(5).fill([1, 0, 3, 2]));
+  // a figura finoman fordul be, a haladás iránya azonnal a képernyő szerinti
+  const facing = await page.evaluate(async () => {
+    people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
+    angle = facing = isoView(camTurn);
+    dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
+    await new Promise((r) => setTimeout(r, 60));
+    const mid = facing - isoView(camTurn),
+      move = angle - isoView(camTurn);
+    await new Promise((r) => setTimeout(r, 700));
+    dispatchEvent(new KeyboardEvent("keyup", { key: "d" }));
+    return [mid, move, facing - isoView(camTurn)];
+  });
+  assert.ok(
+    facing[0] > 0.05 && facing[0] < 1.4,
+    "fordulás közben: " + facing[0],
+  );
+  close(facing[1], Math.PI / 2, 1e-6);
+  close(facing[2], Math.PI / 2, 0.03);
   // → áttűnéssel érkezik; szabad szögből a következő sarokra
   await page.evaluate(() => {
     turn = camTurn = 0;
