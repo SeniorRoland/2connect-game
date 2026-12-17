@@ -1,18 +1,76 @@
 import { chromium } from "playwright-core";
-import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { build, bundle } from "../scripts/build.mjs";
-build();
+import { build } from "vite";
+import { serve } from "./static-server.mjs";
+
+await build({ logLevel: "warn" });
+const server = await serve("dist");
+
+// A játék ES-modulokból áll, ezért a nevei nem globálisak. A tesztek kódja a
+// window.__game (és a közös G állapot) hatókörében fut, így a régi törzsek
+// (g, me, turn = t, fresh(8) …) változatlanok maradhatnak. A felülírható
+// rajzolófüggvények a renderer testHooks objektumába kerülnek.
+const scopeScript = () => {
+  const hookable = ["cube", "tag", "cableSegment", "drawCable"];
+  Object.defineProperty(window, "__scope", {
+    get() {
+      const game = window.__game;
+      if (!game) return {};
+      return (window.__scopeProxy ??= new Proxy(
+        {},
+        {
+          has: (_, k) => typeof k == "string" && (k in game.G || k in game),
+          get: (_, k) =>
+            k === Symbol.unscopables
+              ? undefined
+              : k in game.G
+                ? game.G[k]
+                : game[k],
+          set: (_, k, v) => {
+            if (k in game.G) game.G[k] = v;
+            else if (hookable.includes(k)) {
+              if (v === game[k]) delete game.testHooks[k];
+              else game.testHooks[k] = v;
+            } else game[k] = v;
+            return true;
+          },
+        },
+      ));
+    },
+  });
+};
+const inGame = (fn, arg) =>
+  "(() => { with (window.__scope) { return (" +
+  fn +
+  ")(" +
+  (arg === undefined ? "" : JSON.stringify(arg)) +
+  "); } })()";
+function bridge(target) {
+  const evaluate = target.evaluate.bind(target),
+    waitForFunction = target.waitForFunction.bind(target);
+  target.evaluate = (fn, arg) =>
+    typeof fn == "function" ? evaluate(inGame(fn, arg)) : evaluate(fn, arg);
+  target.waitForFunction = (fn, arg, options) =>
+    typeof fn == "function"
+      ? waitForFunction(inGame(fn, arg), undefined, options)
+      : waitForFunction(fn, arg, options);
+  return target;
+}
 const browser = await chromium.launch(
   process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: "chrome" },
 );
+const newPage = async (options) => {
+  const page = await browser.newPage(options);
+  await page.addInitScript(scopeScript);
+  return bridge(page);
+};
 try {
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  const page = await newPage({ viewport: { width: 800, height: 600 } });
   let errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(pathToFileURL("dist/index.html").href);
+  await page.goto(server.url);
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
   const npcCollision = await page.evaluate(() => ({
     roadside: personBlocksMovement(
@@ -119,10 +177,10 @@ try {
   });
   // Képernyőn: W fel (1), D jobbra (0), S le (3), A balra (2) minden kameraállásban.
   assert.deepEqual(isoMoves, Array(4).fill([1, 0, 3, 2]));
-  const drivingPage = await browser.newPage({
+  const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },
   });
-  await drivingPage.goto(pathToFileURL("dist/index.html").href);
+  await drivingPage.goto(server.url);
   await drivingPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
@@ -769,12 +827,18 @@ try {
     await item.getByRole("button", { name: "Visszatesz" }).click();
     await page.keyboard.press("Escape");
   }
-  await page.goto("about:blank");
+  // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
+  // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
+  await page.goto(server.url + "__keret");
   await page.setContent(
-    '<iframe sandbox="allow-scripts" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
+    '<iframe sandbox="allow-scripts" src="' +
+      server.url +
+      '" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
   );
-  const frame = page.frames()[1];
-  await frame.setContent(bundle());
+  const frame = bridge(page.frames()[1]);
+  await frame.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
   await page.mouse.click(320, 200);
   await page.keyboard.press("v");
   await page.mouse.click(320, 200);
@@ -787,4 +851,5 @@ try {
   console.log("WebGL, FPS, bekötés, beágyazott vezérlés OK");
 } finally {
   await browser.close();
+  await server.close();
 }

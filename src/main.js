@@ -1,5 +1,6 @@
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "./style.css";
+import * as THREE from "three";
 import { G } from "./state.js";
 import { cv, ui } from "./state.js";
 import { cleanTrees, fresh, plantTrees, upgradeTown } from "./town.js";
@@ -113,7 +114,7 @@ setupPointer();
 setupLoop();
 // Hibakereséshez és a böngészőteszthez (a petikében is így: window.__game).
 window.__game = Object.assign(
-  { G },
+  { G, THREE },
   stateModule,
   townModule,
   networkModule,

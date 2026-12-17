@@ -54,7 +54,11 @@ ghost.renderOrder = 2;
 world3.add(mask, ghost);
 G.fading = false;
 G.ghostCount = 0;
+// A böngészőteszt ide tehet helyettesítő függvényt (cube, tag, cableSegment, drawCable),
+// hogy a rajzolási hívásokat elkapja. Játék közben üres.
+export const testHooks = {};
 export function cube(x, y, h, a, b, l, col, r = 0) {
+  if (testHooks.cube) return testHooks.cube(...arguments);
   obj.position.set(x, -y, h + l / 2);
   obj.rotation.set(0, 0, -r);
   obj.scale.set(2 * a, 2 * b, l);
@@ -70,6 +74,7 @@ export function cube(x, y, h, a, b, l, col, r = 0) {
 
 export const cableRadius = 0.006;
 export function cableSegment(a, b, color) {
+  if (testHooks.cableSegment) return testHooks.cableSegment(...arguments);
   let from = new THREE.Vector3(a.x, -a.y, a.h),
     to = new THREE.Vector3(b.x, -b.y, b.h),
     direction = to.clone().sub(from),
@@ -86,6 +91,7 @@ export function cableSegment(a, b, color) {
   mesh.setColorAt(G.cursor++, paint.setHex(color));
 }
 export function drawCable(a, b, color, temporary = false) {
+  if (testHooks.drawCable) return testHooks.drawCable(...arguments);
   if (!temporary && a.t == "A" && b.t == "A") {
     cableSegment(
       { x: a.x, y: a.y, h: -0.06 },
@@ -160,6 +166,7 @@ export function drawPit(n) {
 }
 
 export function tag(n, h, s, bg, showNear = false) {
+  if (testHooks.tag) return testHooks.tag(...arguments);
   let [x, y, d, w] = G.project(n.x, n.y, h);
   if (
     w < 0.1 ||

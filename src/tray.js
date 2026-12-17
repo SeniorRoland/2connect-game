@@ -155,7 +155,9 @@ export function tray() {
             G.g.carried.splitters[t][i]
               ? '<span class="splitter-add" data-action="trayInstall" data-args=\'' +
                 attrJson([level, source, i, t]) +
-                "'>" +
+                "' data-source=\"" +
+                source +
+                '">' +
                 tech +
                 " 1:" +
                 s +

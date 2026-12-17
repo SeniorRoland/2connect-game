@@ -40,6 +40,7 @@ test("minden panelgomb regisztrált műveletet hív", () => {
     (m) => m[1],
   );
   assert.ok(names.length > 15, String(names.length));
-  for (const name of names) assert.equal(typeof actions[name], "function", name);
+  for (const name of names)
+    assert.equal(typeof actions[name], "function", name);
   assert.doesNotMatch(html, /\son(click|change|drag\w*|drop)=/);
 });
