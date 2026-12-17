@@ -1,7 +1,12 @@
 // Szereplők: a csontvázas figurák illesztése a 2Connect világába (Z felfelé, three-pozíció (x, −y, h)),
 // lépésütem, guggolás. Betöltéskor nincs mellékhatás; a modelleket a setupCharacters() tölti be.
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { G } from "./state.js";
+import { damp } from "./camera.js";
+import { turnToward } from "./movement.js";
+import { world3 } from "./runtime.js";
+import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
 
 // a modell méterben készül; ennyi világegység egy méter
 export const METER = 0.18;
@@ -30,20 +35,22 @@ export function crouchTarget(view, workUntil, now) {
   return view == "tray" || now < workUntil ? 1 : 0;
 }
 
-// Guggolás k (0…1) mértékben: a comb előre, a térd hátra hajlik, a talp vízszintes és a helyén marad, a karok előre nyúlnak.
+// Guggolás k (0…1) mértékben: a felsőtest a csípő körül előredől, a comb közel vízszintesre emelkedik, a lábszár
+// előre dől, a talp vízszintes és a helyén marad, a karok előre nyúlnak (a petike bow() és ülés-számítása alapján).
 export function poseCrouch(r, k) {
   if (k < 0.001 || !r.hip[0]) return;
-  const a = 1.25 * k, knee = 2.1 * k, b = knee - a,
+  const lean = 0.55 * k, a = 1.4 * k, knee = 2.4 * k, b = knee - a,
     thigh = r.hipH - r.kneeH,
     shin = r.kneeH - r.ankleH;
+  r.inner.rotation.x += lean;
+  r.inner.position.y += r.hipH * (1 - Math.cos(lean)) + thigh * Math.cos(a) + shin * Math.cos(b) - thigh - shin;
+  r.inner.position.z -= r.hipH * Math.sin(lean) + thigh * Math.sin(a) - shin * Math.sin(b);
   for (let i = 0; i < 2; i++) {
-    r.hip[i].rotation.x -= a;
+    r.hip[i].rotation.x -= lean + a;
     r.knee[i].rotation.x += knee;
     if (r.foot) r.foot[i].rotation.x -= b;
     r.sh[i].rotation.x = THREE.MathUtils.lerp(r.sh[i].rotation.x, -0.9, k);
   }
-  r.inner.position.y += thigh * Math.cos(a) + shin * Math.cos(b) - thigh - shin;
-  r.inner.position.z -= thigh * Math.sin(a) - shin * Math.sin(b);
 }
 
 // lefuttatja a műveletet; ha az megváltoztatta a játékállapotot, a szerelő 1 másodpercig dolgozik (guggol)
@@ -52,4 +59,75 @@ export function markWork(fn, now = performance.now()) {
   const result = fn();
   if (JSON.stringify([G.g, G.hand, G.start]) != before) G.workUntil = now + 1000;
   return result;
+}
+
+// ---------------------------------------------------------------- betöltés és képkockánkénti frissítés
+const FILES = ["szerelo", "jarokelo1", "jarokelo2", "jarokelo3", "jarokelo4"];
+G.figures = null;
+G.workUntil = 0;
+G.walkSpeed = 0;
+const motion = new WeakMap();
+
+// A GLB-k betöltése; addig (és hibánál végleg) a kockás figurák rajzolódnak.
+export async function setupCharacters() {
+  try {
+    const loader = new GLTFLoader();
+    const gltfs = await Promise.all(
+      FILES.map((n) =>
+        loader.loadAsync(import.meta.env.BASE_URL + "models/" + n + ".glb"),
+      ),
+    );
+    const rigs = gltfs.map((g) => {
+      const r = rigFromSkinned(g),
+        holder = new THREE.Group();
+      holder.add(r.root);
+      holder.visible = false;
+      world3.add(holder);
+      return r;
+    });
+    G.figures = { worker: rigs[0], people: rigs.slice(1), amt: 0, phase: 0, crouch: 0 };
+  } catch (e) {
+    console.warn("A szereplők modelljei nem töltődtek be, a kockás figurák maradnak.", e);
+  }
+}
+
+// séta (amt: 0…1, phase: lépésfázis), állás közben enyhe karlengés
+function pose(r, s, dt, speed, crouch = 0) {
+  s.amt = damp(s.amt, speed > 0.05 ? 1 : 0, 9, dt);
+  s.phase += dt * stepRate(speed);
+  resetPose(r);
+  animWalk(r, s.phase, s.amt * (1 - crouch));
+  if (speed <= 0.05) {
+    s.idle = (s.idle || 0) + dt;
+    const b = Math.sin(s.idle * 2) * 0.04;
+    r.sh[0].rotation.z += -0.05 - b * 0.5;
+    r.sh[1].rotation.z += 0.05 + b * 0.5;
+  }
+  poseCrouch(r, crouch);
+  r.apply();
+}
+
+export function updateCharacters(dt) {
+  const F = G.figures;
+  if (!F) return;
+  const worker = F.worker.root.parent;
+  worker.visible = G.mode == 2 && !G.ride;
+  if (worker.visible) {
+    placeFigure(worker, G.me.x, G.me.y, G.facing ?? G.angle);
+    F.crouch = damp(F.crouch, crouchTarget(G.view, G.workUntil, performance.now()), 8, dt);
+    pose(F.worker, F, dt, G.walkSpeed, F.crouch);
+  }
+  const humans = G.people.filter((o) => !o.kind);
+  F.people.forEach((r, i) => {
+    const o = humans[i],
+      holder = r.root.parent;
+    holder.visible = !!o;
+    if (!o) return;
+    const want = (o.heading || 0) + (o.dir < 0 ? Math.PI : 0);
+    let s = motion.get(o);
+    if (!s) motion.set(o, (s = { heading: want, amt: 0, phase: i * 1.7 }));
+    s.heading = turnToward(s.heading, want, dt, 9);
+    placeFigure(holder, o.x, o.y, s.heading);
+    pose(r, s, dt, o.moving && G.view == "play" ? o.speed : 0);
+  });
 }

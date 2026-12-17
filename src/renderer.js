@@ -377,7 +377,7 @@ export function scene() {
   updateVehicle(!G.ride && blocks(G.van.x, G.van.y, 0.43, 0.48));
   if (!G.ride) tag(G.van, 0.57, "2Connect", "#123450");
   G.fading = false;
-  if (!G.ride && G.mode != 1) {
+  if (!G.ride && G.mode != 1 && !G.figures) {
     let m = model(G.me, G.facing ?? G.angle);
     for (let i of [-1, 1]) {
       m(i * sin(G.phase) * 0.034, i * 0.033, 0, 0.029, 0.026, 0.13, 0x203654);

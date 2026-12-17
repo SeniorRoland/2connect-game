@@ -15,6 +15,7 @@ import {
 import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
 import { release } from "./pointer.js";
+import { markWork } from "./characters.js";
 
 export function setupKeyboard() {
   window.onkeydown = onKeyDown;
@@ -58,7 +59,7 @@ function onKeyDown(e) {
         ? cargoTarget()
         : null;
     if (cargo) inventory(cargo);
-    else act();
+    else markWork(act);
   }
   if (k == "t" && !G.ride && G.near?.box) {
     G.sel = G.near.id;

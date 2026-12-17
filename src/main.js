@@ -35,6 +35,7 @@ import { setupActions } from "./actions.js";
 import * as actionsModule from "./actions.js";
 import * as cameraModule from "./camera.js";
 import * as charactersModule from "./characters.js";
+import { setupCharacters } from "./characters.js";
 import * as rigModule from "./rig.js";
 
 startRenderer();
@@ -115,6 +116,7 @@ setupActions(ui);
 setupKeyboard();
 setupPointer();
 setupLoop();
+setupCharacters();
 // Hibakereséshez és a böngészőteszthez (a petikében is így: window.__game).
 window.__game = Object.assign(
   { G, THREE },

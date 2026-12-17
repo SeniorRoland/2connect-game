@@ -1,4 +1,5 @@
-import { updateCamera } from "./camera.js";
+import { damp, updateCamera } from "./camera.js";
+import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
 import { $, c, cv } from "./state.js";
 import { cos, dist, hypot, sin } from "./runtime.js";
@@ -65,6 +66,9 @@ export function frame(time) {
   c.clearRect(0, 0, G.W, G.H);
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
+  // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
+  let rate = 0.95;
+  if (G.view != "play" || G.ride || G.mode == 1) G.walkSpeed = 0;
   if (G.view == "play") {
     let forward = +!!G.keys.w - +!!G.keys.s,
       side = +!!G.keys.d - +!!G.keys.a;
@@ -76,11 +80,14 @@ export function frame(time) {
     } else if (G.mode != 1) {
       let heading = isoHeading(forward, side, G.camTurn);
       if (heading !== null) G.angle = heading;
-      forward = heading === null ? 0 : 1;
+      G.walkSpeed = damp(G.walkSpeed, heading === null ? 0 : 0.95, 10, dt);
+      if (G.walkSpeed < 0.002) G.walkSpeed = 0;
+      rate = G.walkSpeed;
+      forward = G.walkSpeed ? 1 : 0;
       side = 0;
     }
     if (G.ride) side = 0;
-    let speed = (dt * 0.95) / Math.max(1, hypot(forward, side)),
+    let speed = (dt * rate) / Math.max(1, hypot(forward, side)),
       step = G.ride ? G.vehicleSpeed * dt : speed * forward;
     let p = {
       x: G.me.x + step * cos(G.angle) - speed * side * sin(G.angle),
@@ -115,6 +122,7 @@ export function frame(time) {
       ? G.angle
       : turnToward(G.facing, G.angle, dt);
   walk(dt);
+  updateCharacters(dt);
   if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
   if (G.view == "map") map();
   else scene();
