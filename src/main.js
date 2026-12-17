@@ -34,6 +34,8 @@ import { setupLoop } from "./loop.js";
 import { setupActions } from "./actions.js";
 import * as actionsModule from "./actions.js";
 import * as cameraModule from "./camera.js";
+import * as charactersModule from "./characters.js";
+import * as rigModule from "./rig.js";
 
 startRenderer();
 try {
@@ -136,4 +138,6 @@ window.__game = Object.assign(
   loopModule,
   actionsModule,
   cameraModule,
+  charactersModule,
+  rigModule,
 );
