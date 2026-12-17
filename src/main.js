@@ -1,7 +1,7 @@
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "./style.css";
 import { G } from "./state.js";
-import { cv } from "./state.js";
+import { cv, ui } from "./state.js";
 import { cleanTrees, fresh, plantTrees, upgradeTown } from "./town.js";
 import { trace } from "./network.js";
 import { hide, save } from "./runtime.js";
@@ -29,6 +29,8 @@ import { startRenderer } from "./scene3d.js";
 import { setupKeyboard } from "./keyboard.js";
 import { setupPointer } from "./pointer.js";
 import { setupLoop } from "./loop.js";
+import { setupActions } from "./actions.js";
+import * as actionsModule from "./actions.js";
 
 startRenderer();
 try {
@@ -105,6 +107,7 @@ cv.onwheel = (e) => {
     G.scale = Math.max(0.95, Math.min(4, G.scale + Math.sign(e.deltaY) * 0.18));
 };
 setInterval(save, 2000);
+setupActions(ui);
 setupKeyboard();
 setupPointer();
 setupLoop();
@@ -129,4 +132,5 @@ window.__game = Object.assign(
   keyboardModule,
   pointerModule,
   loopModule,
+  actionsModule,
 );

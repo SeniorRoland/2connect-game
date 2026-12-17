@@ -18,7 +18,7 @@ export function panel(title, body) {
   ui.hidden = false;
   ui.innerHTML =
     '<div style="float:right">' +
-    btn("Bezárás · Esc", "hide()") +
+    btn("Bezárás · Esc", "hide") +
     "</div><h2>" +
     title +
     "</h2>" +
@@ -107,8 +107,8 @@ export function inventory(section = G.cargoSection) {
     stock +
     " · inventori: " +
     carried +
-    btn("Felvesz", "transfer('" + kind + "'," + i + "," + tech + ",1)") +
-    btn("Visszatesz", "transfer('" + kind + "'," + i + "," + tech + ",-1)") +
+    btn("Felvesz", "transfer", kind, i, tech, 1) +
+    btn("Visszatesz", "transfer", kind, i, tech, -1) +
     "</p>";
   panel(
     section
@@ -160,7 +160,7 @@ export function inventory(section = G.cargoSection) {
             )
             .join("")
         : "") +
-      btn("Inventori megtekintése · I", "showCarried()"),
+      btn("Inventori megtekintése · I", "showCarried"),
   );
 }
 export function showCarried() {
@@ -171,7 +171,9 @@ export function showCarried() {
       G.g.carried.cables[i]
         ? btn(
             "Kábel " + t.join(" × ") + " · " + G.g.carried.cables[i] + " db",
-            "equip('cable'," + i + ")",
+            "equip",
+            "cable",
+            i,
           )
         : "",
     )
@@ -179,10 +181,7 @@ export function showCarried() {
   let boxButtons = boxTypes
     .map((name, i) =>
       G.g.carried.boxes[i]
-        ? btn(
-            name + " · " + G.g.carried.boxes[i] + " db",
-            "equip('box'," + i + ")",
-          )
+        ? btn(name + " · " + G.g.carried.boxes[i] + " db", "equip", "box", i)
         : "",
     )
     .join("");
@@ -208,7 +207,7 @@ export function showCarried() {
       (G.hand || "semmi") +
       "</p>" +
       (G.start
-        ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable()")
+        ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable")
         : "") +
       "<h3>Kábelek</h3>" +
       (cableButtons || "<p>Nincs kábel.</p>") +
@@ -216,7 +215,7 @@ export function showCarried() {
       (boxButtons || "<p>Nincs passzív berendezés.</p>") +
       "<h3>Osztók</h3>" +
       splitters +
-      btn("Kiválasztás megszüntetése", "equip('none',0)"),
+      btn("Kiválasztás megszüntetése", "equip", "none", 0),
   );
 }
 export function cancelCable() {
@@ -313,11 +312,11 @@ export function inspect(n) {
         ? "<p>" +
           (n.boxType || "Kötődoboz") +
           "</p>" +
-          btn("Kötéstálca · T", "tray()")
+          btn("Kötéstálca · T", "tray")
         : "OA".includes(n.t)
           ? "<p>Hozz kötődobozt az autóból.</p>"
           : "") +
-      btn("Felszerelés kiválasztása · I", "showCarried()") +
+      btn("Felszerelés kiválasztása · I", "showCarried") +
       (!G.start && !G.hand
         ? "<h3>Használat az inventoriból</h3>" +
           types
@@ -329,7 +328,9 @@ export function inspect(n) {
                       " indítása (" +
                       G.g.carried.cables[i] +
                       ")",
-                    "equipAndAct('cable'," + i + ")",
+                    "equipAndAct",
+                    "cable",
+                    i,
                   )
                 : "",
             )
@@ -337,7 +338,9 @@ export function inspect(n) {
           (!n.box && "OA".includes(n.t) && G.g.carried.boxes[0]
             ? btn(
                 "Kötődoboz felszerelése (" + G.g.carried.boxes[0] + ")",
-                "equipAndAct('box',0)",
+                "equipAndAct",
+                "box",
+                0,
               )
             : "")
         : "") +
@@ -352,8 +355,8 @@ export function inspect(n) {
             e.b +
             "　" +
             types[e.k].join("×") +
-            (e.bad ? btn("Szakadás javítása", "repair(" + e.id + ")") : "") +
-            (!out(node(e.b)).length ? btn("Bontás", "cut(" + e.id + ")") : "") +
+            (e.bad ? btn("Szakadás javítása", "repair", e.id) : "") +
+            (!out(node(e.b)).length ? btn("Bontás", "cut", e.id) : "") +
             "</p>",
         )
         .join(""),

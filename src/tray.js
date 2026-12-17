@@ -9,7 +9,7 @@ import {
   splitterDepth,
   trace,
 } from "./network.js";
-import { btn, save, say } from "./runtime.js";
+import { attrJson, btn, save, say } from "./runtime.js";
 import { ensureInventory, panel } from "./equipment.js";
 
 export const trayCableName = (e) => "C" + e.id;
@@ -126,9 +126,9 @@ export function tray() {
     right = rightEdge ? fib(rightEdge) : [];
   function cableOptions(edges, selected, side) {
     return (
-      '<select onchange="trayCable(this.value,' +
+      '<select data-change="trayCable" data-args="[' +
       side +
-      ')">' +
+      ']">' +
       '<option value="">Kábel választása</option>' +
       edges
         .map(
@@ -153,15 +153,9 @@ export function tray() {
         sizes
           .map((s, i) =>
             G.g.carried.splitters[t][i]
-              ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(' +
-                level +
-                ",this.dataset.source," +
-                i +
-                "," +
-                t +
-                ')" data-source="' +
-                source +
-                '">' +
+              ? '<span class="splitter-add" data-action="trayInstall" data-args=\'' +
+                attrJson([level, source, i, t]) +
+                "'>" +
                 tech +
                 " 1:" +
                 s +
@@ -172,7 +166,7 @@ export function tray() {
       )
       .join("");
     return options
-      ? '<span class="splitter-toggle" onclick="event.stopPropagation();this.nextElementSibling.hidden=!this.nextElementSibling.hidden">+ osztó</span><span class="splitter-choices" hidden>' +
+      ? '<span class="splitter-toggle" data-action="toggleSplitterChoices">+ osztó</span><span class="splitter-choices" hidden>' +
           options +
           "</span>"
       : "";
@@ -203,7 +197,7 @@ export function tray() {
           key +
           '"' +
           (open ? " open" : "") +
-          '><summary onclick="trayTogglePaszma(event,this)">' +
+          '><summary data-action="trayTogglePaszma">' +
           "P" +
           p +
           " · " +
@@ -226,13 +220,11 @@ export function tray() {
                 f +
                 '" class="fiber ' +
                 cls +
-                '" onclick="trayPort(this.id,' +
+                '" data-action="trayPort" data-args=\'' +
+                attrJson([f, side]) +
+                '\' draggable="true" data-side="' +
                 side +
-                ')" draggable="true" ondragstart="trayDragStart(event,this.id,' +
-                side +
-                ')" ondragover="event.preventEventDefault?event.preventDefault():event.preventDefault()" ondrop="trayDrop(event,this.id,' +
-                side +
-                ')">' +
+                '" data-drop>' +
                 '<span class="fiber-line" style="--fiber-color:' +
                 [
                   "#5cbcff",
@@ -250,9 +242,9 @@ export function tray() {
                   : used
                     ? '<span class="bound-marker">' + status.label + "</span>"
                     : side == 0
-                      ? '<span class="cut-action" onclick="event.stopPropagation();trayCut(this.dataset.f)" data-f="' +
-                        f +
-                        '">vágott</span>'
+                      ? '<span class="cut-action" data-action="trayCut" data-args=\'' +
+                        attrJson([f]) +
+                        "'>vágott</span>"
                       : '<span class="bound-marker">Szabad</span>') +
                 splitAdd +
                 "</button>"
@@ -285,7 +277,9 @@ export function tray() {
           f +
           '" class="split-output ' +
           (G.chosen == f ? "on " : "") +
-          '" onclick="trayPort(this.id,2)" draggable="true" ondragstart="trayDragStart(event,this.id,2)" ondrop="trayDrop(event,this.id,2)">' +
+          '" data-action="trayPort" data-args=\'' +
+          attrJson([f, 2]) +
+          '\' draggable="true" data-side="2" data-drop>' +
           f +
           (target
             ? "<small>× " + target + "</small>"
@@ -311,13 +305,15 @@ export function tray() {
       s +
       '</h3><button id="' +
       d +
-      '" class="split-input" onclick="trayPort(this.id,2)">' +
+      '" class="split-input" data-action="trayPort" data-args=\'' +
+      attrJson([d, 2]) +
+      "'>" +
       d +
       " bemenet · " +
       (root || "szabad") +
-      '<span class="unlink" onclick="event.stopPropagation();trayRemoveSplitter(' +
+      '<span class="unlink" data-action="trayRemoveSplitter" data-args="[' +
       i +
-      ')" title="Osztó leválasztása">×</span></button>' +
+      ']" title="Osztó leválasztása">×</span></button>' +
       outputHtml +
       "</section>"
     );
@@ -333,18 +329,19 @@ export function tray() {
       " · " +
       pairCount +
       " kötés</strong>",
-    btn("Oldalak cseréje", "traySwap()"),
-    btn("Szabad szálak 1:1", "trayOneToOne()"),
-    btn("Kábelpár bontása", "trayCutPair()"),
-    btn("Visszavonás", "trayUndo(node('" + G.sel + "'))"),
-    btn("Alaphelyzet", "trayReset()"),
+    btn("Oldalak cseréje", "traySwap"),
+    btn("Szabad szálak 1:1", "trayOneToOne"),
+    btn("Kábelpár bontása", "trayCutPair"),
+    btn("Visszavonás", "trayUndoSel"),
+    btn("Alaphelyzet", "trayReset"),
   ].join("");
   let leftHeader =
     "<div class=tray-header><h3>Kiinduló kábel</h3>" +
     cableOptions(incoming(n), st.left, 0) +
-    '<button onclick="traySetFilter()">Minden szál / Csak kötött</button>' +
-    '<button onclick="trayExpandPaszmas(true)">Pászmák kinyitása</button>' +
-    '<button onclick="trayExpandPaszmas(false)">Pászmák becsukása</button></div>';
+    btn("Minden szál / Csak kötött", "traySetFilter") +
+    btn("Pászmák kinyitása", "trayExpandPaszmas", true) +
+    btn("Pászmák becsukása", "trayExpandPaszmas", false) +
+    "</div>";
   let rightHeader =
     "<div class=tray-header><h3>Csatlakozó kábel</h3>" +
     cableOptions(
@@ -448,18 +445,16 @@ export function trayTable(n) {
         a +
         "</td><td>" +
         right +
-        '</td><td><button onclick="trayRemoveLink(' +
-        i +
-        ')">' +
-        (b == "CUT" ? "Jelölés törlése" : "Bontás") +
-        "</button></td></tr>"
+        "</td><td>" +
+        btn(b == "CUT" ? "Jelölés törlése" : "Bontás", "trayRemoveLink", i) +
+        "</td></tr>"
       );
     })
     .join("");
   return (
     '<h3>Kötések</h3><label><input type="checkbox"' +
     (n.tray?.tableFilter ? " checked" : "") +
-    ' onchange="trayTableFilter(this.checked)"> Csak a kiválasztott kábelpár</label>' +
+    ' data-change="trayTableFilter"> Csak a kiválasztott kábelpár</label>' +
     '<table class="tray-table"><thead><tr><th>#</th><th>Típus</th><th>Egyik oldal</th><th>Másik oldal</th><th>Művelet</th></tr></thead><tbody>' +
     (rows || "<tr><td colspan=5>Nincs kötés.</td></tr>") +
     "</tbody></table>"

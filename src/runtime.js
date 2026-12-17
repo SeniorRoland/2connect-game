@@ -41,7 +41,20 @@ G.chosen = "";
 G.last = 0;
 export const { sin, cos, hypot } = Math,
   dist = (a, b) => hypot(a.x - b.x, a.y - b.y),
-  btn = (s, f) => '<button onclick="' + f + '">' + s + "</button>";
+  // Gomb művelettel: a delegált kezelő (actions.js) hívja az actions[action](...args) függvényt.
+  btn = (s, action, ...args) =>
+    '<button data-action="' +
+    action +
+    '"' +
+    (args.length ? " data-args='" + attrJson(args) + "'" : "") +
+    ">" +
+    s +
+    "</button>",
+  attrJson = (value) =>
+    JSON.stringify(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("'", "&#39;")
+      .replaceAll("<", "&lt;");
 export function save() {
   try {
     localStorage.field3 = JSON.stringify({
