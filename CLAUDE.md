@@ -16,7 +16,7 @@ Magyarul kommunikálj. A felület, súgó és dokumentáció magyar. A kódban t
 - A fejlesztői szerver címe 127.0.0.1:5173 marad: a böngésző a mentést (localStorage field3) címenként tárolja.
 - FPS-ben gyalog A/D oldalazás, autóban kormányzás. Esc oldja a rögzítést. Az előnézetben tiltott Pointer Lock esetén a kis körös vezérlés és a nyilak maradjanak használhatók. A böngésző korlátozásait tartsd tiszteletben.
 - Izometrikus indulás, 90 fokos forgatás (áttűnéssel; középső gombbal szabad forgatás, bal gombos húzással körülnézés, görgő és + / − / 0 nagyítás, a kamera finoman követ), takaráskor áttetszőség, ritka gyalogos- és állatforgalom. TPS nincs.
-- A szerelő és a járókelők a tools/model-pipeline/figures.py által generált GLB-modellek (public/models/); a GLB-t ne szerkeszd kézzel. Betöltésükig vagy betöltési hibánál a kockás figurák maradnak.
+- A szerelő és a járókelők a tools/model-pipeline/figures.py által generált GLB-modellek (public/models/); a GLB-t ne szerkeszd kézzel. Betöltés közben nincs szereplő (a régi figura nem villanhat fel), betöltési hibánál a kockás figurák maradnak.
 - A kábel kiépítése, a doboz felszerelése és az optikai folytonosság három külön művelet. Csak a megfelelő szálon érkező jel aktivál házat. Az osztó bemenet és az osztó kimenetek iránya lényeges.
 - A field3 mentés szerkezetének változtatásakor készíts visszafelé kompatibilis betöltést és régi mintával regressziós tesztet. Ne használj éles játékosmentést új játék tesztelésére.
 - Az innerHTML-alapú panelek miatt új, felhasználótól származó adatokat DOM API-val, textContenttel jeleníts meg.

@@ -1189,6 +1189,29 @@ try {
   assert.ok(figs.idleWork);
   assert.deepEqual(figs.hidden, [false, false, true]);
   assert.ok(figs.fresh.every((d) => d < 1e-6), String(figs.fresh));
+  // Betöltés közben nem villan fel a régi kockás figura: a modellek késleltetve érkeznek.
+  const slowPage = await newPage({ viewport: { width: 800, height: 600 } });
+  await slowPage.route("**/models/**", async (r) => {
+    await new Promise((res) => setTimeout(res, 2500));
+    await r.continue();
+  });
+  await slowPage.goto(server.url);
+  await slowPage.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
+  const loading = await slowPage.evaluate(() => {
+    const colors = new Set(),
+      orig = cube;
+    cube = (...a) => colors.add(a[6]);
+    scene();
+    cube = orig;
+    return { figures, vest: colors.has(0xff8126), shirt: colors.has(0xd84350) };
+  });
+  assert.deepEqual(loading, { figures: null, vest: false, shirt: false });
+  await slowPage.waitForFunction(() => figures != null, undefined, {
+    timeout: 15000,
+  });
+  await slowPage.close();
   // Ha a modellek nem töltődnek be, a kockás figurák maradnak, hiba nélkül.
   const plainPage = await newPage({ viewport: { width: 800, height: 600 } });
   const plainErrors = [];

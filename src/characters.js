@@ -70,11 +70,13 @@ export function markWork(fn, now = performance.now()) {
 // ---------------------------------------------------------------- betöltés és képkockánkénti frissítés
 const FILES = ["szerelo", "jarokelo1", "jarokelo2", "jarokelo3", "jarokelo4"];
 G.figures = null;
+// a régi kockás figurák csak sikertelen betöltés után rajzolódnak (betöltés közben nem villannak fel)
+G.figuresFailed = false;
 G.workUntil = 0;
 G.walkSpeed = 0;
 const motion = new WeakMap();
 
-// A GLB-k betöltése; addig (és hibánál végleg) a kockás figurák rajzolódnak.
+// A GLB-k betöltése; betöltés közben nincs szereplő, hibánál a kockás figurák rajzolódnak.
 export async function setupCharacters() {
   try {
     const loader = new GLTFLoader();
@@ -93,6 +95,7 @@ export async function setupCharacters() {
     });
     G.figures = { worker: rigs[0], people: rigs.slice(1), amt: 0, phase: 0, crouch: 0 };
   } catch (e) {
+    G.figuresFailed = true;
     console.warn("A szereplők modelljei nem töltődtek be, a kockás figurák maradnak.", e);
   }
 }
