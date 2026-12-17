@@ -1,3 +1,4 @@
+import { updateCamera } from "./camera.js";
 import { G } from "./state.js";
 import { $, c, cv } from "./state.js";
 import { cos, dist, hypot, sin } from "./runtime.js";
@@ -73,7 +74,7 @@ export function frame(time) {
       G.wheelTurn = motion.steer;
       G.angle += motion.turn;
     } else if (G.mode != 1) {
-      let heading = isoHeading(forward, side, G.turn);
+      let heading = isoHeading(forward, side, G.camTurn);
       if (heading !== null) G.angle = heading;
       forward = heading === null ? 0 : 1;
       side = 0;
@@ -110,6 +111,7 @@ export function frame(time) {
       .sort((a, b) => dist(a, G.me) - dist(b, G.me))[0];
   }
   walk(dt);
+  if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
   if (G.view == "map") map();
   else scene();
   guide();

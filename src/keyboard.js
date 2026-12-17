@@ -1,3 +1,4 @@
+import { turnBy, zoomReset, zoomStep } from "./camera.js";
 import { G } from "./state.js";
 import { ui } from "./state.js";
 import { node } from "./network.js";
@@ -43,8 +44,11 @@ function onKeyDown(e) {
   if (k == "v") G.mode = G.mode == 1 ? 2 : 1;
 
   if (k.startsWith("arrow")) e.preventDefault();
-  if (G.mode == 2 && k == "arrowright") G.turn++;
-  if (G.mode == 2 && k == "arrowleft") G.turn--;
+  if (G.mode == 2 && k == "arrowright") turnBy(1);
+  if (G.mode == 2 && k == "arrowleft") turnBy(-1);
+  if (G.mode == 2 && k == "+") zoomStep(-1);
+  if (G.mode == 2 && k == "-") zoomStep(1);
+  if (G.mode == 2 && k == "0") zoomReset();
   if (k == "h") menu();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();

@@ -1,3 +1,4 @@
+import { panBy, rotateBy } from "./camera.js";
 import { G } from "./state.js";
 import { c, cv, ui } from "./state.js";
 import { hypot, say } from "./runtime.js";
@@ -111,4 +112,25 @@ export function setupPointer() {
     G.edge = G.vertical = 0;
   };
   window.addEventListener("blur", release);
+  // Izometrikus nézetben: bal gombbal húzva körülnézés, középsővel szabad forgatás.
+  let drag = null;
+  cv.addEventListener("mousedown", (e) => {
+    if (G.mode != 2 || G.view != "play" || !ui.hidden || e.button > 1) return;
+    drag = { button: e.button, x: e.clientX, y: e.clientY };
+    if (e.button == 1) e.preventDefault();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    if (G.mode != 2 || G.view != "play") {
+      drag = null;
+      return;
+    }
+    let dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (drag.button == 1) rotateBy(dx);
+    else panBy(dx, dy);
+  });
+  window.addEventListener("mouseup", () => (drag = null));
 }

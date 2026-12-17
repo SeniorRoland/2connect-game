@@ -189,7 +189,7 @@ export function tag(n, h, s, bg, showNear = false) {
 }
 export function scene() {
   let iso = G.mode == 2,
-    a = iso ? isoView(G.turn) : G.angle,
+    a = iso ? isoView(G.camTurn) : G.angle,
     u = cos(a),
     v = sin(a),
     tilt = iso ? 0.66 : G.pitch,
@@ -216,6 +216,10 @@ export function scene() {
       G.ride && !iso
         ? G.me.y + 0.07 * sin(G.van.a) - 0.09 * cos(G.van.a)
         : G.me.y;
+  if (iso && G.look) {
+    driverX = G.look.x;
+    driverY = G.look.y;
+  }
   if (G.ride && !iso) eye = 0.38;
   cam.position.set(
     driverX - u * r * back,

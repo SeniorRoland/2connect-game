@@ -1,3 +1,4 @@
+import { zoomStep } from "./camera.js";
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "./style.css";
 import * as THREE from "three";
@@ -105,8 +106,7 @@ try {
 }
 G.mode = 2;
 cv.onwheel = (e) => {
-  if (G.mode == 2)
-    G.scale = Math.max(0.95, Math.min(4, G.scale + Math.sign(e.deltaY) * 0.18));
+  if (G.mode == 2) zoomStep(Math.sign(e.deltaY));
 };
 setInterval(save, 2000);
 setupActions(ui);
