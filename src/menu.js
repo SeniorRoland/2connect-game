@@ -2,7 +2,7 @@ function menu() {
   view = "menu";
   panel(
     "Terepszolgálat",
-    "<p>W/S előre és hátra, A/D gyalogos FPS-ben oldalazás, egyébként fordulás. FPS-ben kattints a pályára az egér rögzítéséhez, Esc feloldja. Újabb kattintással visszatérhetsz az egérvezérléshez. F beszállás vagy kiszállás. B felszerelés az autónál. V kamera, izometrikus nézetben ← → forgatás 90°-kal, FPS-ben a nyilakkal is nézelődhetsz, görgő nagyítás, M térkép.</p><p>Vegyél ki kábelt, majd E a K központnál és E egy oszlopnál. X visszavonja az első rögzítést. A dobozt is E-vel szereled fel. Egy további kábellel érd el a házat, aztán T az oszlopnál. Javításhoz üres kézzel nyomj E-t.</p>" +
+    "<p>W/S előre és hátra, A/D gyalogos FPS-ben oldalazás, egyébként fordulás. FPS-ben kattints a pályára az egér rögzítéséhez, Esc feloldja. F beszállás vagy kiszállás. Az autó hátsó ajtajánál B nyitja az ajtót és a rakteret; Esc a panelt, újabb B az ajtót zárja. I az inventori. V kamera, izometrikus nézetben ← → forgatás 90°-kal, FPS-ben a nyilakkal is nézelődhetsz, görgő nagyítás, M térkép.</p><p>A nyitott raktérből vegyél fel kábelt, majd I-vel válaszd ki. E a K központnál és E egy oszlopnál. X visszavonja az első rögzítést. A kötődobozt is az inventoriból választod, E-vel szereled fel. Egy további kábellel érd el a házat, aztán T az oszlopnál. A kötéstálcában az inventoriban lévő PLC vagy FBT osztó szálhoz illeszthető; legfeljebb két szint építhető. Javításhoz üres kézzel nyomj E-t.</p>" +
       btn("Hiba szimulálása", "fault()") +
       "<hr>Új játék felülírja a mentést <input id=count type=number min=1 max=20 value=8>" +
       btn(

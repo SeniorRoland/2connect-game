@@ -2,7 +2,9 @@
 
 ## Automatizált ellenőrzés
 
-Az npm test a tests/network.test.mjs fájlt futtatja. A node:vm izolált környezetben a tényleges state, town és network forrást olvassa minimális DOM-helyettesítéssel. A négy eset a pálya méretét, a 4×6 pászmahatárt, valamint egy 1:2 osztás leágazási és betáphibáját, javítását és kötésbontását és a két doboz osztóinak elkülönítését fedi. A teszt nem ellenőrzi a teljes felhasználói felületet.
+Az npm test a tests/network.test.mjs fájlt futtatja. A node:vm izolált környezetben a tényleges state, town és network forrást olvassa minimális DOM-helyettesítéssel. Az esetek a pálya méretét, a 4×6 pászmahatárt, az 1:2 osztás leágazási és betáphibáját, javítását és kötésbontását, a két doboz osztóinak elkülönítését, valamint a maximális két szintű osztóhierarchiát fedik. A teszt nem ellenőrzi a teljes felhasználói felületet.
+
+Az inventoritesztek a készletek áthelyezését, az eszközök felhasználását, a régi táska és kézben tartott eszköz migrációját, valamint a különböző típusú osztók leválasztását és visszavonását is ellenőrzik. A böngészőteszt az inventori felületét és a régi formátum betöltését is érinti.
 
 Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
 
@@ -13,11 +15,13 @@ Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-p
 | H, új játék 1, majd 20 házzal | A számláló pontos, egy központ, kilenc oszlop és legalább egy akna |
 | V, kattintás, egér, A/D, Esc | A nézési irány oldalazáskor nem változik. Esc visszaadja a kurzort |
 | Váltás izometrikus nézetbe, négy jobbra forgatás | A kiinduló kamera visszatér, takaró ház áttetsző, távolodva újra fed |
-| F, vezetés, F, B | Az autó az új helyen marad, a raktér elérhető |
+| F, vezetés FPS-ben és izometrikusan, F, B az autó mögött | A kerekek forognak és kormányoznak; a műszerfal látszik; az ajtó nyílik és a raktér elérhető |
+| B-vel több kábel, kötődoboz, PLC és FBT osztó felvétele; I | A teljes inventori látható, az eszköz és az osztó típusa kiválasztható |
 | Első vég, X, visszatétel | Nincs új él, a készlet visszaáll |
 | Központból házra, illetve foglalt célra próbált kábel | A második rögzítés sikertelen, az első vég visszavonható |
 | O → A → H, mindkét dobozban szálkötés | Csak teljes folytonosság esetén aktív a ház |
 | 1:2 osztás, húzás és kattintás, majd ág bontása | A másik ház kapcsolata megmarad |
+| Két osztószint és szálkötés-típusok | Az első és második szint elkülönül, a Vágott/Átmenő/Csatlakozó típus látható |
 | Hibaindítás és javítás | A térkép, fejléc és javításszám követi a változást |
 | Frissítés félbehagyott kábelezésnél | Az első pont és a kézben lévő eszköz visszatér |
 | Legalább két külön doboz D1 osztóval | Az egyik ág hibája nem táplálhatja a másikat. Regressziós teszt védi |

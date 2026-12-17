@@ -20,6 +20,9 @@ world3.add(mesh, sun, new THREE.HemisphereLight(0xf3faff, 0xffefd9, 1.95));
 let pitch = 0.075;
 
 let keys = {},
+  doorOpen = false,
+  wheelTurn = 0,
+  wheelSpin = 0,
   verts = [],
   mode = 2,
   ride = false,
@@ -52,6 +55,9 @@ function save() {
 }
 function init() {
   mode = 2;
+  doorOpen = false;
+  wheelTurn = 0;
+  wheelSpin = 0;
   turn = 0;
   me = { x: -4.38, y: 0.12 };
   van = { x: -4.35, y: -0.39, a: 0 };

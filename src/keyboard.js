@@ -1,5 +1,10 @@
 onkeydown = (e) => {
   let k = e.key.toLowerCase();
+  if (e.ctrlKey && k == "z" && view == "tray") {
+    e.preventDefault();
+    trayUndo(node(sel));
+    return;
+  }
   if (k == "escape") {
     release();
     hide();
@@ -19,6 +24,7 @@ onkeydown = (e) => {
   if (mode == 2 && k == "arrowright") turn++;
   if (mode == 2 && k == "arrowleft") turn--;
   if (k == "h") menu();
+  if (k == "i" && !ride) showCarried();
   if (k == "x") start = null;
   if (k == "e") act();
   if (k == "t" && !ride && near?.box) {
@@ -26,10 +32,11 @@ onkeydown = (e) => {
     chosen = "";
     tray();
   }
-  if (k == "b" && !ride && dist(me, van) < 0.88 && !start) inventory();
+  if (k == "b" && !ride && !start) openCargo();
   if (k == "f" && !start && (ride || dist(me, van) < 0.88)) {
     ride = !ride;
     if (ride) {
+      doorOpen = false;
       angle = van.a;
       me = { x: van.x, y: van.y };
     } else {

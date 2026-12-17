@@ -9,6 +9,8 @@ const cv = document.querySelector("#hud"),
     [4, 6],
   ],
   sizes = [2, 4, 8],
+  splitterTypes = ["PLC", "FBT"],
+  boxTypes = ["Kötődoboz"],
   $ = (id) => document.getElementById(id);
 let g,
   sel,

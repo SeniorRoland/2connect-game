@@ -14,28 +14,29 @@ A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejl�
 | Egérhúzás | Izometrikus gyalogos irányváltás |
 | Kattintás, egér vagy négy nyíl | FPS-ben körülnézés gyalogosan |
 | F | Beszállás az autó közelében vagy kiszállás |
-| B | Raktér gyalogosan az autó mellett |
-| E | Kézben tartott eszköz használata, üres kézzel vizsgálat |
+| B | Hátsó ajtó nyitása és raktér megnyitása, illetve ajtó zárása, gyalog az autó mögött |
+| I | Inventori megtekintése és eszköz kiválasztása gyalog |
+| E | Kiválasztott eszköz használata, üres kézzel vizsgálat és helyszíni eszközválasztás |
 | X | Első rögzítés törlése, a kábel kézben marad |
 | T | Kötéstálca a közeli doboznál |
 | M | Térkép megnyitása és bezárása |
 | H | Súgó, hibaszimuláció vagy új játék 1–20 házzal |
 | Esc | Egér felszabadítása, panel vagy térkép bezárása |
 
-A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. A játék a legközelebbi elérhető ponttal dolgozik. Az elkezdett kábel befejezéséig vagy visszavonásáig a raktér és a beszállás le van tiltva.
+A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. A játék a legközelebbi elérhető ponttal dolgozik. Állj az autó mögé, és B-vel nyisd ki a hátsó ajtót: a megjelenő raktérpanelről több kábelt, kötődobozt és különböző méretű PLC vagy FBT osztót is felvehetsz vagy visszatehetsz. Esc bezárja a panelt, de az ajtó nyitva marad; mögötte B-vel zárható, majd újra kinyitható. Beszálláskor az ajtó automatikusan bezárul. I-vel az autótól távol is megtekintheted az inventoridat, és kiválaszthatod a következő kábelt vagy kötődobozt. Üres kézzel E-nél a pont paneljén is választhatsz felszerelést. Az elkezdett kábel befejezéséig vagy visszavonásáig a raktér, az eszközváltás és a beszállás le van tiltva. X után a kábel az inventoriban marad.
 
 ## Első bekötés
 
-1. Induláskor nyomj B-t. Válassz 2 × 6-os kábelt. Ez két pászmát jelent, pászmánként hat szállal.
+1. Induláskor állj az autó hátsó ajtajához, nyomj B-t, és vegyél fel egy 2 × 6-os kábelt. Esc után I-vel válaszd ki. Ez két pászmát jelent, pászmánként hat szállal.
 2. Keresd meg a K központot. Amikor az alsó sorban K látszik, nyomj E-t. Sétálj az O2 oszlophoz, majd újra E. A központ minden induló szálra jelet ad.
-3. Menj az autóhoz. B, majd kötődoboz. O2-nél E-vel szereld fel.
-4. Hozz 1 × 1-es kábelt. O2-nél E, majd egy H jelű háznál E. A fizikai út kész, a ház még inaktív.
+3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. O2-nél E-vel szereld fel.
+4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. O2-nél E, majd egy H jelű háznál E. A fizikai út kész, a ház még inaktív.
 5. O2-nél T. A bal oldalon kattints a C1·P1·Sz1 szálra, majd a jobb oldalon a C2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
 6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A × jelű foglalt végpontra kattintva bonthatod a kötést.
 
 ## Két ház ellátása egy szálról
 
-Építs második leágazást O2-ről egy másik házhoz, például C3 kábellel. B-vel az autóban tegyél 1:2 osztót a táskádba. O2-nél T, majd a + 1:2 gomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója D1.
+Építs második leágazást O2-ről egy másik házhoz, például C3 kábellel. B-vel az autóból vegyél fel egy PLC vagy FBT 1:2 osztót. O2-nél T, majd a szabad szál melletti megfelelő osztógomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója D1. A PLC és az FBT jelenleg azonos optikai szabályok szerint működik.
 
 | Bal oldal | Jobb oldal |
 |---|---|
@@ -44,6 +45,16 @@ A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. A játék 
 | D1·2 | C3·P1·Sz1 |
 
 A ● a rendelkezésre álló jelet mutatja. A szín mellett mindig nézd a pászma és a szál számát is. Az osztó beszerelése önmagában nem kapcsolja össze a végpontokat.
+
+## Pászmacsoportok és osztóhierarchia
+
+A kötéstálca bal és jobb oldala pászma szerint csoportosítja a szálakat. A P1, P2 és további címekre kattintva az adott csoport összecsukható vagy kinyitható. Az D azonosítók osztóbemenetet és osztókimenetet jelölnek.
+
+A bal oldali szabad szál vagy első szintű osztókimenet melletti gombokkal válaszd ki az inventoriban lévő PLC vagy FBT osztót és a méretét. Egy első szintű osztó közvetlenül optikai szálra kerül. A második szintű osztó egy első szintű osztókimenetre kapcsolódhat. Harmadik szint nem építhető. Leválasztáskor az érintett osztók visszakerülnek az inventoriba; a visszavonáshoz újra rendelkezésre kell állniuk.
+
+A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat, jobb oldalon pedig a kimenő kábel szálait jeleníti meg. Az első szint zöld szegéllyel, a második narancssárga szegéllyel különül el. Egy osztó bemenete a bal oldali szálhoz vagy első szintű kimenethez köthető, kimenete pedig kimenő szálhoz vagy második szintű osztóbemenethez.
+
+Kötéstípusok: szál–szál kapcsolat „Átmenő”, szál–osztó vagy osztó–szál kapcsolat „Csatlakozó”. A még nem használt bal oldali szálon a „Vágott kötés” művelet „lezárt” állapotot hoz létre.
 
 ## Térkép, javítás és bontás
 

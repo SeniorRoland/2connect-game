@@ -22,7 +22,7 @@ Nyisd meg a [helyi játékot](http://127.0.0.1:5173/). Mentés után frissítsd 
 |---|---|
 | npm ci | Pontos függőségek a lockfájlból, a meglévő node_modules újratelepül |
 | npm start vagy npm run dev | Kiszolgálás a helyi gépen |
-| npm test | Négy logikai teszt a Node beépített tesztfuttatójával |
+| npm test | Hálózati és inventorilogikai tesztek a Node beépített tesztfuttatójával |
 | npm run test:browser | Új build és fej nélküli Chrome-próba |
 | npm run build | Önálló dist/index.html, a korábbi kimenet felülíródik |
 | npm run format | Prettier átírja a forrást, szkripteket, teszteket és a package.json-t |

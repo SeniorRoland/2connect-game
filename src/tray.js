@@ -1,111 +1,741 @@
+const trayCableName = (e) => "C" + e.id;
+const trayCableRoute = (e) => e.a + " → " + e.b;
+const trayFiberPosition = (f) => {
+  let m = /^C[^·]+·P(\d+)·Sz(\d+)$/.exec(f);
+  return m ? { p: +m[1], s: +m[2] } : null;
+};
+function trayState(n) {
+  if (!n.tray) n.tray = {};
+  let left = n.tray.left;
+  if (!left || !incoming(n).some((e) => e.id == left))
+    left = incoming(n)[0]?.id || null;
+  let right = n.tray.right;
+  if (!right || !out(n).some((e) => e.id == right) || right == left)
+    right = out(n).find((e) => e.id != left)?.id || null;
+  n.tray.left = left;
+  n.tray.right = right;
+  n.tray.filter ||= "all";
+  n.tray.collapsed ||= [];
+  n.tray.tableFilter = !!n.tray.tableFilter;
+  n.history ||= [];
+  n.links ||= [];
+  n.sp ||= [];
+  n.splitters ||= [];
+  n.links.forEach((l) => {
+    if (l.length < 3) l.push(linkType(l[0], l[1]));
+  });
+  return n.tray;
+}
+function trayUndo(n) {
+  let snap = n.history?.[n.history.length - 1];
+  if (!snap) return say("Nincs visszavonható művelet.");
+  ensureInventory();
+  let before = traySplitterCounts(n),
+    after = traySplitterCounts(snap);
+  for (let t = 0; t < splitterTypes.length; t++)
+    for (let i = 0; i < sizes.length; i++)
+      if (g.carried.splitters[t][i] + before[t][i] - after[t][i] < 0)
+        return say("A visszavonáshoz szükséges osztó nincs az inventoriban.");
+  for (let t = 0; t < splitterTypes.length; t++)
+    for (let i = 0; i < sizes.length; i++)
+      g.carried.splitters[t][i] += before[t][i] - after[t][i];
+  n.history.pop();
+  n.links = JSON.parse(JSON.stringify(snap.links));
+  n.sp = JSON.parse(JSON.stringify(snap.sp));
+  n.splitters = JSON.parse(JSON.stringify(snap.splitters || []));
+  trace();
+  save();
+  tray();
+}
+function traySplitterCounts(n) {
+  let counts = splitterTypes.map(() => sizes.map(() => 0));
+  (n.sp || []).forEach((size, i) => {
+    let s = sizes.indexOf(size),
+      t = splitterTypes.indexOf(n.splitters?.[i]?.tech);
+    if (s >= 0) counts[t < 0 ? 0 : t][s]++;
+  });
+  return counts;
+}
+function traySnapshot(n) {
+  n.history ||= [];
+  n.history.push({
+    links: JSON.parse(JSON.stringify(n.links)),
+    sp: JSON.parse(JSON.stringify(n.sp)),
+    splitters: JSON.parse(JSON.stringify(n.splitters || [])),
+  });
+  if (n.history.length > 60) n.history.shift();
+}
+function trayLinkClass(n, f, side) {
+  let l = n.links.find((x) => x[side == 0 ? 0 : 1] == f);
+  if (l) return l[1] == "CUT" ? "cut" : "bound";
+  let d = n.links.find((x) => x[0] == f);
+  if (d) return "bound";
+  return "free";
+}
 function tray() {
   view = "tray";
+  ensureInventory();
   let n = node(sel),
-    a = incoming(n).flatMap(fib),
-    b = out(n).flatMap(fib);
-  n.sp.forEach((s, i) => {
-    b.push("D" + (i + 1));
-    for (let j = 1; j <= s; j++) a.push("D" + (i + 1) + "·" + j);
-  });
-  function ports(arr, k) {
-    return arr
-      .map((f) => {
-        let used = n.links.some((l) => l[k] == f),
-          col =
-            ["#429aff", "#ff9623", "#54dc72", "#b47a48", "#aaa", "#fff"][
-              +f.split("Sz")[1] - 1
-            ] || "#f1cf47";
+    st = trayState(n),
+    leftEdge = g.edges.find((e) => e.id == st.left),
+    rightEdge = g.edges.find((e) => e.id == st.right);
+  let left = leftEdge ? fib(leftEdge) : [],
+    right = rightEdge ? fib(rightEdge) : [];
+  function cableOptions(edges, selected, side) {
+    return (
+      '<select onchange="trayCable(this.value,' +
+      side +
+      ')">' +
+      '<option value="">Kábel választása</option>' +
+      edges
+        .map(
+          (e) =>
+            '<option value="' +
+            e.id +
+            '"' +
+            (e.id == selected ? " selected" : "") +
+            ">C" +
+            e.id +
+            " · " +
+            trayCableRoute(e) +
+            "</option>",
+        )
+        .join("") +
+      "</select>"
+    );
+  }
+  function groupFibers(arr, side) {
+    let byP = new Map();
+    arr.forEach((f) => {
+      let pos = trayFiberPosition(f),
+        p = pos?.p || 1;
+      if (!byP.has(p)) byP.set(p, []);
+      byP.get(p).push(f);
+    });
+    return [...byP]
+      .map(([p, fibers]) => {
+        let visible = fibers.filter((f) => {
+          if (st.filter == "all") return true;
+          return !!n.links.find((l) => l[0] == f || l[1] == f);
+        });
+        if (st.filter == "bound" && !visible.length) return "";
+        let isCut = (f) => n.links.some((l) => l[0] == f && l[1] == "CUT");
+        let boundCount = fibers.filter(
+          (f) => n.links.some((l) => l[0] == f || l[1] == f) || isCut(f),
+        ).length;
+        let key = side + "-P" + p,
+          open = !st.collapsed.includes(key);
         return (
-          '<button id="' +
-          f +
-          '" style="--color:' +
-          col +
-          '" class="' +
-          (chosen == f ? "on" : "") +
-          '" onclick="port(this.id,' +
-          k +
-          ')" draggable="true" ondragstart="chosen=this.id;event.dataTransfer.setData(\'text/plain\',this.id)" ondragover="event.preventDefault()" ondrop="event.preventDefault();port(this.id,' +
-          k +
-          ')">' +
-          (used
-            ? "× "
-            : live.has(signalKey(n, f)) &&
-                !(f[0] == "C" && !k && incoming(n)[0]?.bad)
-              ? "● "
-              : "") +
-          f +
-          "</button>"
+          '<details data-paszma="' +
+          key +
+          '"' +
+          (open ? " open" : "") +
+          '><summary onclick="trayTogglePaszma(event,this)">' +
+          "P" +
+          p +
+          " · " +
+          boundCount +
+          "/" +
+          fibers.length +
+          "</summary>" +
+          visible
+            .map((f) => {
+              let pos = trayFiberPosition(f),
+                used = n.links.find((l) => l[side == 0 ? 0 : 1] == f),
+                cut = isCut(f),
+                cls = chosen == f ? "on " : "";
+              cls += cut ? "cut " : used ? "bound " : "free ";
+              let splitAdd =
+                side == 0 && !used && !cut
+                  ? splitterTypes
+                      .map((tech, t) =>
+                        sizes
+                          .map((s, i) =>
+                            g.carried.splitters[t][i]
+                              ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(1,this.dataset.source,' +
+                                i +
+                                "," +
+                                t +
+                                ')" data-source="' +
+                                f +
+                                '">+ 1. szint ' +
+                                tech +
+                                " 1:" +
+                                s +
+                                "</span>"
+                              : "",
+                          )
+                          .join(""),
+                      )
+                      .join("")
+                  : "";
+              return (
+                '<button id="' +
+                f +
+                '" class="fiber ' +
+                cls +
+                '" onclick="trayPort(this.id,' +
+                side +
+                ')" draggable="true" ondragstart="trayDragStart(event,this.id,' +
+                side +
+                ')" ondragover="event.preventEventDefault?event.preventDefault():event.preventDefault()" ondrop="trayDrop(event,this.id,' +
+                side +
+                ')">' +
+                '<span class="fiber-line"></span><span>Sz' +
+                pos.s +
+                " · " +
+                f +
+                "</span>" +
+                (cut
+                  ? '<span class="cut-marker">Vágott ×</span>'
+                  : used
+                    ? '<span class="bound-marker">×</span>'
+                    : side == 0
+                      ? '<span class="cut-action" onclick="event.stopPropagation();trayCut(this.dataset.f)" data-f="' +
+                        f +
+                        '">vágott</span>'
+                      : "") +
+                splitAdd +
+                "</button>"
+              );
+            })
+            .join("") +
+          "</details>"
         );
       })
       .join("");
   }
+  function splitterCard(i, nested = false) {
+    let d = "D" + (i + 1),
+      s = n.sp[i] || 0,
+      depth = splitterDepth(n, d),
+      inputLink = n.links.find((l) => l[1] == d),
+      root = inputLink?.[0] || "";
+    let outputs = Array.from({ length: s }, (_, j) => d + "·" + (j + 1));
+    let outputHtml = outputs
+      .map((f) => {
+        let target = n.links.find((l) => l[0] == f)?.[1];
+        let child = target?.startsWith("D")
+          ? n.sp[+target.slice(1) - 1]
+            ? splitterCard(+target.slice(1) - 1, true)
+            : ""
+          : "";
+        let splitAdd =
+          depth == 1 && !target
+            ? splitterTypes
+                .map((tech, t) =>
+                  sizes
+                    .map((s, i) =>
+                      g.carried.splitters[t][i]
+                        ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(2,this.dataset.source,' +
+                          i +
+                          "," +
+                          t +
+                          ')" data-source="' +
+                          f +
+                          '">+ 2. szint ' +
+                          tech +
+                          " 1:" +
+                          s +
+                          "</span>"
+                        : "",
+                    )
+                    .join(""),
+                )
+                .join("")
+            : "";
+        return (
+          '<button id="' +
+          f +
+          '" class="split-output ' +
+          (chosen == f ? "on " : "") +
+          '" onclick="trayPort(this.id,2)" draggable="true" ondragstart="trayDragStart(event,this.id,2)" ondrop="trayDrop(event,this.id,2)">' +
+          f +
+          (target
+            ? "<small>× " + target + "</small>"
+            : "<small>szabad</small>") +
+          splitAdd +
+          "</button>" +
+          child
+        );
+      })
+      .join("");
+    let meta = n.splitters?.[i] || { id: d, tech: "OSZTÓ", size: s };
+    return (
+      '<section class="splitter level-' +
+      depth +
+      (nested ? " nested" : "") +
+      '"><h3><span class="level-badge">SZINT ' +
+      depth +
+      "</span> " +
+      d +
+      " · " +
+      meta.tech +
+      " · 1:" +
+      s +
+      '</h3><button id="' +
+      d +
+      '" class="split-input" onclick="trayPort(this.id,2)">' +
+      d +
+      " bemenet · " +
+      (root || "szabad") +
+      '<span class="unlink" onclick="event.stopPropagation();trayRemoveSplitter(' +
+      i +
+      ')" title="Osztó leválasztása">×</span></button>' +
+      outputHtml +
+      "</section>"
+    );
+  }
+  let pairCount = n.links.filter((l) => l[1] != "CUT").length;
+  let leftName = leftEdge ? "C" + leftEdge.id : "nincs";
+  let rightName = rightEdge ? "C" + rightEdge.id : "nincs";
+  let toolbar = [
+    "<strong>" +
+      leftName +
+      " és " +
+      rightName +
+      " · " +
+      pairCount +
+      " kötés</strong>",
+    btn("Oldalak cseréje", "traySwap()"),
+    btn("Szabad szálak 1:1", "trayOneToOne()"),
+    btn("Kábelpár bontása", "trayCutPair()"),
+    btn("Visszavonás", "trayUndo(node('" + sel + "'))"),
+    btn("Alaphelyzet", "trayReset()"),
+  ].join("");
+  let leftHeader =
+    "<div class=tray-header><h3>Kiinduló kábel</h3>" +
+    cableOptions(incoming(n), st.left, 0) +
+    '<button onclick="traySetFilter()">Minden szál / Csak kötött</button>' +
+    '<button onclick="trayExpandPaszmas(true)">Pászmák kinyitása</button>' +
+    '<button onclick="trayExpandPaszmas(false)">Pászmák becsukása</button></div>';
+  let rightHeader =
+    "<div class=tray-header><h3>Csatlakozó kábel</h3>" +
+    cableOptions(
+      out(n).filter((e) => e.id != st.left),
+      st.right,
+      1,
+    ) +
+    "</div>";
+  let table = trayTable(n);
   panel(
-    "Kötéstálca · " + sel,
-    "<p>Húzd a bal oldali szálat a jobb oldalira, vagy kattints rájuk sorban. × bontja a kötést. P = pászma, Sz = szál, D = osztó.</p>" +
-      sizes
+    "Szálkötés · " + sel,
+    '<div class="tray-toolbar">' +
+      toolbar +
+      "</div>" +
+      "<p>Kötődoboz · Válassz bal és jobb oldali kábelt. Húzz vagy kattints végpontokra.</p>" +
+      '<div class="tray"><svg></svg><div>' +
+      leftHeader +
+      (left.length ? groupFibers(left, 0) : "<p>Válassz kiinduló kábelt.</p>") +
+      "</div><div><h3>Osztók</h3>" +
+      n.sp
         .map((s, i) =>
-          btn("＋ 1:" + s + " (" + g.bag[i] + ")", "install(" + i + ")"),
+          splitterDepth(n, "D" + (i + 1)) == 1 ? splitterCard(i) : "",
         )
         .join("") +
-      "<p>" +
-      n.sp.map((s, i) => "D" + (i + 1) + " • 1:" + s).join("　") +
-      '</p><div class="tray"><svg></svg><div>Betáp / osztókimenet' +
-      ports(a, 0) +
-      "</div><div>Kimenő szál / osztóbemenet" +
-      ports(b, 1) +
-      "</div></div>",
+      "</div><div>" +
+      rightHeader +
+      (right.length
+        ? groupFibers(right, 1)
+        : "<p>Válassz csatlakozó kábelt.</p>") +
+      "</div></div>" +
+      table,
   );
+  drawTrayLines(n);
+}
+function drawTrayLines(n) {
   let svg = ui.querySelector("svg"),
-    r = svg.getBoundingClientRect();
+    r = svg?.getBoundingClientRect();
+  if (!svg) return;
   svg.innerHTML = n.links
-    .map(([f, t]) => {
-      let p = $(f).getBoundingClientRect(),
-        q = $(t).getBoundingClientRect();
+    .filter((l) => l[1] != "CUT")
+    .map((l) => {
+      let [f, t, type] = l,
+        p = $(f),
+        q = $(t);
+      if (!p || !q) return "";
+      let pb = p.getBoundingClientRect(),
+        qb = q.getBoundingClientRect();
+      let c =
+        "line-" +
+        (type == "Csatlakozó" ? "split" : type == "Vágott" ? "cut" : "through");
       return (
-        '<line x1="' +
-        (p.right - r.left) +
+        '<line class="' +
+        c +
+        '" x1="' +
+        (pb.left + pb.width - r.left) +
         '" y1="' +
-        (p.top + 19 - r.top) +
+        (pb.top + pb.height / 2 - r.top) +
         '" x2="' +
-        (q.left - r.left) +
+        (qb.left - r.left) +
         '" y2="' +
-        (q.top + 19 - r.top) +
-        '" stroke="#52efcb" stroke-width="3"/>'
+        (qb.top + qb.height / 2 - r.top) +
+        '" stroke="#52efcb" stroke-width="3"/><title>' +
+        type +
+        "</title>"
       );
     })
     .join("");
 }
-function install(i) {
-  if (g.bag[i]) {
-    g.bag[i]--;
-    node(sel).sp.push(sizes[i]);
+function trayTable(n) {
+  let rows = n.links
+    .map((l, i) => {
+      let [a, b, type] = l;
+      if (n.tray?.tableFilter) {
+        let ac = a?.match(/^C(\d+)/)?.[1],
+          bc = b?.match(/^C(\d+)/)?.[1];
+        if (
+          ac != n.tray.left &&
+          ac != n.tray.right &&
+          bc != n.tray.left &&
+          bc != n.tray.right
+        )
+          return "";
+      }
+      let right = b == "CUT" ? "lezárva" : b;
+      return (
+        "<tr><td>" +
+        (i + 1) +
+        "</td><td>" +
+        type +
+        "</td><td>" +
+        a +
+        "</td><td>" +
+        right +
+        '</td><td><button onclick="trayRemoveLink(' +
+        i +
+        ')">' +
+        (b == "CUT" ? "Jelölés törlése" : "Bontás") +
+        "</button></td></tr>"
+      );
+    })
+    .join("");
+  return (
+    '<h3>Kötések</h3><label><input type="checkbox"' +
+    (n.tray?.tableFilter ? " checked" : "") +
+    ' onchange="trayTableFilter(this.checked)"> Csak a kiválasztott kábelpár</label>' +
+    '<table class="tray-table"><thead><tr><th>#</th><th>Típus</th><th>Egyik oldal</th><th>Másik oldal</th><th>Művelet</th></tr></thead><tbody>' +
+    (rows || "<tr><td colspan=5>Nincs kötés.</td></tr>") +
+    "</tbody></table>"
+  );
+}
+let trayChosenSide = "";
+function trayCable(id, side) {
+  let n = node(sel),
+    st = trayState(n);
+  if (!id) {
+    st[side == 0 ? "left" : "right"] = null;
+  } else {
+    let value = +id;
+    st[side == 0 ? "left" : "right"] = value;
+  }
+  trayChosenSide = "";
+  chosen = "";
+  save();
+  tray();
+}
+function traySetFilter() {
+  let n = node(sel),
+    st = trayState(n);
+  st.filter = st.filter == "all" ? "bound" : "all";
+  tray();
+}
+function trayExpandPaszmas(open) {
+  let n = node(sel),
+    st = trayState(n);
+  st.collapsed = open
+    ? []
+    : ["0-P1", "0-P2", "0-P3", "0-P4", "1-P1", "1-P2", "1-P3", "1-P4"];
+  tray();
+}
+function trayTogglePaszma(e, summary) {
+  e.preventDefault();
+  let details = summary.parentElement,
+    key = details.dataset.paszma;
+  let n = node(sel),
+    st = trayState(n);
+  let open = details.open;
+  if (open) st.collapsed.push(key);
+  else st.collapsed = st.collapsed.filter((x) => x != key);
+  details.open = !open;
+  setTimeout(drawTrayLines, 0);
+}
+function trayTableFilter(value) {
+  let n = node(sel);
+  trayState(n).tableFilter = !!value;
+  tray();
+}
+function trayDragStart(e, f, side) {
+  chosen = f;
+  trayChosenSide = side;
+  e.dataTransfer?.setData("text/plain", f);
+}
+function trayDrop(e, f, side) {
+  e.preventDefault();
+  if (!chosen) {
+    chosen = f;
+    trayChosenSide = side;
+    return;
+  }
+  trayConnect(chosen, trayChosenSide, f, side);
+  chosen = "";
+  trayChosenSide = "";
+  tray();
+}
+function trayConnect(a, aSide, b, bSide) {
+  let n = node(sel);
+  if (aSide == bSide)
+    return say("A két végpontnak különböző oldalról kell érkeznie.");
+  if (bSide == 2 && /^D\d+$/.test(b)) {
+    if (aSide != 0 && aSide != 2)
+      return say(
+        "Az osztóbemenetre bal oldali szál vagy elsőszintű kimenet köthető.",
+      );
+    if (n.links.some((l) => l[1] == b))
+      return say("Az osztóbemenet már foglalt.");
+    if (n.links.some((l) => l[0] == a)) return say("A forrás már foglalt.");
+    let depth = a.startsWith("C") ? 1 : splitterDepth(n, a.split("·")[0]) + 1;
+    if (depth > 2)
+      return say("Legfeljebb két szintű osztóhierarchia építhető.");
+    traySnapshot(n);
+    n.links.push([a, b, "Csatlakozó"]);
+    trace();
     save();
     tray();
+    return;
   }
-}
-function port(f, k) {
-  let n = node(sel),
-    j = n.links.findIndex((l) => l[k] == f);
-  if (j >= 0) {
-    n.links.splice(j, 1);
-    chosen = "";
-  } else if (!k) chosen = f;
-  else if (
-    chosen &&
-    chosen[0] + f[0] != "DD" &&
-    !n.links.some((l) => l[0] == chosen) &&
-    [...incoming(n).flatMap(fib)]
-      .concat(
-        n.sp.flatMap((s, i) =>
-          Array.from({ length: s }, (_, j) => "D" + (i + 1) + "·" + (j + 1)),
-        ),
+  if (aSide == 2 && /^D\d+$/.test(a)) {
+    if (bSide != 0 && bSide != 1)
+      return say("Az osztóbemenetre bal vagy jobb végpontot válassz.");
+    if (n.links.some((l) => l[1] == a))
+      return say("Az osztóbemenet már foglalt.");
+    if (n.links.some((l) => l[0] == b)) return say("A forrás már foglalt.");
+    let depth = b.startsWith("C") ? 1 : splitterDepth(n, b.split("·")[0]) + 1;
+    if (depth > 2)
+      return say("Legfeljebb két szintű osztóhierarchia építhető.");
+    traySnapshot(n);
+    n.links.push([b, a, "Csatlakozó"]);
+    trace();
+    save();
+    tray();
+    return;
+  }
+  if (aSide == 2 && bSide != 1)
+    return say("Az osztókimenetet jobb oldali szálra kösd.");
+  if (bSide == 2 && aSide != 0)
+    return say("Az osztóbemenetet bal oldali szálra vagy osztókimenetre kösd.");
+  let left = aSide == 0 ? a : bSide == 0 ? b : null,
+    right = aSide == 1 ? a : bSide == 1 ? b : null,
+    output = aSide == 2 ? a : bSide == 2 ? b : null;
+  if (output) {
+    let target = left && !left.startsWith("D") ? left : right;
+    if (!target) return say("Az osztókimenethez válassz kimenő szálat.");
+    if (!/^D\d+·/.test(output)) return say("Csak osztókimenet köthető.");
+    if (n.links.some((l) => l[0] == output || l[1] == output))
+      return say("A foglalt osztókimenet vagy szál nem köthető újra.");
+    traySnapshot(n);
+    n.links.push([output, target, "Csatlakozó"]);
+  } else if (left && right) {
+    if (
+      n.links.some(
+        (l) => l[0] == left || l[1] == left || l[0] == right || l[1] == right,
       )
-      .includes(chosen)
-  ) {
-    n.links.push([chosen, f]);
-    chosen = "";
+    )
+      return say("A foglalt szál vagy vágott végpont nem köthető.");
+    traySnapshot(n);
+    n.links.push([left, right, "Átmenő"]);
   }
   trace();
   save();
   tray();
+}
+function trayPort(f, side) {
+  let n = node(sel);
+  if (!chosen) {
+    let occupied = n.links.find((l) => l[0] == f || l[1] == f);
+    if (occupied) {
+      say(
+        "A végpont foglalt. A kötést a vonal vagy táblázat bontásával oldhatod.",
+      );
+      return;
+    }
+    chosen = f;
+    trayChosenSide = side;
+    return tray();
+  }
+  if (chosen == f) {
+    chosen = "";
+    trayChosenSide = "";
+    return tray();
+  }
+  trayConnect(chosen, trayChosenSide, f, side);
+  chosen = "";
+  trayChosenSide = "";
+  tray();
+}
+function port(f, side) {
+  trayPort(f, side);
+}
+function trayCut(f) {
+  let n = node(sel);
+  if (n.links.some((l) => l[0] == f || l[1] == f))
+    return say("Csak kötésmentes bal oldali szál vágottként jelölhető.");
+  traySnapshot(n);
+  n.links.push([f, "CUT", "Vágott"]);
+  trace();
+  save();
+  tray();
+}
+function cutPort(f) {
+  trayCut(f);
+}
+function trayRemoveLink(i) {
+  let n = node(sel);
+  if (!n.links[i]) return;
+  if (/^D\d+$/.test(n.links[i][1]))
+    return trayRemoveSplitter(+n.links[i][1].slice(1) - 1);
+  traySnapshot(n);
+  n.links.splice(i, 1);
+  trace();
+  save();
+  tray();
+}
+function trayCutPair() {
+  let n = node(sel),
+    st = trayState(n);
+  if (!st.left || !st.right) return say("Mindkét kábel szükséges.");
+  let lc = String(st.left),
+    rc = String(st.right),
+    removed = n.links.filter((l) => {
+      if (l[1] == "CUT") return false;
+      let a = l[0].match(/^C(\d+)/)?.[1],
+        b = l[1].match(/^C(\d+)/)?.[1];
+      return (a == lc && b == rc) || (a == rc && b == lc);
+    });
+  if (!removed.length)
+    return say("A kiválasztott kábelpárnak nincs vonalas kötése.");
+  traySnapshot(n);
+  n.links = n.links.filter((l) => !removed.includes(l));
+  trace();
+  save();
+  tray();
+}
+function traySwap() {
+  let n = node(sel),
+    st = trayState(n),
+    old = st.left;
+  if (!st.left || !st.right) return say("Mindkét oldalon válassz kábelt.");
+  st.left = st.right;
+  st.right = old;
+  tray();
+}
+function trayOneToOne() {
+  let n = node(sel),
+    st = trayState(n);
+  if (!st.left || !st.right) return say("Mindkét oldalon válassz kábelt.");
+  let le = g.edges.find((e) => e.id == st.left),
+    re = g.edges.find((e) => e.id == st.right);
+  if (!le || !re) return;
+  let lf = fib(le),
+    rf = fib(re),
+    pairs = [];
+  for (let i = 0; i < Math.min(lf.length, rf.length); i++) {
+    if (
+      !n.links.some(
+        (l) => l[0] == lf[i] || l[1] == lf[i] || l[0] == rf[i] || l[1] == rf[i],
+      )
+    )
+      pairs.push([lf[i], rf[i], "Átmenő"]);
+  }
+  if (!pairs.length) return say("Nincs szabad pár.");
+  traySnapshot(n);
+  n.links.push(...pairs);
+  trace();
+  save();
+  tray();
+}
+function trayReset() {
+  let n = node(sel),
+    st = trayState(n);
+  st.left = null;
+  st.right = null;
+  st.filter = "all";
+  st.tableFilter = false;
+  st.collapsed = [];
+  chosen = "";
+  tray();
+}
+function trayInstall(level, source, bagIndex, techIndex = 0) {
+  let n = node(sel);
+  ensureInventory();
+  if (level == 2) {
+    let parent = source.split("·")[0];
+    if (splitterDepth(n, parent) != 1)
+      return say("Második szintű osztó csak 1. szintű kimenetre illeszthető.");
+  } else if (!source.startsWith("C")) {
+    return say("Az első szintű osztót bal oldali kábelszálra illeszd.");
+  }
+  if (
+    !splitterTypes[techIndex] ||
+    !sizes[bagIndex] ||
+    !g.carried.splitters[techIndex][bagIndex]
+  )
+    return say("Nincs ilyen osztó az inventoriban.");
+  if (n.links.some((l) => l[0] == source || l[1] == source))
+    return say("Ez a szál vagy kimenet már foglalt.");
+  traySnapshot(n);
+  let size = sizes[bagIndex];
+  n.sp.push(size);
+  n.splitters ||= [];
+  n.splitters[n.sp.length - 1] = {
+    id: "D" + n.sp.length,
+    tech: splitterTypes[techIndex],
+    size,
+  };
+  n.links.push([source, "D" + n.sp.length, "Csatlakozó"]);
+  g.carried.splitters[techIndex][bagIndex]--;
+  trace();
+  save();
+  tray();
+}
+function trayRemoveSplitter(i) {
+  let n = node(sel);
+  if (!n.sp[i]) return;
+  let d = "D" + (i + 1),
+    depth = splitterDepth(n, d);
+  if (!depth) return say("A leválasztandó osztó nincs illesztve.");
+  traySnapshot(n);
+  detachSplitter(n, d);
+  trace();
+  save();
+  tray();
+}
+function detachSplitter(n, d) {
+  let affected = new Set([d]),
+    pending = [d];
+  while (pending.length) {
+    let parent = pending.pop();
+    for (let [source, target] of n.links)
+      if (
+        source.startsWith(parent + "·") &&
+        /^D\d+$/.test(target) &&
+        !affected.has(target)
+      ) {
+        affected.add(target);
+        pending.push(target);
+      }
+  }
+  n.links = n.links.filter((l) => {
+    let a = l[0]?.split("·")[0],
+      b = l[1]?.split("·")[0];
+    return !affected.has(a) && !affected.has(b);
+  });
+  for (let id of affected) {
+    let index = +id.slice(1) - 1,
+      size = sizes.indexOf(n.sp[index]),
+      tech = splitterTypes.indexOf(n.splitters?.[index]?.tech);
+    if (size >= 0) g.carried.splitters[tech < 0 ? 0 : tech][size]++;
+    n.sp[index] = 0;
+    if (n.splitters) n.splitters[index] = null;
+  }
 }

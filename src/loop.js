@@ -35,6 +35,7 @@ function frame(time) {
   if (view == "play") {
     let forward = +!!keys.w - +!!keys.s,
       side = +!!keys.d - +!!keys.a;
+    wheelTurn = ride ? side * 0.48 : 0;
     if (ride || mode != 1) {
       angle += side * dt * 2;
       side = 0;
@@ -45,6 +46,7 @@ function frame(time) {
       x: me.x + step * cos(angle) - speed * side * sin(angle),
       y: me.y + step * sin(angle) + speed * side * cos(angle),
     };
+    let oldMe = me;
     if (
       !people.some(
         (o) => dist(o, p) < Math.min(dist(o, me), ride ? 0.54 : 0.25),
@@ -58,7 +60,10 @@ function frame(time) {
       )
     )
       me = p;
-    if (ride) Object.assign(van, me, { a: angle });
+    if (ride) {
+      wheelSpin += dist(oldMe, me) * Math.sign(forward) / 0.105;
+      Object.assign(van, me, { a: angle });
+    }
     phase = step ? phase + dt * 13 : 0;
     near = g.nodes
       .filter((n) => dist(n, me) < 0.77)
@@ -89,7 +94,7 @@ function frame(time) {
         (time < until
           ? notice
           : !g.edges.length && !hand
-            ? "B az autónál • Vegyél ki egy kábelt."
+            ? "B az autó hátuljánál • Nyisd ki a rakteret."
             : start
               ? "E • Második vég rögzítése　X • Mégse"
               : hand
@@ -101,9 +106,10 @@ function frame(time) {
       : "<b>" +
         (ride
           ? "F　Kiszállás"
-          : (dist(me, van) < 0.88 && !start
-              ? "B　Raktér　 F　Beszállás　 "
+          : (nearRear() && !start
+              ? "B　Hátsó ajtó " + (doorOpen ? "bezárása　 " : "nyitása　 ")
               : "") +
+            (dist(me, van) < 0.88 && !start ? "F　Beszállás　 " : "") +
             (near
               ? "E　" + near.id + (near.box ? "　 T　Kötéstálca" : "")
               : "")) +
@@ -118,6 +124,6 @@ function frame(time) {
           : ride
             ? "Kormányzás"
             : "Fordulás　 ← → Forgatás") +
-        "　 V　Nézet　 M　Térkép　 H　Menü";
+        "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
   requestAnimationFrame(frame);
 }

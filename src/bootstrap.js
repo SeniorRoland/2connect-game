@@ -1,5 +1,19 @@
 try {
   ({ g, me, van, angle, hand, start, mode } = JSON.parse(localStorage.field3));
+  ensureInventory();
+  for (let n of g.nodes || []) {
+    n.links ||= [];
+    n.sp ||= [];
+    n.splitters ||= [];
+    n.tray ||= {
+      left: null,
+      right: null,
+      filter: "all",
+      collapsed: [],
+      tableFilter: false,
+    };
+    n.history ||= [];
+  }
   trace();
   hide();
 } catch {

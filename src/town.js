@@ -9,6 +9,15 @@ function fresh(count) {
     stock: [30, 22, 18, 14],
     split: [14, 10, 6],
     bag: [0, 0, 0],
+    splitFBT: [14, 10, 6],
+    carried: {
+      cables: [0, 0, 0, 0],
+      boxes: [0],
+      splitters: [
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+    },
     tool: 2,
     trees: [],
     boxes: 24,
@@ -24,6 +33,15 @@ function fresh(count) {
       links: [],
       box: false,
       sp: [],
+      splitters: [],
+      tray: {
+        left: null,
+        right: null,
+        filter: "all",
+        collapsed: [],
+        tableFilter: false,
+      },
+      history: [],
     });
   add("K", -5, 0);
   let lots = [];

@@ -78,8 +78,11 @@ function scene() {
     });
   else cam.aspect = W / H;
   cam.up.set(0, 0, 1);
-  cam.position.set(me.x - u * r * back, -me.y + v * r * back, eye + t * back);
-  cam.lookAt(me.x + u * r, -me.y - v * r, eye - t);
+  let driverX = ride && !iso ? me.x + 0.07 * cos(van.a) + 0.09 * sin(van.a) : me.x,
+    driverY = ride && !iso ? me.y + 0.07 * sin(van.a) - 0.09 * cos(van.a) : me.y;
+  if (ride && !iso) eye = 0.38;
+  cam.position.set(driverX - u * r * back, -driverY + v * r * back, eye + t * back);
+  cam.lookAt(driverX + u * r, -driverY - v * r, eye - t);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
   project = (x, y, h) => {
@@ -172,18 +175,8 @@ function scene() {
         a,
       );
   }
-  fading = !ride && blocks(van.x, van.y, 0.43, 0.48);
-  if (!ride || mode != 1) {
-    let m = model(van, van.a);
-    m(0, 0, 0.07, 0.37, 0.17, 0.34, 0xf5fbff);
-    m(0.24, 0, 0.23, 0.14, 0.175, 0.16, 0x21435c);
-    m(0, 0, 0.13, 0.38, 0.18, 0.065, 0x08bda9);
-    m(0, 0, 0.42, 0.12, 0.04, 0.04, 0xffa02b);
-    for (let i of [-1, 1])
-      for (let j of [-1, 1])
-        m(i * 0.23, j * 0.16, 0, 0.07, 0.04, 0.12, 0x1d2b37);
-    tag(van, 0.57, "2Connect", "#123450");
-  }
+  updateVehicle(!ride && blocks(van.x, van.y, 0.43, 0.48));
+  if (!ride) tag(van, 0.57, "2Connect", "#123450");
   fading = false;
   if (!ride && mode != 1) {
     let m = model(me, angle);

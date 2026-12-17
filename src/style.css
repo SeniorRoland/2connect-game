@@ -46,6 +46,27 @@ aside {
   overflow: auto;
   border: 1px solid #789;
 }
+.cargo-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  background: #293d47;
+  border: 3px solid #718790;
+  border-radius: 8px;
+}
+.cargo-display > div {
+  flex: 1 1 130px;
+  padding: 8px;
+  background: #172b35;
+  border-radius: 6px;
+}
+.cargo-icon {
+  display: inline-block;
+  color: #65efc5;
+  font-size: 24px;
+  margin-right: 10px;
+}
 button {
   background: #26435e;
   color: white;
@@ -83,7 +104,171 @@ svg {
   pointer-events: none;
 }
 .tray div {
-  width: 32%;
+  width: 31%;
+}
+.tray h3 {
+  color: #65efc5;
+  margin: 12px 4px 6px;
+}
+.tray .splitter {
+  border: 1px solid #789;
+  border-left-width: 5px;
+  border-radius: 10px;
+  padding: 8px;
+  margin: 8px 0;
+  background: #173248;
+}
+.tray .splitter.level-1 {
+  border-left-color: #63edcc;
+}
+.tray .splitter.level-2 {
+  border-left-color: #ff9623;
+}
+.tray .splitter h3 {
+  margin: 2px 0 8px;
+  font-size: 14px;
+}
+.tray .split-input,
+.tray .split-output {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.tray .split-output small {
+  float: right;
+}
+.cut-action,
+.cut-marker {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #bad0e3;
+}
+.cut-action {
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cut-marker {
+  color: #ffb347;
+  font-weight: bold;
+}
+.tray-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.tray-toolbar strong {
+  width: 100%;
+}
+.tray-header {
+  width: 100% !important;
+}
+.tray-header select {
+  width: 100%;
+  margin: 4px 0;
+  padding: 8px;
+  background: #173248;
+  color: white;
+}
+.tray details {
+  width: 100%;
+  margin: 4px 0;
+}
+.tray details summary {
+  cursor: pointer;
+  color: #bad0e3;
+  font-weight: bold;
+  padding: 5px;
+}
+.tray .fiber {
+  position: relative;
+  border-left: 8px solid #63edcc;
+  text-align: left;
+}
+.tray .fiber.bound {
+  border-left-color: #429aff;
+  opacity: 0.72;
+}
+.tray .fiber.cut {
+  border-left-color: #ff9623;
+  border-style: dashed;
+}
+.tray .fiber.on {
+  box-shadow: 0 0 0 3px #429aff inset;
+}
+.tray .fiber.free {
+  border-left-color: #63edcc;
+}
+.fiber-line {
+  display: inline-block;
+  width: 28px;
+  height: 3px;
+  margin-right: 8px;
+  background: #63edcc;
+  vertical-align: middle;
+}
+.cut-action,
+.cut-marker,
+.splitter-add {
+  display: inline-block;
+  margin: 3px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.cut-action,
+.cut-marker {
+  color: #ffb347;
+  font-weight: bold;
+}
+.splitter-add {
+  color: #102338;
+  background: #63edcc;
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.tray .splitter.nested {
+  margin-left: 14px;
+  background: #3a301d;
+  border-left-color: #ff9623;
+}
+.level-badge {
+  background: #63edcc;
+  color: #102338;
+  border-radius: 5px;
+  padding: 2px 5px;
+  margin-right: 4px;
+}
+.level-2 .level-badge {
+  background: #ff9623;
+}
+.unlink {
+  float: right;
+  color: #ff9b9b;
+  font-weight: bold;
+  cursor: pointer;
+}
+.tray-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.tray-table th,
+.tray-table td {
+  border: 1px solid #789;
+  padding: 7px;
+  text-align: left;
+}
+.tray details {
+  margin: 4px 0;
+  width: 100%;
+}
+.tray summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #bad0e3;
+  margin: 4px 0;
 }
 p {
   line-height: 1.55;

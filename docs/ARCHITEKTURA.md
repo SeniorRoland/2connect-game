@@ -15,6 +15,7 @@ A Node.js oldalon a scripts/serve.mjs kizárólag helyi HTTP-kiszolgáló. A / �
 | runtime.js | Three.js inicializálás, init, save, hide, say, kamera és mozgásállapot |
 | scenery.js | garden, cottage, modelAt – helyi koordinátás voxelmodellek |
 | population.js | clearPath, walk, life – szereplők és mozgás |
+| vehicle.js | autómodell, ablakok, kerekek, ajtók, raktér és utastér |
 | renderer.js | cube, tag, scene, takarás, szerelő, autó és kábelek |
 | map.js | color, map – felülnézeti 2D állapotkép |
 | equipment.js | panel, inventory, take, act, inspect, repair, cut |
@@ -34,7 +35,7 @@ A fresh egy rögzített, háromszor három kereszteződésből álló utcaháló
 - g.town a név, g.nodes a pontok, g.edges az irányított szakaszok, g.serial az utoljára kiosztott kábelsorszám. A g.trees elemei [x,y,méret] hármasok.
 - Pontmezők: id, t, x, y, roof, box (telepített doboz), sp (osztók kimenetszáma sorrendben), links (párok). K, O, A, H típusok. Az osztó sorszáma a tömbindex plusz egy, ezért későbbi törlésnél az azonosítók megőrzése külön feladat.
 - Egy él például `{"id":1,"a":"K","b":"O2","k":2,"bad":false}`. Az a a forrás, b a cél, k a types tömb nullától induló indexe. A hiányzó bad hibátlan állapotot jelent.
-- Kábelek sorrendben 1×1, 1×4, 2×6, 4×6. A g.stock induláskor [30,22,18,14]. Egy szakasz egy egység, távolságtól függetlenül. A g.tool a kiválasztott index. A g.boxes induláskor 24. A sizes értékei 2,4,8. A g.split az autó készlete [14,10,6], g.bag a táska [0,0,0]. A g.repairs a javítások száma.
+- Kábelek sorrendben 1×1, 1×4, 2×6, 4×6. A g.stock az autó kábelkészlete, a g.boxes kötődobozt számol, g.split és g.splitFBT a PLC és FBT osztókat tárolja 2, 4, 8 kimenet szerint. A g.carried.cables, boxes és splitters az inventoriban lévő darabszámokat tartalmazza; a kiválasztott eszköz is ebbe számít a felhasználásáig. A régi g.bag és kézben tartott tárgy egyszer, a betöltéskor kerül át. A régi telepített doboz típusa kötődoboz, a típus nélküli osztó PLC-ként tér vissza az inventoriba. Egy kábelszakasz egy egység. A g.repairs a javítások száma.
 - me a játékos pozíciója, van az autó x,y,a értéke, angle radiánban mért irány, pitch függőleges nézetszög, ride a vezetés. hand az üres szöveg vagy a tartott tárgy megnevezése, start az első rögzítés pontja vagy null. A Doboz szövegnek logikai szerepe is van.
 - view értékei play, map, bag, node, tray, menu. A mode 1 FPS vagy 2 izometrikus. A near a legközelebbi pont 0,77 egységen belül, sel a vizsgált pont azonosítója, chosen a kiválasztott szál. Az autó elérési sugara 0,88.
 
@@ -63,6 +64,8 @@ A signalKey a helyi D kimenetek elé a pont azonosítóját teszi (például O2/
 ## Kép, vezérlés, idő
 
 A frame requestAnimationFrame ciklusban fut. Az időlépés maximum 0,05 másodperc. Alapsebesség gyalog 0,95, autóval 2,45 világegység/másodperc. Az átlós mozgás normalizált. A játék (x,y,h) koordinátái Three.js-ben (x,−y,h) értékek. A kamera felfelé mutató tengelye Z. Az izometrikus forgatás negyedfordulatokkal változik. A PerspectiveCamera gyalogos FPS-t és belső járműnézetet ad.
+
+Az autó külön Three.js-csoport: a hátsó ajtó állapota és a kerekek animációja ideiglenes, nem része a mentésnek. A kerekek megtett út alapján fordulnak, az első kerekek a kormányzás irányát követik. A raktér csak gyalog, a jármű mögött, nyitott hátsó ajtónál használható; beszálláskor az ajtó bezárul.
 
 A kockák közös geometrián, példányosítva rajzolódnak ki. Az alap és áttetsző keret egyenként 16 000 példány. A blocks becsléssel választja ki a takaró objektumokat. A mask mélységet ír, a ghost 22 százalékos fedettséggel rajzol. A kábelek egymást követő kockák, enyhe belógással. Bővítéskor figyeld a cursor és ghostCount értékét. A játékos ütközése egyszerűsített, a fák és oszlopok nem minden esetben szilárdak. A hat földi szereplő rövid útvonalon halad, akadálynál visszafordul. A három madár dekoráció.
 
