@@ -113,7 +113,7 @@ function frame(time) {
     " / " +
     g.nodes.filter((n) => n.t == "H").length +
     " ház</b>　" +
-    g.progress.xp +
+    (g.progress?.xp || 0) +
     " XP";
   $("tip").innerHTML =
     view == "map"

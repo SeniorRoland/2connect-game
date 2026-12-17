@@ -2,7 +2,7 @@
 
 A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejléc az aktív házak számát mutatja. Az összes ház bekötése után folytatható a karbantartás. Nincs időkorlát vagy külön győzelmi képernyő.
 
-Az új településeken különböző méretű családi házak és négylakásos társasházak állnak. A társasház felirata mutatja a lakások számát. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A régi mentések házai egylakásosak maradnak.
+Az új településeken egyszintes családi házak és lapostetős, több szintes társasházak állnak. A társasházakban szintenként két lakás található: két-, három- vagy négyszintesek, így 4, 6 vagy 8 lakásosak. A ház azonosítója mellett zárójelben olvasható a lakásszám. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A korábbi mentések házainak lakásszáma megmarad.
 
 ## Tapasztalati pontok
 

@@ -183,7 +183,7 @@ function fresh(count) {
     n.apartments =
       number == (houseCount >= 4 ? 4 : houseCount >= 2 ? 2 : 0) ||
       (number > 4 && number % 4 == 0)
-        ? 4
+        ? 4 + (Math.floor((number - 1) / 4) % 3) * 2
         : 1;
     n.houseSize = n.apartments > 1 ? 1 : number % 2 ? 0.86 : 1;
   }

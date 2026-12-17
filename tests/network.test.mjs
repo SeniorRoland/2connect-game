@@ -8,7 +8,7 @@ function setup(count = 20) {
     .join("\n");
   return runInNewContext(
     code +
-      `\nfresh(${count});({g,node,fib,trace,splitterDepth,upgradeTown,roadDistance,roads,treeAllowed,plantTrees,activeAt:id=>active.has(id)})`,
+      `\nfresh(${count});({g,node,fib,trace,splitterDepth,upgradeTown,roadDistance,roads,treeAllowed,plantTrees,houseFloors,houseLabel,activeAt:id=>active.has(id)})`,
     { document: { querySelector: () => ({ getContext() {} }) }, init() {} },
   );
 }
@@ -16,6 +16,65 @@ test("20 igényhely és egy központ", () => {
   let { g } = setup();
   assert.equal(g.nodes.filter((n) => n.t === "H").length, 20);
   assert.equal(g.nodes.filter((n) => n.t === "K").length, 1);
+});
+test("A társasházakban szintenként két lakás van, a családi ház egylakásos", () => {
+  let { g, houseFloors, houseLabel } = setup();
+  let houses = g.nodes.filter((n) => n.t == "H");
+  assert.deepEqual(
+    [...new Set(houses.map((n) => n.apartments))].sort(),
+    [1, 4, 6, 8],
+  );
+  for (let n of houses) {
+    assert.equal(n.apartments, n.apartments == 1 ? 1 : houseFloors(n) * 2);
+    assert.equal(houseLabel(n), `${n.id} (${n.apartments} lakásos)`);
+  }
+  assert.equal(houseFloors({ t: "H" }), 1);
+  assert.equal(houseFloors({ t: "H", apartments: 4 }), 2);
+});
+test("Hatlakásos házhoz hat külön élő szál szükséges", () => {
+  let { g, node, trace, activeAt } = setup(),
+    house = node("H8"),
+    box = node("O1");
+  assert.equal(house.apartments, 6);
+  g.edges = [
+    { id: 1, a: "K", b: "O1", k: 2 },
+    { id: 2, a: "O1", b: house.id, k: 2 },
+  ];
+  box.links = Array.from({ length: 5 }, (_, i) => [
+    `C1·P1·Sz${i + 1}`,
+    `C2·P1·Sz${i + 1}`,
+  ]);
+  trace();
+  assert.equal(activeAt(house.id), false);
+  box.links.push(["C1·P1·Sz6", "C2·P1·Sz6"]);
+  trace();
+  assert.equal(activeAt(house.id), true);
+});
+test("Hatlakásos ház elutasítja a négyszálas, de elfogadja a hatszálas kábelt", () => {
+  let a = inventorySetup();
+  a.g.carried.cables[0] = 1;
+  a.g.carried.cables[1] = 1;
+  a.g.carried.cables[2] = 1;
+  a.equip("cable", 0);
+  a.setNear("K");
+  a.act();
+  a.setNear("O1");
+  a.act();
+  a.equip("cable", 1);
+  a.act();
+  a.setNear("H4");
+  a.node("H4").apartments = 6;
+  a.act();
+  assert.match(a.getMessage(), /legalább 6 szálas/);
+  assert.equal(a.g.edges.length, 1);
+  a.cancelCable();
+  a.equip("cable", 2);
+  a.setNear("O1");
+  a.act();
+  a.setNear("H4");
+  a.act();
+  assert.equal(a.g.edges.length, 2);
+  assert.equal(a.g.edges[1].k, 2);
 });
 test("A növények nem nyúlnak az utakra és nem takarják a házakat", () => {
   for (let count of [1, 8])

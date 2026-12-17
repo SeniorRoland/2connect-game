@@ -3,34 +3,26 @@ function garden(x, y, k, index) {
     leaf = [0x398450, 0x569b40, 0x92b936, 0xe29b37, 0x329265][index % 5];
   cube(x, y, -0.009, 0.19, 0.19, 0.004, 0x6da356);
   cube(x, y, 0, 0.035, 0.035, 0.58 * k, 0x795133);
-  if (pine) {
-    for (let j = 0; j < 7; j++) {
-      let w = 0.2 - j * 0.027;
-      cube(
-        x,
-        y,
-        (0.27 + j * 0.105) * k,
-        w,
-        w,
-        0.14 * k,
-        [0x196351, 0x25765a, 0x328c63, 0x48a46a][j >> 1],
-      );
-    }
-  } else
-    for (let j = 0; j < 9; j++) {
-      let a = j * 2.4,
-        w = j > 6 ? 0.09 : 0.11;
-      cube(
-        x + 0.1 * cos(a),
-        y + 0.1 * sin(a),
-        (0.36 + j * 0.041) * k,
-        w,
-        w,
-        0.26 * k,
-        leaf + (j % 3) * 0x080801,
-      );
-    }
-  cube(x, y, 0.76 * k, 0.12, 0.12, 0.18 * k, pine ? 0x398d62 : leaf + 0x101007);
+  for (let layer = 0; layer < 5; layer++) {
+    let radius = pine ? [2, 2, 1, 1, 0][layer] : [1, 2, 2, 2, 1][layer];
+    for (let u = -radius; u <= radius; u++)
+      for (let v = -radius; v <= radius; v++) {
+        if (Math.abs(u) + Math.abs(v) > radius + 1) continue;
+        if ((u * 7 + v * 11 + layer * 13 + index * 3 + 100) % 7 == 0) continue;
+        let shade = Math.abs(u * 3 + v * 5 + layer + index) % 3;
+        cube(
+          x + u * 0.075,
+          y + v * 0.075,
+          (0.32 + layer * 0.105) * k,
+          0.039,
+          0.039,
+          0.12 * k,
+          pine
+            ? [0x196351, 0x25765a, 0x398d62][shade]
+            : leaf + shade * 0x080801,
+        );
+      }
+  }
   for (let j = 0; j < 7; j++) {
     let a = j * 1.93,
       X = x + 0.16 * cos(a),
@@ -54,18 +46,20 @@ function cottage(n) {
     size = n.houseSize || 1,
     m = (u, v, h, w, d, l, k) =>
       base(
-        u * size * 0.62,
-        v * size * 0.62,
+        u * size * (apartmentCount(n) > 1 ? 0.68 : 0.54),
+        v * size * (apartmentCount(n) > 1 ? 0.62 : 0.54),
         h * size,
-        w * size * 0.62,
-        d * size * 0.62,
+        w * size * (apartmentCount(n) > 1 ? 0.68 : 0.54),
+        d * size * (apartmentCount(n) > 1 ? 0.62 : 0.54),
         l * size,
         k,
       ),
     tile = parseInt(n.roof.slice(1), 16);
   if ((n.apartments || 1) > 1) {
-    m(0, 0, 0, 0.36, 0.34, 1.12, 0xe7d2ab);
-    for (let floor = 0; floor < 3; floor++) {
+    let floors = houseFloors(n),
+      height = floors * 0.36;
+    m(0, 0, 0, 0.36, 0.34, height, 0xe7d2ab);
+    for (let floor = 0; floor < floors; floor++) {
       m(0, 0, 0.36 + floor * 0.36, 0.38, 0.36, 0.025, 0xc3b29a);
       for (let side of [-1, 1])
         for (let col of [-1, 1]) {
@@ -98,7 +92,7 @@ function cottage(n) {
           );
         }
     }
-    m(0, 0, 1.12, 0.4, 0.38, 0.06, tile);
+    m(0, 0, height, 0.4, 0.38, 0.06, tile);
     m(0.365, 0, 0, 0.015, 0.075, 0.27, 0x704734);
     return;
   }
@@ -150,6 +144,49 @@ function cottage(n) {
     m(s * 0.38, 0, 0.35, 0.075, 0.126, 0.03, tile);
     m(s * 0.35, 0, 0.496, 0.014, 0.052, 0.084, 0x3e6475);
   }
+}
+let grassMap,
+  grassLayout = [];
+function grassPoints() {
+  if (grassMap === g) return grassLayout;
+  grassMap = g;
+  grassLayout = [];
+  for (let ix = -9; ix <= 9; ix++)
+    for (let iy = -9; iy <= 9; iy++) {
+      let x = ix * 0.6 + Math.sin(ix * 31 + iy * 17) * 0.12,
+        y = iy * 0.6 + Math.sin(ix * 13 - iy * 29) * 0.12;
+      if (
+        roads().some((road) => roadDistance(x, y, road) < shoulderHalf + 0.04)
+      )
+        continue;
+      if (g.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.24))
+        continue;
+      if (
+        g.nodes.some((n) => {
+          let dx = x - n.x,
+            dy = y - n.y;
+          if (n.t == "H") {
+            let a = ((+n.id.slice(1) % 4) * Math.PI) / 2,
+              u = dx * Math.cos(a) + dy * Math.sin(a),
+              v = -dx * Math.sin(a) + dy * Math.cos(a);
+            return (
+              (Math.abs(u) < 0.38 && Math.abs(v) < 0.35) ||
+              (Math.abs(u) < 1.05 && Math.abs(v) < 0.16)
+            );
+          }
+          return Math.hypot(dx, dy) < (n.t == "K" ? 0.5 : 0.22);
+        })
+      )
+        continue;
+      grassLayout.push([x, y, Math.abs(ix * 17 + iy * 29) % 3]);
+    }
+  return grassLayout;
+}
+function grass(x, y, variant) {
+  let color = [0x589943, 0x68a84e, 0x80b65a][variant];
+  cube(x, y, 0, 0.009, 0.009, 0.075, color);
+  cube(x + 0.019, y + 0.009, 0, 0.008, 0.008, 0.052, color);
+  cube(x - 0.016, y - 0.008, 0, 0.007, 0.007, 0.045, color);
 }
 function modelAt(x, y, a) {
   return (u, v, h, w, d, l, k) =>

@@ -177,9 +177,49 @@ try {
   });
   assert.ok(
     apartmentLabel.some(
-      (item) => item.text.includes("4 lakás") && item.showNear,
+      (item) => item.text.includes("(4 lakásos)") && item.showNear,
     ),
   );
+  const scenery = await page.evaluate(() => {
+    let original = cube;
+    function model(n) {
+      let parts = [];
+      cube = (...args) => parts.push(args);
+      try {
+        cottage(n);
+      } finally {
+        cube = original;
+      }
+      return parts;
+    }
+    let base = { id: "H4", x: 0, y: 0, roof: "#c45538", houseSize: 1, t: "H" },
+      family = model({ ...base, apartments: 1 }),
+      two = model({ ...base, apartments: 4 }),
+      three = model({ ...base, apartments: 6 }),
+      four = model({ ...base, apartments: 8 }),
+      trees = [];
+    cube = (...args) => trees.push(args);
+    try {
+      garden(0, 0, 0.8, 1);
+    } finally {
+      cube = original;
+    }
+    return {
+      widths: [family[1][3], two[0][3]],
+      heights: [two[0][5], three[0][5], four[0][5]],
+      grass: grassPoints().map(([x, y]) =>
+        Math.min(...roads().map((r) => roadDistance(x, y, r))),
+      ),
+      treeParts: trees.length,
+      instances: cursor + ghostCount,
+    };
+  });
+  assert.ok(scenery.widths[1] > scenery.widths[0]);
+  assert.deepEqual(scenery.heights, [0.72, 1.08, 1.44]);
+  assert.ok(scenery.grass.length > 30);
+  assert.ok(scenery.grass.every((d) => d >= 0.75 - 1e-8));
+  assert.ok(scenery.treeParts > 50);
+  assert.ok(scenery.instances < 16000);
   await page.evaluate(() =>
     inspect(g.nodes.find((n) => n.t == "H" && n.apartments > 1)),
   );

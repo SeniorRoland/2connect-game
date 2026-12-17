@@ -44,9 +44,7 @@ function map() {
     c.stroke();
   }
   for (let n of [...g.nodes, { ...van, id: "Autó" }]) {
-    let label =
-        n.id +
-        (n.t == "H" && apartmentCount(n) > 1 ? " · " + apartmentCount(n) : ""),
+    let label = n.t == "H" ? houseLabel(n) : n.id,
       width = Math.max(32, c.measureText(label).width + 10);
     c.fillStyle = n.t ? color(n) : "#93552c";
     c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);

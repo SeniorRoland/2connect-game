@@ -14,6 +14,10 @@ const node = (id) => g.nodes.find((n) => n.id == id),
     );
 const signalKey = (n, f) => (f.startsWith("D") ? n.id + "/" + f : f);
 const apartmentCount = (n) => (n.t == "H" ? n.apartments || 1 : 1);
+const houseFloors = (n) =>
+  apartmentCount(n) > 1 ? Math.ceil(apartmentCount(n) / 2) : 1;
+const houseLabel = (n) =>
+  n.id + (n.t == "H" ? " (" + apartmentCount(n) + " lakásos)" : "");
 const receivedFibers = (n) =>
   incoming(n)
     .filter((e) => !e.bad)

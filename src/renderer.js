@@ -247,6 +247,8 @@ function scene() {
         Math.atan2(yy - y, xx - x),
       );
     }
+  for (let [x, y, variant] of grassPoints())
+    if (hypot(x - me.x, y - me.y) < 3.5) grass(x, y, variant);
   g.trees.forEach(([x, y, k], i) => {
     fading = blocks(x, y, 0.4, k * 1.1) || hypot(x - me.x, y - me.y) < 0.29;
     garden(x, y, k, i);
@@ -260,7 +262,12 @@ function scene() {
       x,
       y,
       { H: 0.57, K: 0.47, O: 0.17, A: 0.2 }[t],
-      { H: apartmentCount(n) > 1 ? 1.2 : 0.87, K: 0.85, O: 1, A: 0.21 }[t],
+      {
+        H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.06 : 0.87,
+        K: 0.85,
+        O: 1,
+        A: 0.21,
+      }[t],
     );
     if (t == "H") cottage(n);
     if (t == "K") {
@@ -291,9 +298,13 @@ function scene() {
     if (n.box && t == "O") cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
     tag(
       n,
-      { K: 1, H: apartmentCount(n) > 1 ? 0.78 : 0.86, O: 1.12, A: 0.27 }[t],
-      n.id +
-        (apartmentCount(n) > 1 ? " · " + apartmentCount(n) + " lakás" : ""),
+      {
+        K: 1,
+        H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
+        O: 1.12,
+        A: 0.27,
+      }[t],
+      houseLabel(n),
       color(n),
       t == "H" && apartmentCount(n) > 1,
     );
