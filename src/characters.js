@@ -25,14 +25,19 @@ export function placeFigure(holder, x, y, heading) {
   holder.scale.setScalar(METER);
 }
 
-// lépésütem (rad/s) a világbeli sebességből; a petike 4,4 rad/m-es lépéshossza, felülről korlátozva
+// lépésütem (rad/s) a világbeli sebességből; a petike 4,4 rad/m-es lépéshossza, felülről korlátozva.
+// A szerelő 0,95-ös tempója a mostani léptékben futás: ott a lépés hosszabb (stride), így a talp alig csúszik.
 export function stepRate(speedWorld) {
-  return Math.min(9, (speedWorld / METER) * 4.4);
+  return Math.min(14, (speedWorld / METER) * 4.4);
+}
+// lábkilengés: sétánál a petike 0,6-a, gyorsabb tempónál nagyobb lépés
+export function stride(speedWorld) {
+  return 0.6 + 0.3 * Math.min(1, Math.max(0, (speedWorld - 0.3) / 0.6));
 }
 
-// a szerelő guggol a kötéstálcánál és egy munkafázis után rövid ideig
-export function crouchTarget(view, workUntil, now) {
-  return view == "tray" || now < workUntil ? 1 : 0;
+// a szerelő guggol a kötéstálcánál és egy munkafázis után rövid ideig; ha közben elindul, feláll
+export function crouchTarget(view, workUntil, now, speed = 0) {
+  return view == "tray" || (now < workUntil && speed <= 0.05) ? 1 : 0;
 }
 
 // Guggolás k (0…1) mértékben: a felsőtest a csípő körül előredől, a comb közel vízszintesre emelkedik, a lábszár
@@ -96,7 +101,7 @@ function pose(r, s, dt, speed, crouch = 0) {
   s.amt = damp(s.amt, speed > 0.05 ? 1 : 0, 9, dt);
   s.phase += dt * stepRate(speed);
   resetPose(r);
-  animWalk(r, s.phase, s.amt * (1 - crouch));
+  animWalk(r, s.phase, s.amt * (1 - crouch), stride(speed));
   if (speed <= 0.05) {
     s.idle = (s.idle || 0) + dt;
     const b = Math.sin(s.idle * 2) * 0.04;
@@ -114,7 +119,8 @@ export function updateCharacters(dt) {
   worker.visible = G.mode == 2 && !G.ride;
   if (worker.visible) {
     placeFigure(worker, G.me.x, G.me.y, G.facing ?? G.angle);
-    F.crouch = damp(F.crouch, crouchTarget(G.view, G.workUntil, performance.now()), 8, dt);
+    F.crouch = damp(F.crouch, crouchTarget(G.view, G.workUntil, performance.now(), G.walkSpeed), 8, dt);
+    if (G.walkSpeed > 0.05) G.workUntil = 0;
     pose(F.worker, F, dt, G.walkSpeed, F.crouch);
   }
   const humans = G.people.filter((o) => !o.kind);

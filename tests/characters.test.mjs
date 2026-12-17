@@ -27,7 +27,7 @@ test("placeFigure: talp a talajon, a modell előre-iránya a játékbeli heading
 
 test("stepRate: lépésütem a sebességből, felső korláttal", () => {
   close(stepRate(0.2), (0.2 / 0.18) * 4.4);
-  assert.equal(stepRate(0.95), 9);
+  assert.equal(stepRate(0.95), 14);
   assert.equal(stepRate(0), 0);
 });
 
@@ -36,6 +36,10 @@ test("crouchTarget: kötéstálcánál és munka után 1 másodpercig", () => {
   assert.equal(crouchTarget("play", 5500, 5000), 1);
   assert.equal(crouchTarget("play", 5000, 5000), 0);
   assert.equal(crouchTarget("map", 0, 5000), 0);
+  // munka után elindulva feláll, a tálcánál nem
+  assert.equal(crouchTarget("play", 5500, 5000, 0.5), 0);
+  assert.equal(crouchTarget("play", 5500, 5000, 0.04), 1);
+  assert.equal(crouchTarget("tray", 0, 5000, 0.5), 1);
 });
 
 test("markWork: csak állapotváltoztató művelet után", () => {
