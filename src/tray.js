@@ -1,10 +1,24 @@
-const trayCableName = (e) => "C" + e.id;
-const trayCableRoute = (e) => e.a + " → " + e.b;
-const trayFiberPosition = (f) => {
+import { G } from "./state.js";
+import { $, sizes, splitterTypes, ui } from "./state.js";
+import {
+  fib,
+  incoming,
+  linkType,
+  node,
+  out,
+  splitterDepth,
+  trace,
+} from "./network.js";
+import { attrJson, btn, save, say } from "./runtime.js";
+import { ensureInventory, panel } from "./equipment.js";
+
+export const trayCableName = (e) => "C" + e.id;
+export const trayCableRoute = (e) => e.a + " → " + e.b;
+export const trayFiberPosition = (f) => {
   let m = /^C[^·]+·P(\d+)·Sz(\d+)$/.exec(f);
   return m ? { p: +m[1], s: +m[2] } : null;
 };
-function trayState(n) {
+export function trayState(n) {
   if (!n.tray) n.tray = {};
   let left = n.tray.left;
   if (!left || !incoming(n).some((e) => e.id == left))
@@ -26,7 +40,7 @@ function trayState(n) {
   });
   return n.tray;
 }
-function trayUndo(n) {
+export function trayUndo(n) {
   let snap = n.history?.[n.history.length - 1];
   if (!snap) return say("Nincs visszavonható művelet.");
   ensureInventory();
@@ -34,11 +48,11 @@ function trayUndo(n) {
     after = traySplitterCounts(snap);
   for (let t = 0; t < splitterTypes.length; t++)
     for (let i = 0; i < sizes.length; i++)
-      if (g.carried.splitters[t][i] + before[t][i] - after[t][i] < 0)
+      if (G.g.carried.splitters[t][i] + before[t][i] - after[t][i] < 0)
         return say("A visszavonáshoz szükséges osztó nincs az inventoriban.");
   for (let t = 0; t < splitterTypes.length; t++)
     for (let i = 0; i < sizes.length; i++)
-      g.carried.splitters[t][i] += before[t][i] - after[t][i];
+      G.g.carried.splitters[t][i] += before[t][i] - after[t][i];
   n.history.pop();
   n.links = JSON.parse(JSON.stringify(snap.links));
   n.sp = JSON.parse(JSON.stringify(snap.sp));
@@ -47,7 +61,7 @@ function trayUndo(n) {
   save();
   tray();
 }
-function traySplitterCounts(n) {
+export function traySplitterCounts(n) {
   let counts = splitterTypes.map(() => sizes.map(() => 0));
   (n.sp || []).forEach((size, i) => {
     let s = sizes.indexOf(size),
@@ -56,7 +70,7 @@ function traySplitterCounts(n) {
   });
   return counts;
 }
-function traySnapshot(n) {
+export function traySnapshot(n) {
   n.history ||= [];
   n.history.push({
     links: JSON.parse(JSON.stringify(n.links)),
@@ -65,7 +79,7 @@ function traySnapshot(n) {
   });
   if (n.history.length > 60) n.history.shift();
 }
-function trayFiberStatus(n, f, otherCable) {
+export function trayFiberStatus(n, f, otherCable) {
   let link = n.links.find((l) => l[0] == f || l[1] == f);
   if (!link) return { kind: "free", label: "Szabad" };
   if (link[1] == "CUT") return { kind: "cut", label: "Vágott · lezárva" };
@@ -101,20 +115,20 @@ function trayFiberStatus(n, f, otherCable) {
       : "Kötött · " + [...splitters].join(", "),
   };
 }
-function tray() {
-  view = "tray";
+export function tray() {
+  G.view = "tray";
   ensureInventory();
-  let n = node(sel),
+  let n = node(G.sel),
     st = trayState(n),
-    leftEdge = g.edges.find((e) => e.id == st.left),
-    rightEdge = g.edges.find((e) => e.id == st.right);
+    leftEdge = G.g.edges.find((e) => e.id == st.left),
+    rightEdge = G.g.edges.find((e) => e.id == st.right);
   let left = leftEdge ? fib(leftEdge) : [],
     right = rightEdge ? fib(rightEdge) : [];
   function cableOptions(edges, selected, side) {
     return (
-      '<select onchange="trayCable(this.value,' +
+      '<select data-change="trayCable" data-args="[' +
       side +
-      ')">' +
+      ']">' +
       '<option value="">Kábel választása</option>' +
       edges
         .map(
@@ -138,14 +152,10 @@ function tray() {
       .map((tech, t) =>
         sizes
           .map((s, i) =>
-            g.carried.splitters[t][i]
-              ? '<span class="splitter-add" onclick="event.stopPropagation();trayInstall(' +
-                level +
-                ",this.dataset.source," +
-                i +
-                "," +
-                t +
-                ')" data-source="' +
+            G.g.carried.splitters[t][i]
+              ? '<span class="splitter-add" data-action="trayInstall" data-args=\'' +
+                attrJson([level, source, i, t]) +
+                "' data-source=\"" +
                 source +
                 '">' +
                 tech +
@@ -158,7 +168,7 @@ function tray() {
       )
       .join("");
     return options
-      ? '<span class="splitter-toggle" onclick="event.stopPropagation();this.nextElementSibling.hidden=!this.nextElementSibling.hidden">+ osztó</span><span class="splitter-choices" hidden>' +
+      ? '<span class="splitter-toggle" data-action="toggleSplitterChoices">+ osztó</span><span class="splitter-choices" hidden>' +
           options +
           "</span>"
       : "";
@@ -189,7 +199,7 @@ function tray() {
           key +
           '"' +
           (open ? " open" : "") +
-          '><summary onclick="trayTogglePaszma(event,this)">' +
+          '><summary data-action="trayTogglePaszma">' +
           "P" +
           p +
           " · " +
@@ -203,7 +213,7 @@ function tray() {
                 status = trayFiberStatus(n, f, side == 0 ? st.right : st.left),
                 used = status.kind != "free",
                 cut = status.kind == "cut",
-                cls = chosen == f ? "on " : "";
+                cls = G.chosen == f ? "on " : "";
               cls += status.kind + " ";
               let splitAdd =
                 side == 0 && !used && !cut ? splitterChoices(f, 1) : "";
@@ -212,13 +222,11 @@ function tray() {
                 f +
                 '" class="fiber ' +
                 cls +
-                '" onclick="trayPort(this.id,' +
+                '" data-action="trayPort" data-args=\'' +
+                attrJson([f, side]) +
+                '\' draggable="true" data-side="' +
                 side +
-                ')" draggable="true" ondragstart="trayDragStart(event,this.id,' +
-                side +
-                ')" ondragover="event.preventEventDefault?event.preventDefault():event.preventDefault()" ondrop="trayDrop(event,this.id,' +
-                side +
-                ')">' +
+                '" data-drop>' +
                 '<span class="fiber-line" style="--fiber-color:' +
                 [
                   "#5cbcff",
@@ -236,9 +244,9 @@ function tray() {
                   : used
                     ? '<span class="bound-marker">' + status.label + "</span>"
                     : side == 0
-                      ? '<span class="cut-action" onclick="event.stopPropagation();trayCut(this.dataset.f)" data-f="' +
-                        f +
-                        '">vágott</span>'
+                      ? '<span class="cut-action" data-action="trayCut" data-args=\'' +
+                        attrJson([f]) +
+                        "'>vágott</span>"
                       : '<span class="bound-marker">Szabad</span>') +
                 splitAdd +
                 "</button>"
@@ -270,8 +278,10 @@ function tray() {
           '<button id="' +
           f +
           '" class="split-output ' +
-          (chosen == f ? "on " : "") +
-          '" onclick="trayPort(this.id,2)" draggable="true" ondragstart="trayDragStart(event,this.id,2)" ondrop="trayDrop(event,this.id,2)">' +
+          (G.chosen == f ? "on " : "") +
+          '" data-action="trayPort" data-args=\'' +
+          attrJson([f, 2]) +
+          '\' draggable="true" data-side="2" data-drop>' +
           f +
           (target
             ? "<small>× " + target + "</small>"
@@ -297,13 +307,15 @@ function tray() {
       s +
       '</h3><button id="' +
       d +
-      '" class="split-input" onclick="trayPort(this.id,2)">' +
+      '" class="split-input" data-action="trayPort" data-args=\'' +
+      attrJson([d, 2]) +
+      "'>" +
       d +
       " bemenet · " +
       (root || "szabad") +
-      '<span class="unlink" onclick="event.stopPropagation();trayRemoveSplitter(' +
+      '<span class="unlink" data-action="trayRemoveSplitter" data-args="[' +
       i +
-      ')" title="Osztó leválasztása">×</span></button>' +
+      ']" title="Osztó leválasztása">×</span></button>' +
       outputHtml +
       "</section>"
     );
@@ -319,18 +331,19 @@ function tray() {
       " · " +
       pairCount +
       " kötés</strong>",
-    btn("Oldalak cseréje", "traySwap()"),
-    btn("Szabad szálak 1:1", "trayOneToOne()"),
-    btn("Kábelpár bontása", "trayCutPair()"),
-    btn("Visszavonás", "trayUndo(node('" + sel + "'))"),
-    btn("Alaphelyzet", "trayReset()"),
+    btn("Oldalak cseréje", "traySwap"),
+    btn("Szabad szálak 1:1", "trayOneToOne"),
+    btn("Kábelpár bontása", "trayCutPair"),
+    btn("Visszavonás", "trayUndoSel"),
+    btn("Alaphelyzet", "trayReset"),
   ].join("");
   let leftHeader =
     "<div class=tray-header><h3>Kiinduló kábel</h3>" +
     cableOptions(incoming(n), st.left, 0) +
-    '<button onclick="traySetFilter()">Minden szál / Csak kötött</button>' +
-    '<button onclick="trayExpandPaszmas(true)">Pászmák kinyitása</button>' +
-    '<button onclick="trayExpandPaszmas(false)">Pászmák becsukása</button></div>';
+    btn("Minden szál / Csak kötött", "traySetFilter") +
+    btn("Pászmák kinyitása", "trayExpandPaszmas", true) +
+    btn("Pászmák becsukása", "trayExpandPaszmas", false) +
+    "</div>";
   let rightHeader =
     "<div class=tray-header><h3>Csatlakozó kábel</h3>" +
     cableOptions(
@@ -341,7 +354,7 @@ function tray() {
     "</div>";
   let table = trayTable(n);
   panel(
-    "Szálkötés · " + sel,
+    "Szálkötés · " + G.sel,
     '<div class="tray-toolbar">' +
       toolbar +
       "</div>" +
@@ -373,7 +386,7 @@ function tray() {
   );
   drawTrayLines(n);
 }
-function drawTrayLines(n) {
+export function drawTrayLines(n) {
   let svg = ui.querySelector("svg"),
     r = svg?.getBoundingClientRect();
   if (!svg) return;
@@ -409,7 +422,7 @@ function drawTrayLines(n) {
     })
     .join("");
 }
-function trayTable(n) {
+export function trayTable(n) {
   let rows = n.links
     .map((l, i) => {
       let [a, b, type] = l;
@@ -434,26 +447,24 @@ function trayTable(n) {
         a +
         "</td><td>" +
         right +
-        '</td><td><button onclick="trayRemoveLink(' +
-        i +
-        ')">' +
-        (b == "CUT" ? "Jelölés törlése" : "Bontás") +
-        "</button></td></tr>"
+        "</td><td>" +
+        btn(b == "CUT" ? "Jelölés törlése" : "Bontás", "trayRemoveLink", i) +
+        "</td></tr>"
       );
     })
     .join("");
   return (
     '<h3>Kötések</h3><label><input type="checkbox"' +
     (n.tray?.tableFilter ? " checked" : "") +
-    ' onchange="trayTableFilter(this.checked)"> Csak a kiválasztott kábelpár</label>' +
+    ' data-change="trayTableFilter"> Csak a kiválasztott kábelpár</label>' +
     '<table class="tray-table"><thead><tr><th>#</th><th>Típus</th><th>Egyik oldal</th><th>Másik oldal</th><th>Művelet</th></tr></thead><tbody>' +
     (rows || "<tr><td colspan=5>Nincs kötés.</td></tr>") +
     "</tbody></table>"
   );
 }
-let trayChosenSide = "";
-function trayCable(id, side) {
-  let n = node(sel),
+G.trayChosenSide = "";
+export function trayCable(id, side) {
+  let n = node(G.sel),
     st = trayState(n);
   if (!id) {
     st[side == 0 ? "left" : "right"] = null;
@@ -461,30 +472,30 @@ function trayCable(id, side) {
     let value = +id;
     st[side == 0 ? "left" : "right"] = value;
   }
-  trayChosenSide = "";
-  chosen = "";
+  G.trayChosenSide = "";
+  G.chosen = "";
   save();
   tray();
 }
-function traySetFilter() {
-  let n = node(sel),
+export function traySetFilter() {
+  let n = node(G.sel),
     st = trayState(n);
   st.filter = st.filter == "all" ? "bound" : "all";
   tray();
 }
-function trayExpandPaszmas(open) {
-  let n = node(sel),
+export function trayExpandPaszmas(open) {
+  let n = node(G.sel),
     st = trayState(n);
   st.collapsed = open
     ? []
     : ["0-P1", "0-P2", "0-P3", "0-P4", "1-P1", "1-P2", "1-P3", "1-P4"];
   tray();
 }
-function trayTogglePaszma(e, summary) {
+export function trayTogglePaszma(e, summary) {
   e.preventDefault();
   let details = summary.parentElement,
     key = details.dataset.paszma;
-  let n = node(sel),
+  let n = node(G.sel),
     st = trayState(n);
   let open = details.open;
   if (open) st.collapsed.push(key);
@@ -492,30 +503,30 @@ function trayTogglePaszma(e, summary) {
   details.open = !open;
   setTimeout(() => drawTrayLines(n), 0);
 }
-function trayTableFilter(value) {
-  let n = node(sel);
+export function trayTableFilter(value) {
+  let n = node(G.sel);
   trayState(n).tableFilter = !!value;
   tray();
 }
-function trayDragStart(e, f, side) {
-  chosen = f;
-  trayChosenSide = side;
+export function trayDragStart(e, f, side) {
+  G.chosen = f;
+  G.trayChosenSide = side;
   e.dataTransfer?.setData("text/plain", f);
 }
-function trayDrop(e, f, side) {
+export function trayDrop(e, f, side) {
   e.preventDefault();
-  if (!chosen) {
-    chosen = f;
-    trayChosenSide = side;
+  if (!G.chosen) {
+    G.chosen = f;
+    G.trayChosenSide = side;
     return;
   }
-  trayConnect(chosen, trayChosenSide, f, side);
-  chosen = "";
-  trayChosenSide = "";
+  trayConnect(G.chosen, G.trayChosenSide, f, side);
+  G.chosen = "";
+  G.trayChosenSide = "";
   tray();
 }
-function trayConnect(a, aSide, b, bSide) {
-  let n = node(sel);
+export function trayConnect(a, aSide, b, bSide) {
+  let n = node(G.sel);
   if (aSide == bSide)
     return say("A két végpontnak különböző oldalról kell érkeznie.");
   if (bSide == 2 && /^D\d+$/.test(b)) {
@@ -587,9 +598,9 @@ function trayConnect(a, aSide, b, bSide) {
   save();
   tray();
 }
-function trayPort(f, side) {
-  let n = node(sel);
-  if (!chosen) {
+export function trayPort(f, side) {
+  let n = node(G.sel);
+  if (!G.chosen) {
     let occupied = n.links.find((l) => l[0] == f || l[1] == f);
     if (occupied) {
       say(
@@ -597,25 +608,25 @@ function trayPort(f, side) {
       );
       return;
     }
-    chosen = f;
-    trayChosenSide = side;
+    G.chosen = f;
+    G.trayChosenSide = side;
     return tray();
   }
-  if (chosen == f) {
-    chosen = "";
-    trayChosenSide = "";
+  if (G.chosen == f) {
+    G.chosen = "";
+    G.trayChosenSide = "";
     return tray();
   }
-  trayConnect(chosen, trayChosenSide, f, side);
-  chosen = "";
-  trayChosenSide = "";
+  trayConnect(G.chosen, G.trayChosenSide, f, side);
+  G.chosen = "";
+  G.trayChosenSide = "";
   tray();
 }
-function port(f, side) {
+export function port(f, side) {
   trayPort(f, side);
 }
-function trayCut(f) {
-  let n = node(sel);
+export function trayCut(f) {
+  let n = node(G.sel);
   if (n.links.some((l) => l[0] == f || l[1] == f))
     return say("Csak kötésmentes bal oldali szál vágottként jelölhető.");
   traySnapshot(n);
@@ -624,11 +635,11 @@ function trayCut(f) {
   save();
   tray();
 }
-function cutPort(f) {
+export function cutPort(f) {
   trayCut(f);
 }
-function trayRemoveLink(i) {
-  let n = node(sel);
+export function trayRemoveLink(i) {
+  let n = node(G.sel);
   if (!n.links[i]) return;
   if (/^D\d+$/.test(n.links[i][1]))
     return trayRemoveSplitter(+n.links[i][1].slice(1) - 1);
@@ -638,8 +649,8 @@ function trayRemoveLink(i) {
   save();
   tray();
 }
-function trayCutPair() {
-  let n = node(sel),
+export function trayCutPair() {
+  let n = node(G.sel),
     st = trayState(n);
   if (!st.left || !st.right) return say("Mindkét kábel szükséges.");
   let lc = String(st.left),
@@ -658,8 +669,8 @@ function trayCutPair() {
   save();
   tray();
 }
-function traySwap() {
-  let n = node(sel),
+export function traySwap() {
+  let n = node(G.sel),
     st = trayState(n),
     old = st.left;
   if (!st.left || !st.right) return say("Mindkét oldalon válassz kábelt.");
@@ -667,12 +678,12 @@ function traySwap() {
   st.right = old;
   tray();
 }
-function trayOneToOne() {
-  let n = node(sel),
+export function trayOneToOne() {
+  let n = node(G.sel),
     st = trayState(n);
   if (!st.left || !st.right) return say("Mindkét oldalon válassz kábelt.");
-  let le = g.edges.find((e) => e.id == st.left),
-    re = g.edges.find((e) => e.id == st.right);
+  let le = G.g.edges.find((e) => e.id == st.left),
+    re = G.g.edges.find((e) => e.id == st.right);
   if (!le || !re) return;
   let lf = fib(le),
     rf = fib(re),
@@ -692,19 +703,19 @@ function trayOneToOne() {
   save();
   tray();
 }
-function trayReset() {
-  let n = node(sel),
+export function trayReset() {
+  let n = node(G.sel),
     st = trayState(n);
   st.left = null;
   st.right = null;
   st.filter = "all";
   st.tableFilter = false;
   st.collapsed = [];
-  chosen = "";
+  G.chosen = "";
   tray();
 }
-function trayInstall(level, source, bagIndex, techIndex = 0) {
-  let n = node(sel);
+export function trayInstall(level, source, bagIndex, techIndex = 0) {
+  let n = node(G.sel);
   ensureInventory();
   if (level == 2) {
     let parent = source.split("·")[0];
@@ -716,7 +727,7 @@ function trayInstall(level, source, bagIndex, techIndex = 0) {
   if (
     !splitterTypes[techIndex] ||
     !sizes[bagIndex] ||
-    !g.carried.splitters[techIndex][bagIndex]
+    !G.g.carried.splitters[techIndex][bagIndex]
   )
     return say("Nincs ilyen osztó az inventoriban.");
   if (n.links.some((l) => l[0] == source || l[1] == source))
@@ -731,13 +742,13 @@ function trayInstall(level, source, bagIndex, techIndex = 0) {
     size,
   };
   n.links.push([source, "D" + n.sp.length, "Csatlakozó"]);
-  g.carried.splitters[techIndex][bagIndex]--;
+  G.g.carried.splitters[techIndex][bagIndex]--;
   trace();
   save();
   tray();
 }
-function trayRemoveSplitter(i) {
-  let n = node(sel);
+export function trayRemoveSplitter(i) {
+  let n = node(G.sel);
   if (!n.sp[i]) return;
   let d = "D" + (i + 1),
     depth = splitterDepth(n, d);
@@ -748,7 +759,7 @@ function trayRemoveSplitter(i) {
   save();
   tray();
 }
-function detachSplitter(n, d) {
+export function detachSplitter(n, d) {
   let affected = new Set([d]),
     pending = [d];
   while (pending.length) {
@@ -772,7 +783,7 @@ function detachSplitter(n, d) {
     let index = +id.slice(1) - 1,
       size = sizes.indexOf(n.sp[index]),
       tech = splitterTypes.indexOf(n.splitters?.[index]?.tech);
-    if (size >= 0) g.carried.splitters[tech < 0 ? 0 : tech][size]++;
+    if (size >= 0) G.g.carried.splitters[tech < 0 ? 0 : tech][size]++;
     n.sp[index] = 0;
     if (n.splitters) n.splitters[index] = null;
   }

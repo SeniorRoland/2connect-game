@@ -2,15 +2,15 @@
 
 ## Automatizált ellenőrzés
 
-Az npm test a tests/network.test.mjs fájlt futtatja. A node:vm izolált környezetben a tényleges state, town és network forrást olvassa minimális DOM-helyettesítéssel. Az esetek a pálya méretét, a 4×6 pászmahatárt, az 1:2 osztás leágazási és betáphibáját, javítását és kötésbontását, a két doboz osztóinak elkülönítését, valamint a maximális két szintű osztóhierarchiát fedik. A teszt nem ellenőrzi a teljes felhasználói felületet.
+Az npm test a tests/*.test.mjs fájlokat futtatja. A tesztek a tényleges modulokat importálják; a tests/dom-shim.mjs minimális DOM-ot (vászon, panel, 2D-kontextus) ad, így a modulok Node-ban betölthetők. A modulok egy közös `G` állapoton osztoznak, ezért a tesztsegédek (`setup`, `inventorySetup`) példányai minden hívás előtt a saját pályájukat állítják vissza. A tests/actions.test.mjs azt ellenőrzi, hogy minden panelgomb regisztrált műveletet hív, és nincs szöveges eseménykezelő. Az esetek a pálya méretét, a 4×6 pászmahatárt, az 1:2 osztás leágazási és betáphibáját, javítását és kötésbontását, a két doboz osztóinak elkülönítését, valamint a maximális két szintű osztóhierarchiát fedik. A teszt nem ellenőrzi a teljes felhasználói felületet.
 
 Az inventoritesztek a készletek áthelyezését, az eszközök felhasználását, a régi táska és kézben tartott eszköz migrációját, valamint a különböző típusú osztók leválasztását és visszavonását is ellenőrzik. A böngészőteszt az inventori felületét és a régi formátum betöltését is érinti.
 
 A geometriatesztek a görbe utak, járdák, fák, házbejáratok és oszlopok távolságát, valamint a régi pálya átalakítását vizsgálják. Az akna–akna kapcsolat tesztje a lehetséges és elutasított építést, a jel továbbítását és a szakadást is lefedi. Az XP-tesztek a tényleges út hosszát, a közös infrastruktúra megosztását, az egyszeri jutalmat és a régi aktív házakat is lefedik. A kötéstálca foglaltság- és kettős kötési regressziót is kapott.
 
-A társasháztesztek az elégtelen kapacitás elutasítását, a szintenként két lakást, a szükséges számú élő szálat, a szálkiesést és az XP elszámolását is vizsgálják. A növényzet helyét és a jármű sebességhatárát automatizált teszt védi; a böngészőteszt az épületmagasságokat, az utaktól távol maradó füvet, az utastéri kormányt és a régi mentés egylakásos házait is ellenőrzi.
+A társasháztesztek az elégtelen kapacitás elutasítását, a szintenként két lakást, a szükséges számú élő szálat, a szálkiesést és az XP elszámolását is vizsgálják. A növényzet helyét, a jármű sebességhatárát és az izometrikus mozgásirányt automatizált teszt védi; a böngészőteszt az épületmagasságokat, az utaktól távol maradó füvet, az utastéri kormányt és a régi mentés egylakásos házait is ellenőrzi.
 
-Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Valós billentyűnyomásokkal vizsgálja az NPC melletti elhaladást, a megállást és a tolatást; ellenőrzi a járdán közlekedő szereplőket és a régi mentés ismételt betöltését is. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
+Az npm run test:browser a Vite JS API-jával újraépíti a dist könyvtárat, a tests/static-server.mjs helyi kiszolgálójáról tölti be, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Valós billentyűnyomásokkal ellenőrzi, hogy izometrikus nézetben mind a négy kameraállásban a W felfelé, a D jobbra, az S lefelé, az A balra viszi a szerelőt a képernyőn; vizsgálja az NPC melletti elhaladást, a megállást és a tolatást; ellenőrzi a járdán közlekedő szereplőket és a régi mentés ismételt betöltését is. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben (a kiszolgáló /__keret oldalába ágyazva, mert Chrome nem enged about:blank alól helyi címre mutató keretet) valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A tesztkód a `window.__game` és a `G` hatókörében fut, így a játék neveit (g, me, fresh, cube …) közvetlenül használhatja; a rajzolófüggvények felülírása a renderer `testHooks` objektumába kerül. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
 
 ## Kézi kiadási ellenőrzés
 
@@ -33,15 +33,15 @@ Az npm run test:browser újragenerálja a dist könyvtárat, ideiglenes Chrome-p
 ## Hibakeresés
 
 - Ha az npm parancsfájl futtatását a PowerShell tiltja, használd az npm.cmd változatot. A gép házirendjének módosítása szükségtelen.
-- EADDRINUSE esetén adj másik PORT értéket. Ha üres az oldal, ellenőrizd a konzol első hibáját, a WebGL elérhetőségét és a kiszolgáló terminálját. A src/index.html helyett a fejlesztői URL-t vagy a dist fájlt nyisd meg.
-- Ha nem változott a build, ellenőrizd a sablonban a fájlhivatkozást. A build jelenleg csak a helyi script src fájlokat és a style.css-t ágyazza be.
-- Eltűnt jel esetén vizsgáld a konzolban a node('O2'), incoming(node('O2')), g.edges, live és active értékeit. A dist fájl szerkesztése helyett javítsd a megfelelő src fájlt.
+- Ha az 5173-as port foglalt, a Vite leáll (`strictPort`); állítsd le a másik folyamatot, mert más porton a böngésző külön mentést használ. Ha üres az oldal, ellenőrizd a konzol első hibáját, a WebGL elérhetőségét és a kiszolgáló terminálját. A dist/index.html-t kiszolgálón keresztül nyisd meg (`npm run preview`), fájlként a modulok nem töltődnek be.
+- Ha egy új modul nem jelenik meg a buildben, ellenőrizd, hogy valamelyik modul (végső soron a main.js) importálja-e.
+- Eltűnt jel esetén vizsgáld a konzolban a `__game.node('O2')`, `__game.incoming(__game.node('O2'))`, `__game.G.g.edges`, `__game.G.live` és `__game.G.active` értékeit. A dist fájl szerkesztése helyett javítsd a megfelelő src fájlt.
 - Teljesítményproblémánál mérd a frame és scene futását a böngésző Performance lapján. A terep és a HUD jelenleg minden képkockában újraépül.
 
 ## Javasolt sorrend a további fejlesztéshez
 
 1. Verziózott mentés, export és import. A régi field3 érték betöltését és hibás bemenetnél az eredeti állás megőrzését teszteld.
-2. A gráflogika leválasztása a DOM-ról, globális eseménykezelők cseréje addEventListener hívásokra. Csak ezután válts böngészőoldali ES-modulokra az offline build megőrzésével.
+2. Az ES-modulokra váltás megtörtént (Vite, `G` állapot, `data-action` gombok). Következő lépés a petike-a-parkban kamera- és szereplőkezelésének átvétele, majd a település újratervezése.
 3. Állandó terep külön renderelése, ütközésvizsgálat, útvonalak és változatosabb utcahálózat. A teljesítményt ugyanazon a mentésen hasonlítsd össze.
 4. Opcionális szakmai bővítésként valós hossz- és csillapításmodell. A paramétereket külön specifikáció alapján add meg.
 

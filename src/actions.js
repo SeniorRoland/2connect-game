@@ -1,0 +1,102 @@
+// A panelek gombjainak és mezőinek műveletei, delegált eseménykezeléssel.
+// A HTML-ben: data-action="név" data-args='[…]' (kattintás), data-change="név" (változás),
+// draggable + data-side + data-drop (kötéstálca húzás).
+import { $, G } from "./state.js";
+import { fresh } from "./town.js";
+import { node } from "./network.js";
+import { hide, save } from "./runtime.js";
+import {
+  cancelCable,
+  cut,
+  equip,
+  equipAndAct,
+  repair,
+  showCarried,
+  transfer,
+} from "./equipment.js";
+import {
+  tray,
+  trayCable,
+  trayCut,
+  trayCutPair,
+  trayDragStart,
+  trayDrop,
+  trayExpandPaszmas,
+  trayInstall,
+  trayOneToOne,
+  trayPort,
+  trayRemoveLink,
+  trayRemoveSplitter,
+  trayReset,
+  traySetFilter,
+  traySwap,
+  trayTableFilter,
+  trayTogglePaszma,
+  trayUndo,
+} from "./tray.js";
+import { fault } from "./menu.js";
+
+export const actions = {
+  hide,
+  transfer,
+  showCarried,
+  cancelCable,
+  equip,
+  equipAndAct,
+  tray,
+  repair,
+  cut,
+  fault,
+  restart() {
+    fresh(Math.min(20, Math.max(1, Math.floor(+$("count").value || 8))));
+    G.g.boxes = 24;
+    save();
+  },
+  trayUndoSel: () => trayUndo(node(G.sel)),
+  traySwap,
+  trayOneToOne,
+  trayCutPair,
+  trayReset,
+  traySetFilter,
+  trayExpandPaszmas,
+  trayPort,
+  trayCut,
+  trayRemoveLink,
+  trayRemoveSplitter,
+  trayInstall,
+  trayTogglePaszma,
+  toggleSplitterChoices(e, element) {
+    let choices = element.nextElementSibling;
+    if (choices) choices.hidden = !choices.hidden;
+  },
+  trayCable,
+  trayTableFilter,
+};
+
+const argsOf = (element) =>
+  element.dataset.args ? JSON.parse(element.dataset.args) : [];
+
+export function setupActions(root) {
+  root.addEventListener("click", (e) => {
+    let element = e.target.closest("[data-action]");
+    if (!element || !root.contains(element)) return;
+    actions[element.dataset.action](...argsOf(element), e, element);
+  });
+  root.addEventListener("change", (e) => {
+    let element = e.target.closest("[data-change]");
+    if (!element) return;
+    let value = element.type == "checkbox" ? element.checked : element.value;
+    actions[element.dataset.change](value, ...argsOf(element));
+  });
+  root.addEventListener("dragstart", (e) => {
+    let element = e.target.closest("[draggable][data-side]");
+    if (element) trayDragStart(e, element.id, +element.dataset.side);
+  });
+  root.addEventListener("dragover", (e) => {
+    if (e.target.closest("[data-drop]")) e.preventDefault();
+  });
+  root.addEventListener("drop", (e) => {
+    let element = e.target.closest("[data-drop]");
+    if (element) trayDrop(e, element.id, +element.dataset.side);
+  });
+}

@@ -1,0 +1,137 @@
+// 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
+import "./style.css";
+import * as THREE from "three";
+import { G } from "./state.js";
+import { cv, ui } from "./state.js";
+import { cleanTrees, fresh, plantTrees, upgradeTown } from "./town.js";
+import { trace } from "./network.js";
+import { hide, save } from "./runtime.js";
+import { ensureInventory } from "./equipment.js";
+
+import * as stateModule from "./state.js";
+import * as townModule from "./town.js";
+import * as networkModule from "./network.js";
+import * as runtimeModule from "./runtime.js";
+import * as scene3dModule from "./scene3d.js";
+import * as sceneryModule from "./scenery.js";
+import * as populationModule from "./population.js";
+import * as movementModule from "./movement.js";
+import * as vehiclePhysicsModule from "./vehicle-physics.js";
+import * as vehicleModule from "./vehicle.js";
+import * as rendererModule from "./renderer.js";
+import * as mapModule from "./map.js";
+import * as equipmentModule from "./equipment.js";
+import * as trayModule from "./tray.js";
+import * as menuModule from "./menu.js";
+import * as keyboardModule from "./keyboard.js";
+import * as pointerModule from "./pointer.js";
+import * as loopModule from "./loop.js";
+import { startRenderer } from "./scene3d.js";
+import { setupKeyboard } from "./keyboard.js";
+import { setupPointer } from "./pointer.js";
+import { setupLoop } from "./loop.js";
+import { setupActions } from "./actions.js";
+import * as actionsModule from "./actions.js";
+
+startRenderer();
+try {
+  ({
+    g: G.g,
+    me: G.me,
+    van: G.van,
+    angle: G.angle,
+    hand: G.hand,
+    start: G.start,
+    mode: G.mode,
+  } = JSON.parse(localStorage.field3));
+  let oldGeometry = G.g.townGeometry != 2;
+  upgradeTown();
+  if (G.g.treeLayout != 1) plantTrees();
+  else cleanTrees();
+  for (let [p, radius] of oldGeometry
+    ? [
+        [G.me, 0.41],
+        [G.van, 0.62],
+      ]
+    : []) {
+    let blocked = (point) =>
+      G.g.nodes.some(
+        (n) =>
+          "HK".includes(n.t) &&
+          Math.hypot(n.x - point.x, n.y - point.y) < radius,
+      );
+    if (blocked(p)) {
+      let original = { x: p.x, y: p.y },
+        found = false;
+      for (let r = 0.1; r <= 2 && !found; r += 0.1)
+        for (let i = 0; i < 32; i++) {
+          let candidate = {
+            x: original.x + r * Math.cos((i * Math.PI) / 16),
+            y: original.y + r * Math.sin((i * Math.PI) / 16),
+          };
+          if (
+            Math.abs(candidate.x) < 5.65 &&
+            Math.abs(candidate.y) < 5.65 &&
+            !blocked(candidate)
+          ) {
+            Object.assign(p, candidate);
+            found = true;
+            break;
+          }
+        }
+    }
+  }
+  ensureInventory();
+  for (let n of G.g.nodes || []) {
+    n.links ||= [];
+    n.sp ||= [];
+    n.splitters ||= [];
+    n.tray ||= {
+      left: null,
+      right: null,
+      filter: "all",
+      collapsed: [],
+      tableFilter: false,
+    };
+    n.history ||= [];
+  }
+  trace();
+  hide();
+} catch {
+  fresh(8);
+  G.g.boxes = 24;
+  save();
+}
+G.mode = 2;
+cv.onwheel = (e) => {
+  if (G.mode == 2)
+    G.scale = Math.max(0.95, Math.min(4, G.scale + Math.sign(e.deltaY) * 0.18));
+};
+setInterval(save, 2000);
+setupActions(ui);
+setupKeyboard();
+setupPointer();
+setupLoop();
+// Hibakereséshez és a böngészőteszthez (a petikében is így: window.__game).
+window.__game = Object.assign(
+  { G, THREE },
+  stateModule,
+  townModule,
+  networkModule,
+  runtimeModule,
+  scene3dModule,
+  sceneryModule,
+  populationModule,
+  movementModule,
+  vehiclePhysicsModule,
+  vehicleModule,
+  rendererModule,
+  mapModule,
+  equipmentModule,
+  trayModule,
+  menuModule,
+  keyboardModule,
+  pointerModule,
+  loopModule,
+  actionsModule,
+);

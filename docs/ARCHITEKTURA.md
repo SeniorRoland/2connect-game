@@ -2,19 +2,20 @@
 
 ## Futtatási modell
 
-A Node.js oldalon a scripts/serve.mjs kizárólag helyi HTTP-kiszolgáló. A / és /index.html útvonalakon a scripts/build.mjs bundle() eredményét adja. A build() ugyanezt írja a dist könyvtárba. A sablonban lévő helyi JS-hivatkozásokat a csomagoló sorrendben beágyazza, a Three.js UMD verzióját az npm-csomagból olvassa. A JS szintaxisát a node:vm Script ellenőrzi. Az új képek, hangok és egyéb fájlok beágyazására nincs automatikus szabály. A fejlesztői kiszolgáló nem üzemi szerver. Statikus tárhelyen a dist/index.html önmagában elegendő.
+A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekttel azonos felépítésben. A gyökérbeli index.html a DOM-vázat adja, és egyetlen modulszkriptként a src/main.js-t tölti be. Az `npm run dev` a http://127.0.0.1:5173 címen szolgál ki (`strictPort`, mert a mentés címhez kötött), mentéskor frissít. Az `npm run build` a dist/ mappába relatív hivatkozású (`base: './'`), többfájlos kimenetet ír; a Three.js (`three` 0.187.0, npm-csomagból importálva) külön darabba kerül (`codeSplitting`), így kiadások között gyorsítótárban marad. A dist/ bármely statikus kiszolgálóról és almappából fut; fájlként (file://) a böngésző nem tölti be a modulokat. Képek, hangok, modellek a Vite szabályai szerint importtal vagy egy public/ mappából adhatók hozzá.
 
 ## Forrástérkép betöltési sorrendben
 
 | src fájl | Felelősség és belépési pont |
 |---|---|
-| index.html, style.css | WebGL world vászon, 2D hud, fejléc, súgó, lábléc, aside panel |
-| state.js | DOM-referenciák, kábeltípusok, osztóméretek, közös állapot |
+| ../index.html, style.css | WebGL world vászon, 2D hud, fejléc, súgó, lábléc, aside panel; a style.css-t a main.js importálja |
+| state.js | `G` közös állapot, DOM-referenciák, kábeltípusok, osztóméretek |
 | town.js | fresh(count), pálya és indulókészlet |
 | network.js | node, incoming, out, fib, trace – hálózati lekérdezések |
 | runtime.js | Three.js inicializálás, init, save, hide, say, kamera és mozgásállapot |
 | scenery.js | garden, cottage, modelAt – helyi koordinátás voxelmodellek |
 | population.js | clearPath, walk, life – szereplők és mozgás |
+| movement.js | isoView, isoHeading – képernyőhöz igazított izometrikus gyalogos irány |
 | vehicle-physics.js | sebesség, kormányelfordulás és fordulás integrálása |
 | vehicle.js | autómodell, ablakok, kerekek, ajtók, raktér és utastér |
 | renderer.js | cube, tag, scene, takarás, szerelő, autó és kábelek |
@@ -25,9 +26,11 @@ A Node.js oldalon a scripts/serve.mjs kizárólag helyi HTTP-kiszolgáló. A / �
 | keyboard.js | Billentyűesemények, nézet- és járműváltás |
 | pointer.js | capture, release, fallback, guide és egérmozgás |
 | loop.js | frame(time), ütközés, közelség, HUD és következő képkocka |
-| bootstrap.js | Mentés visszaállítása, időzítő, főciklus indítása |
+| actions.js | `actions` térkép és `setupActions(root)`: a panelek `data-action`/`data-change` gombjai, kötéstálca húzás |
+| scene3d.js | `startRenderer()`: a WebGL-renderer létrehozása indításkor |
+| main.js | Belépési pont: renderer, mentés visszaállítása, setup függvények, időzítő, főciklus, `window.__game` |
 
-A fájlok közös globális lexikális környezetben futnak. A függvények később deklarált neveket is használhatnak a tényleges meghíváskor. A var, let és const névütközésekre figyelni kell. Az inline eseménykezelőket tiltó CSP mellett a panelgombok nem működnek. Three.js frissítésnél ellenőrizd a build/three.min.js meglétét, a THREE globális nevet és az InstancedMesh API-t.
+Minden src fájl ES-modul, a függvények és állandók exportáltak, a hivatkozások importtal mennek. A több modulból is írt változók (`g`, `me`, `van`, `mode`, `view`, `turn`, `keys`, `hand`, `start` …) a `G` objektum mezői, mert egy importált változót a fogadó modul nem írhat felül. A modulok betöltéskor csak Three.js-objektumokat és DOM-referenciákat hoznak létre; eseménykezelőt, képkocka-ciklust és WebGL-renderert a main.js indít (`startRenderer`, `setupActions`, `setupKeyboard`, `setupPointer`, `setupLoop`). Így a logikai modulok Node-tesztből, DOM-helyettesítővel importálhatók. A panelek gombjait a `btn(felirat, művelet, ...argumentumok)` `data-action` attribútummal írja, a delegált kezelő az `actions` térképből hívja; szöveges onclick nincs. A `window.__game` a `G`-t, a `THREE`-t és minden modul exportját tartalmazza hibakereséshez és a böngészőteszthez; a renderer `testHooks` objektumán át a teszt a rajzolási hívásokat elkaphatja.
 
 ## Világ és játékállapot
 
@@ -66,7 +69,7 @@ A trace a jel előzményeit is rögzíti, és a teljes jelterjedés után az akt
 
 ## Kép, vezérlés, idő
 
-A frame requestAnimationFrame ciklusban fut. Az időlépés maximum 0,05 másodperc. Alapsebesség gyalog 0,95, az autó előre legfeljebb 1,35, hátra 0,65 világegység/másodpercre gyorsul. Az autó egyszerű kerékpármodellje gyorsulást, fékezést, gördülési ellenállást és sebességfüggő fordulást használ; a sebesség nem része a mentésnek. Az átlós gyalogos mozgás normalizált. A játék (x,y,h) koordinátái Three.js-ben (x,−y,h) értékek. A kamera felfelé mutató tengelye Z. Az izometrikus forgatás negyedfordulatokkal változik. A PerspectiveCamera gyalogos FPS-t és belső járműnézetet ad.
+A frame requestAnimationFrame ciklusban fut. Az időlépés maximum 0,05 másodperc. Alapsebesség gyalog 0,95, az autó előre legfeljebb 1,35, hátra 0,65 világegység/másodpercre gyorsul. Az autó egyszerű kerékpármodellje gyorsulást, fékezést, gördülési ellenállást és sebességfüggő fordulást használ; a sebesség nem része a mentésnek. Az átlós gyalogos mozgás normalizált. Izometrikus nézetben a gyalogos mozgás a kamerához igazodik: az isoHeading a W/A/S/D bemenetből és a turn negyedfordulatból adja a haladási irányt, ezt kapja az angle, így a szerelő a haladás irányába néz. Bemenet nélkül az angle változatlan. A játék (x,y,h) koordinátái Three.js-ben (x,−y,h) értékek. A kamera felfelé mutató tengelye Z. Az izometrikus forgatás negyedfordulatokkal változik. A PerspectiveCamera gyalogos FPS-t és belső járműnézetet ad.
 
 Az autó külön Three.js-csoport: a hátsó ajtó állapota és a kerekek animációja ideiglenes, nem része a mentésnek. A kerekek megtett út alapján fordulnak, az első kerekek a kormányzás irányát követik. A raktér csak gyalog, a jármű mögött, nyitott hátsó ajtónál használható; beszálláskor az ajtó bezárul.
 
@@ -94,4 +97,4 @@ if (raw) {
 }
 ```
 
-Ez alapvető szerkezeti ellenőrzés. Teljes sémaellenőrzés és verziózott migráció még nincs. A fájlként megnyitott oldal tárhelye böngészőfüggő.
+Ez alapvető szerkezeti ellenőrzés. Teljes sémaellenőrzés és verziózott migráció még nincs. A mentés a címhez kötött: a fejlesztői szerver (127.0.0.1:5173), a preview (127.0.0.1:4173) és egy statikus tárhely külön állást használ. A Vite-ra váltás előtti egyfájlos változat 127.0.0.1:5173-as mentése változatlanul betöltődik.

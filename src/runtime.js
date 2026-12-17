@@ -1,11 +1,12 @@
-const renderer = new THREE.WebGLRenderer({
-    canvas: $("world"),
-    antialias: true,
-  }),
-  world3 = new THREE.Scene(),
+import * as THREE from "three";
+import { G } from "./state.js";
+import { $, ui } from "./state.js";
+import { trace } from "./network.js";
+
+export const world3 = new THREE.Scene(),
   fps = new THREE.PerspectiveCamera(73, 1, 0.014, 60),
   ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
-const mesh = new THREE.InstancedMesh(
+export const mesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry(),
     new THREE.MeshLambertMaterial(),
     16000,
@@ -17,69 +18,82 @@ mesh.frustumCulled = false;
 sun.position.set(-4, 6, 9);
 world3.background = new THREE.Color(0x9bd6f5);
 world3.add(mesh, sun, new THREE.HemisphereLight(0xf3faff, 0xffefd9, 1.95));
-let pitch = 0.075;
+G.pitch = 0.075;
 
-let keys = {},
-  doorOpen = false,
-  wheelTurn = 0,
-  wheelSpin = 0,
-  vehicleSpeed = 0,
-  verts = [],
-  mode = 2,
-  ride = false,
-  hand = "",
-  me,
-  van,
-  angle = 0,
-  project,
-  near,
-  notice = "",
-  until = 0,
-  phase = 0,
-  chosen = "",
-  last = 0;
-const { sin, cos, hypot } = Math,
+G.keys = {};
+G.doorOpen = false;
+G.wheelTurn = 0;
+G.wheelSpin = 0;
+G.vehicleSpeed = 0;
+export let verts = [];
+G.mode = 2;
+G.ride = false;
+G.hand = "";
+G.me = undefined;
+G.van = undefined;
+G.angle = 0;
+G.project = undefined;
+G.near = undefined;
+G.notice = "";
+G.until = 0;
+G.phase = 0;
+G.chosen = "";
+G.last = 0;
+export const { sin, cos, hypot } = Math,
   dist = (a, b) => hypot(a.x - b.x, a.y - b.y),
-  btn = (s, f) => '<button onclick="' + f + '">' + s + "</button>";
-function save() {
+  // Gomb művelettel: a delegált kezelő (actions.js) hívja az actions[action](...args) függvényt.
+  btn = (s, action, ...args) =>
+    '<button data-action="' +
+    action +
+    '"' +
+    (args.length ? " data-args='" + attrJson(args) + "'" : "") +
+    ">" +
+    s +
+    "</button>",
+  attrJson = (value) =>
+    JSON.stringify(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("'", "&#39;")
+      .replaceAll("<", "&lt;");
+export function save() {
   try {
     localStorage.field3 = JSON.stringify({
-      g,
-      me,
-      van,
-      angle,
-      hand,
-      start,
-      mode,
+      g: G.g,
+      me: G.me,
+      van: G.van,
+      angle: G.angle,
+      hand: G.hand,
+      start: G.start,
+      mode: G.mode,
     });
   } catch {}
 }
-function init() {
-  mode = 2;
-  doorOpen = false;
-  wheelTurn = 0;
-  wheelSpin = 0;
-  vehicleSpeed = 0;
-  turn = 0;
-  me = { x: -4.38, y: 0.12 };
-  van = { x: -4.35, y: -0.39, a: 0 };
-  angle = 0;
-  hand = "";
-  ride = false;
+export function init() {
+  G.mode = 2;
+  G.doorOpen = false;
+  G.wheelTurn = 0;
+  G.wheelSpin = 0;
+  G.vehicleSpeed = 0;
+  G.turn = 0;
+  G.me = { x: -4.38, y: 0.12 };
+  G.van = { x: -4.35, y: -0.39, a: 0 };
+  G.angle = 0;
+  G.hand = "";
+  G.ride = false;
   hide();
   trace();
   save();
 }
-function hide() {
+export function hide() {
   ui.hidden = true;
-  view = "play";
-  chosen = "";
-  keys = {};
+  G.view = "play";
+  G.chosen = "";
+  G.keys = {};
 }
-function say(s) {
-  notice = s;
-  until = performance.now() + 3200;
+export function say(s) {
+  G.notice = s;
+  G.until = performance.now() + 3200;
 }
-let turn = 0,
-  scale = 2.05,
-  cursor = 0;
+G.turn = 0;
+G.scale = 2.05;
+G.cursor = 0;

@@ -1,4 +1,10 @@
-function garden(x, y, k, index) {
+import { G } from "./state.js";
+import { roadDistance, roads, shoulderHalf } from "./town.js";
+import { apartmentCount, houseFloors } from "./network.js";
+import { cos, sin } from "./runtime.js";
+import { cube } from "./renderer.js";
+
+export function garden(x, y, k, index) {
   let pine = index % 3 == 0,
     leaf = [0x398450, 0x569b40, 0x92b936, 0xe29b37, 0x329265][index % 5];
   cube(x, y, -0.009, 0.19, 0.19, 0.004, 0x6da356);
@@ -39,7 +45,7 @@ function garden(x, y, k, index) {
     );
   }
 }
-function cottage(n) {
+export function cottage(n) {
   let { x, y } = n,
     i = +n.id.slice(1),
     base = modelAt(x, y, ((i % 4) * Math.PI) / 2),
@@ -145,12 +151,12 @@ function cottage(n) {
     m(s * 0.35, 0, 0.496, 0.014, 0.052, 0.084, 0x3e6475);
   }
 }
-let grassMap,
-  grassLayout = [];
-function grassPoints() {
-  if (grassMap === g) return grassLayout;
-  grassMap = g;
-  grassLayout = [];
+G.grassMap = undefined;
+G.grassLayout = [];
+export function grassPoints() {
+  if (G.grassMap === G.g) return G.grassLayout;
+  G.grassMap = G.g;
+  G.grassLayout = [];
   for (let ix = -9; ix <= 9; ix++)
     for (let iy = -9; iy <= 9; iy++) {
       let x = ix * 0.6 + Math.sin(ix * 31 + iy * 17) * 0.12,
@@ -159,10 +165,10 @@ function grassPoints() {
         roads().some((road) => roadDistance(x, y, road) < shoulderHalf + 0.04)
       )
         continue;
-      if (g.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.24))
+      if (G.g.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.24))
         continue;
       if (
-        g.nodes.some((n) => {
+        G.g.nodes.some((n) => {
           let dx = x - n.x,
             dy = y - n.y;
           if (n.t == "H") {
@@ -178,17 +184,17 @@ function grassPoints() {
         })
       )
         continue;
-      grassLayout.push([x, y, Math.abs(ix * 17 + iy * 29) % 3]);
+      G.grassLayout.push([x, y, Math.abs(ix * 17 + iy * 29) % 3]);
     }
-  return grassLayout;
+  return G.grassLayout;
 }
-function grass(x, y, variant) {
+export function grass(x, y, variant) {
   let color = [0x589943, 0x68a84e, 0x80b65a][variant];
   cube(x, y, 0, 0.009, 0.009, 0.075, color);
   cube(x + 0.019, y + 0.009, 0, 0.008, 0.008, 0.052, color);
   cube(x - 0.016, y - 0.008, 0, 0.007, 0.007, 0.045, color);
 }
-function modelAt(x, y, a) {
+export function modelAt(x, y, a) {
   return (u, v, h, w, d, l, k) =>
     cube(
       x + u * cos(a) - v * sin(a),

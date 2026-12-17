@@ -1,16 +1,21 @@
-function color(n) {
+import { G } from "./state.js";
+import { c } from "./state.js";
+import { roadHalf, roads, shoulderHalf } from "./town.js";
+import { fib, houseLabel, incoming, node } from "./network.js";
+
+export function color(n) {
   return incoming(n).some((e) => e.bad)
     ? "#c73541"
-    : active.has(n.id)
+    : G.active.has(n.id)
       ? "#04785d"
       : "#344960";
 }
-function map() {
+export function map() {
   c.fillStyle = "#cee2c8";
-  c.fillRect(0, 0, W, H);
-  let s = Math.min(W / 12, (H - 160) / 11),
-    X = (x) => W / 2 + x * s,
-    Y = (y) => H / 2 + y * s;
+  c.fillRect(0, 0, G.W, G.H);
+  let s = Math.min(G.W / 12, (G.H - 160) / 11),
+    X = (x) => G.W / 2 + x * s,
+    Y = (y) => G.H / 2 + y * s;
   c.save();
   c.lineJoin = "round";
   c.lineCap = "round";
@@ -29,7 +34,7 @@ function map() {
     }
   }
   c.restore();
-  for (let e of g.edges) {
+  for (let e of G.g.edges) {
     let a = node(e.a),
       b = node(e.b);
     c.beginPath();
@@ -37,13 +42,13 @@ function map() {
     c.lineTo(X(b.x), Y(b.y));
     c.strokeStyle = e.bad
       ? "#f12035"
-      : fib(e).some((f) => live.has(f))
+      : fib(e).some((f) => G.live.has(f))
         ? "#00a46e"
         : "#d69a16";
     c.lineWidth = 5;
     c.stroke();
   }
-  for (let n of [...g.nodes, { ...van, id: "Autó" }]) {
+  for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
     let label = n.t == "H" ? houseLabel(n) : n.id,
       width = Math.max(32, c.measureText(label).width + 10);
     c.fillStyle = n.t ? color(n) : "#93552c";
@@ -51,8 +56,8 @@ function map() {
     c.fillStyle = "white";
     c.fillText(label, X(n.x), Y(n.y) + 5);
   }
-  c.translate(X(me.x), Y(me.y));
-  c.rotate(angle);
+  c.translate(X(G.me.x), Y(G.me.y));
+  c.rotate(G.angle);
   c.fillStyle = "#066aff";
   c.beginPath();
   c.moveTo(15, 0);

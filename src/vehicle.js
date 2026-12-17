@@ -1,4 +1,9 @@
-const vehicle = new THREE.Group(),
+import * as THREE from "three";
+import { G } from "./state.js";
+import { fps, world3 } from "./runtime.js";
+import { nearRear } from "./equipment.js";
+
+export const vehicle = new THREE.Group(),
   vehicleParts = new THREE.Group(),
   vehicleCabin = new THREE.Group(),
   vehicleCargo = new THREE.Group(),
@@ -6,8 +11,8 @@ const vehicle = new THREE.Group(),
   vehicleDoors = [];
 world3.add(vehicle);
 vehicle.add(vehicleParts, vehicleCabin, vehicleCargo);
-const vehicleMaterials = {};
-function vehicleMaterial(color, opacity = 1) {
+export const vehicleMaterials = {};
+export function vehicleMaterial(color, opacity = 1) {
   let key = color + ":" + opacity;
   if (!vehicleMaterials[key]) {
     vehicleMaterials[key] = new THREE.MeshLambertMaterial({
@@ -21,7 +26,7 @@ function vehicleMaterial(color, opacity = 1) {
   }
   return vehicleMaterials[key];
 }
-function vehicleBox(parent, x, y, z, w, d, h, color, opacity = 1) {
+export function vehicleBox(parent, x, y, z, w, d, h, color, opacity = 1) {
   let part = new THREE.Mesh(
     new THREE.BoxGeometry(w, d, h),
     vehicleMaterial(color, opacity),
@@ -30,7 +35,7 @@ function vehicleBox(parent, x, y, z, w, d, h, color, opacity = 1) {
   parent.add(part);
   return part;
 }
-function vehicleTorus(parent, x, y, z, radius, tube, color) {
+export function vehicleTorus(parent, x, y, z, radius, tube, color) {
   let part = new THREE.Mesh(
     new THREE.TorusGeometry(radius, tube, 8, 24),
     vehicleMaterial(color),
@@ -64,7 +69,7 @@ for (let s of [-1, 1]) {
   vehicleBox(vehicleParts, 0.43, s * 0.14, 0.17, 0.025, 0.08, 0.04, 0xffe6aa);
 }
 vehicleBox(vehicleParts, 0.35, 0, 0.36, 0.008, 0.35, 0.17, 0x9bd5ed, 0.22);
-let windshield = vehicleParts.children[vehicleParts.children.length - 1];
+export let windshield = vehicleParts.children[vehicleParts.children.length - 1];
 windshield.rotation.y = -0.22;
 vehicleBox(vehicleParts, 0.43, 0, 0.205, 0.035, 0.29, 0.075, 0x33434b);
 for (let y of [-0.12, -0.06, 0, 0.06, 0.12])
@@ -132,10 +137,10 @@ for (let y of [-0.09, 0.09]) {
 }
 vehicleBox(vehicleCabin, 0.285, 0, 0.285, 0.11, 0.36, 0.09, 0x283c48);
 vehicleBox(vehicleCabin, 0.23, 0.09, 0.337, 0.035, 0.1, 0.02, 0x132c38);
-let steeringPivot = new THREE.Group();
+export let steeringPivot = new THREE.Group();
 steeringPivot.position.set(0.19, 0.09, 0.32);
 vehicleCabin.add(steeringPivot);
-let steeringWheel = vehicleTorus(
+export let steeringWheel = vehicleTorus(
   steeringPivot,
   0,
   0,
@@ -146,8 +151,8 @@ let steeringWheel = vehicleTorus(
 );
 steeringWheel.rotation.y = Math.PI / 2;
 vehicleBox(steeringPivot, 0, 0, 0, 0.018, 0.09, 0.009, 0x17232b);
-const cargoGroups = {};
-function cargoGroup(kind, y) {
+export const cargoGroups = {};
+export function cargoGroup(kind, y) {
   let group = new THREE.Group();
   group.position.set(-0.3, y, 0.22);
   group.userData.cargo = kind;
@@ -156,8 +161,8 @@ function cargoGroup(kind, y) {
   vehicleBox(group, 0, 0, -0.025, 0.16, 0.105, 0.02, 0x59676c);
   return group;
 }
-let cargoCable = cargoGroup("cable", -0.12);
-let spool = new THREE.Mesh(
+export let cargoCable = cargoGroup("cable", -0.12);
+export let spool = new THREE.Mesh(
   new THREE.CylinderGeometry(0.047, 0.047, 0.07, 20),
   vehicleMaterial(0x26373e),
 );
@@ -172,25 +177,25 @@ for (let y of [-0.04, 0.04]) {
   flange.position.y = y;
   cargoCable.add(flange);
 }
-let cargoBox = cargoGroup("box", 0);
+export let cargoBox = cargoGroup("box", 0);
 vehicleBox(cargoBox, 0, 0, 0.025, 0.12, 0.085, 0.09, 0xc3cbc7);
 vehicleBox(cargoBox, -0.061, 0, 0.025, 0.004, 0.07, 0.07, 0x879a97);
-let cargoSplitter = cargoGroup("splitter", 0.12);
+export let cargoSplitter = cargoGroup("splitter", 0.12);
 vehicleBox(cargoSplitter, 0, 0, 0.015, 0.12, 0.075, 0.045, 0x4d6370);
 for (let y of [-0.025, 0, 0.025])
   vehicleBox(cargoSplitter, -0.065, y, 0.016, 0.02, 0.008, 0.008, 0x41bca4);
-const cargoItems = Object.fromEntries(
+export const cargoItems = Object.fromEntries(
   Object.entries(cargoGroups).map(([kind, group]) => [
     kind,
     group.children.slice(1),
   ]),
 );
-const cargoLabels = {
+export const cargoLabels = {
   cable: "Kábelek",
   box: "Kötődobozok",
   splitter: "Osztók",
 };
-function cargoLabel(kind) {
+export function cargoLabel(kind) {
   return cargoLabels[kind];
 }
 for (let [kind, group] of Object.entries(cargoGroups)) {
@@ -219,9 +224,9 @@ for (let [kind, group] of Object.entries(cargoGroups)) {
   target.userData.cargo = kind;
   group.userData.target = target;
 }
-const cargoRay = new THREE.Raycaster();
-function cargoTarget() {
-  if (!doorOpen || ride || mode != 1 || !nearRear()) return null;
+export const cargoRay = new THREE.Raycaster();
+export function cargoTarget() {
+  if (!G.doorOpen || G.ride || G.mode != 1 || !nearRear()) return null;
   fps.updateMatrixWorld();
   vehicle.updateMatrixWorld(true);
   cargoRay.setFromCamera(new THREE.Vector2(0, 0), fps);
@@ -230,10 +235,10 @@ function cargoTarget() {
   )[0];
   return hit && hit.distance < 1.2 ? hit.object.userData.cargo : null;
 }
-function updateVehicle(fade) {
-  vehicle.position.set(van.x, -van.y, 0);
-  vehicle.rotation.z = -van.a;
-  steeringPivot.rotation.x = wheelTurn * 2.5;
+export function updateVehicle(fade) {
+  vehicle.position.set(G.van.x, -G.van.y, 0);
+  vehicle.rotation.z = -G.van.a;
+  steeringPivot.rotation.x = G.wheelTurn * 2.5;
   for (let material of Object.values(vehicleMaterials)) {
     let opacity = material.userData.baseOpacity * (fade ? 0.22 : 1);
     if (material.opacity != opacity) {
@@ -244,19 +249,19 @@ function updateVehicle(fade) {
     }
   }
   for (let { pivot, wheel, front } of vehicleWheels) {
-    pivot.rotation.z = front ? -wheelTurn : 0;
-    wheel.rotation.y = wheelSpin;
+    pivot.rotation.z = front ? -G.wheelTurn : 0;
+    wheel.rotation.y = G.wheelSpin;
   }
   for (let { hinge, sign } of vehicleDoors)
-    hinge.rotation.z = doorOpen ? -sign * Math.PI * 0.62 : 0;
+    hinge.rotation.z = G.doorOpen ? -sign * Math.PI * 0.62 : 0;
   for (let group of Object.values(cargoGroups))
-    group.userData.label.visible = doorOpen && !ride;
+    group.userData.label.visible = G.doorOpen && !G.ride;
   let stocked = {
-    cable: g.stock.some((count) => count > 0),
-    box: g.boxes > 0,
+    cable: G.g.stock.some((count) => count > 0),
+    box: G.g.boxes > 0,
     splitter:
-      g.split.some((count) => count > 0) ||
-      g.splitFBT.some((count) => count > 0),
+      G.g.split.some((count) => count > 0) ||
+      G.g.splitFBT.some((count) => count > 0),
   };
   for (let [kind, parts] of Object.entries(cargoItems))
     for (let part of parts) part.visible = stocked[kind];

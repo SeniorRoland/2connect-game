@@ -1,4 +1,35 @@
-const ghost = new THREE.InstancedMesh(
+import * as THREE from "three";
+import { G } from "./state.js";
+import { renderer } from "./scene3d.js";
+import { c } from "./state.js";
+import { roadDistance, roadHalf, roads, shoulderHalf } from "./town.js";
+import {
+  apartmentCount,
+  houseFloors,
+  houseLabel,
+  incoming,
+  node,
+  out,
+} from "./network.js";
+import {
+  cos,
+  dist,
+  fps,
+  hypot,
+  mesh,
+  obj,
+  ortho,
+  paint,
+  sin,
+  world3,
+} from "./runtime.js";
+import { cottage, garden, grass, grassPoints } from "./scenery.js";
+import { life } from "./population.js";
+import { isoView } from "./movement.js";
+import { updateVehicle } from "./vehicle.js";
+import { color } from "./map.js";
+
+export const ghost = new THREE.InstancedMesh(
   mesh.geometry,
   new THREE.MeshLambertMaterial({
     transparent: true,
@@ -7,7 +38,7 @@ const ghost = new THREE.InstancedMesh(
   }),
   16000,
 );
-const mask = new THREE.InstancedMesh(
+export const mask = new THREE.InstancedMesh(
   mesh.geometry,
   new THREE.MeshBasicMaterial({
     transparent: true,
@@ -21,24 +52,29 @@ mask.frustumCulled = ghost.frustumCulled = false;
 mask.renderOrder = 1;
 ghost.renderOrder = 2;
 world3.add(mask, ghost);
-let fading = false,
-  ghostCount = 0;
-function cube(x, y, h, a, b, l, col, r = 0) {
+G.fading = false;
+G.ghostCount = 0;
+// A böngészőteszt ide tehet helyettesítő függvényt (cube, tag, cableSegment, drawCable),
+// hogy a rajzolási hívásokat elkapja. Játék közben üres.
+export const testHooks = {};
+export function cube(x, y, h, a, b, l, col, r = 0) {
+  if (testHooks.cube) return testHooks.cube(...arguments);
   obj.position.set(x, -y, h + l / 2);
   obj.rotation.set(0, 0, -r);
   obj.scale.set(2 * a, 2 * b, l);
   obj.updateMatrix();
-  if (fading) {
-    ghost.setMatrixAt(ghostCount, obj.matrix);
-    ghost.setColorAt(ghostCount++, paint.setHex(col));
+  if (G.fading) {
+    ghost.setMatrixAt(G.ghostCount, obj.matrix);
+    ghost.setColorAt(G.ghostCount++, paint.setHex(col));
     return;
   }
-  mesh.setMatrixAt(cursor, obj.matrix);
-  mesh.setColorAt(cursor++, paint.setHex(col));
+  mesh.setMatrixAt(G.cursor, obj.matrix);
+  mesh.setColorAt(G.cursor++, paint.setHex(col));
 }
 
-const cableRadius = 0.006;
-function cableSegment(a, b, color) {
+export const cableRadius = 0.006;
+export function cableSegment(a, b, color) {
+  if (testHooks.cableSegment) return testHooks.cableSegment(...arguments);
   let from = new THREE.Vector3(a.x, -a.y, a.h),
     to = new THREE.Vector3(b.x, -b.y, b.h),
     direction = to.clone().sub(from),
@@ -51,10 +87,11 @@ function cableSegment(a, b, color) {
   );
   obj.scale.set(cableRadius * 2, cableRadius * 2, length + cableRadius * 2);
   obj.updateMatrix();
-  mesh.setMatrixAt(cursor, obj.matrix);
-  mesh.setColorAt(cursor++, paint.setHex(color));
+  mesh.setMatrixAt(G.cursor, obj.matrix);
+  mesh.setColorAt(G.cursor++, paint.setHex(color));
 }
-function drawCable(a, b, color, temporary = false) {
+export function drawCable(a, b, color, temporary = false) {
+  if (testHooks.drawCable) return testHooks.drawCable(...arguments);
   if (!temporary && a.t == "A" && b.t == "A") {
     cableSegment(
       { x: a.x, y: a.y, h: -0.06 },
@@ -98,7 +135,7 @@ function drawCable(a, b, color, temporary = false) {
   }
 }
 
-function drawPit(n) {
+export function drawPit(n) {
   cube(n.x, n.y, 0.005, 0.14, 0.14, 0.02, 0x273342);
   if (n.box) {
     cube(n.x, n.y, 0.025, 0.065, 0.01, 0.002, 0x14b8ac);
@@ -128,19 +165,20 @@ function drawPit(n) {
   }
 }
 
-function tag(n, h, s, bg, showNear = false) {
-  let [x, y, d, w] = project(n.x, n.y, h);
+export function tag(n, h, s, bg, showNear = false) {
+  if (testHooks.tag) return testHooks.tag(...arguments);
+  let [x, y, d, w] = G.project(n.x, n.y, h);
   if (
     w < 0.1 ||
     d > w ||
     (!showNear &&
-      mode == 2 &&
-      Math.abs((x * W) / w) < 90 &&
-      Math.abs((y * H) / w) < (H * 0.55) / scale + 32)
+      G.mode == 2 &&
+      Math.abs((x * G.W) / w) < 90 &&
+      Math.abs((y * G.H) / w) < (G.H * 0.55) / G.scale + 32)
   )
     return;
-  x = ((1 + x / w) * W) / 2;
-  y = ((1 - y / w) * H) / 2;
+  x = ((1 + x / w) * G.W) / 2;
+  y = ((1 - y / w) * G.H) / 2;
   let a = c.measureText(s).width + 14;
   c.fillStyle = bg;
   c.beginPath();
@@ -149,32 +187,36 @@ function tag(n, h, s, bg, showNear = false) {
   c.fillStyle = "white";
   c.fillText(s, x, y + 5);
 }
-function scene() {
-  let iso = mode == 2,
-    a = iso ? Math.PI / 4 + (turn * Math.PI) / 2 : angle,
+export function scene() {
+  let iso = G.mode == 2,
+    a = iso ? isoView(G.turn) : G.angle,
     u = cos(a),
     v = sin(a),
-    tilt = iso ? 0.66 : pitch,
+    tilt = iso ? 0.66 : G.pitch,
     t = sin(tilt),
     r = cos(tilt),
     back = iso ? 12 : 0,
-    eye = mode ? (ride ? 0.27 : 0.29) : 0.18;
+    eye = G.mode ? (G.ride ? 0.27 : 0.29) : 0.18;
   const cam = iso ? ortho : fps,
-    half = scale / 1.35;
+    half = G.scale / 1.35;
   if (iso)
     Object.assign(cam, {
-      left: (-half * W) / H,
-      right: (half * W) / H,
+      left: (-half * G.W) / G.H,
+      right: (half * G.W) / G.H,
       top: half,
       bottom: -half,
     });
-  else cam.aspect = W / H;
+  else cam.aspect = G.W / G.H;
   cam.up.set(0, 0, 1);
   let driverX =
-      ride && !iso ? me.x + 0.07 * cos(van.a) + 0.09 * sin(van.a) : me.x,
+      G.ride && !iso
+        ? G.me.x + 0.07 * cos(G.van.a) + 0.09 * sin(G.van.a)
+        : G.me.x,
     driverY =
-      ride && !iso ? me.y + 0.07 * sin(van.a) - 0.09 * cos(van.a) : me.y;
-  if (ride && !iso) eye = 0.38;
+      G.ride && !iso
+        ? G.me.y + 0.07 * sin(G.van.a) - 0.09 * cos(G.van.a)
+        : G.me.y;
+  if (G.ride && !iso) eye = 0.38;
   cam.position.set(
     driverX - u * r * back,
     -driverY + v * r * back,
@@ -183,21 +225,21 @@ function scene() {
   cam.lookAt(driverX + u * r, -driverY - v * r, eye - t);
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
-  project = (x, y, h) => {
+  G.project = (x, y, h) => {
     let p = new THREE.Vector3(x, -y, h).project(cam);
     return [p.x, p.y, p.z, 1];
   };
-  cursor = 0;
-  ghostCount = 0;
-  fading = false;
+  G.cursor = 0;
+  G.ghostCount = 0;
+  G.fading = false;
   function blocks(x, y, radius, h) {
     if (!iso) return false;
-    let dx = x - me.x,
-      dy = y - me.y,
+    let dx = x - G.me.x,
+      dy = y - G.me.y,
       front = -dx * u - dy * v;
     return (
       front >= -radius &&
-      Math.abs(dx * v - dy * u) < radius + (ride ? 0.38 : 0.13) &&
+      Math.abs(dx * v - dy * u) < radius + (G.ride ? 0.38 : 0.13) &&
       (front - radius) * t < (h + 0.04) * r
     );
   }
@@ -248,17 +290,19 @@ function scene() {
       );
     }
   for (let [x, y, variant] of grassPoints())
-    if (hypot(x - me.x, y - me.y) < 3.5) grass(x, y, variant);
-  g.trees.forEach(([x, y, k], i) => {
-    fading = blocks(x, y, 0.4, k * 1.1) || hypot(x - me.x, y - me.y) < 0.29;
+    if (hypot(x - G.me.x, y - G.me.y) < 3.5) grass(x, y, variant);
+  G.g.trees.forEach(([x, y, k], i) => {
+    G.fading =
+      blocks(x, y, 0.4, k * 1.1) || hypot(x - G.me.x, y - G.me.y) < 0.29;
     garden(x, y, k, i);
-    fading = false;
+    G.fading = false;
   });
-  life(last / 1000);
-  for (let n of g.nodes) {
+  life(G.last / 1000);
+  for (let n of G.g.nodes) {
     let { x, y, t } = n;
-    if (!iso && !mode && (x - me.x) * u + (y - me.y) * v < -0.32) continue;
-    fading = blocks(
+    if (!iso && !G.mode && (x - G.me.x) * u + (y - G.me.y) * v < -0.32)
+      continue;
+    G.fading = blocks(
       x,
       y,
       { H: 0.57, K: 0.47, O: 0.17, A: 0.2 }[t],
@@ -308,7 +352,7 @@ function scene() {
       color(n),
       t == "H" && apartmentCount(n) > 1,
     );
-    fading = false;
+    G.fading = false;
   }
   function model(p, a) {
     return (x, y, h, w, b, l, k) =>
@@ -323,31 +367,42 @@ function scene() {
         a,
       );
   }
-  updateVehicle(!ride && blocks(van.x, van.y, 0.43, 0.48));
-  if (!ride) tag(van, 0.57, "2Connect", "#123450");
-  fading = false;
-  if (!ride && mode != 1) {
-    let m = model(me, angle);
+  updateVehicle(!G.ride && blocks(G.van.x, G.van.y, 0.43, 0.48));
+  if (!G.ride) tag(G.van, 0.57, "2Connect", "#123450");
+  G.fading = false;
+  if (!G.ride && G.mode != 1) {
+    let m = model(G.me, G.angle);
     for (let i of [-1, 1]) {
-      m(i * sin(phase) * 0.034, i * 0.033, 0, 0.029, 0.026, 0.13, 0x203654);
-      m(-i * sin(phase) * 0.035, i * 0.081, 0.135, 0.026, 0.022, 0.1, 0xf49b36);
+      m(i * sin(G.phase) * 0.034, i * 0.033, 0, 0.029, 0.026, 0.13, 0x203654);
+      m(
+        -i * sin(G.phase) * 0.035,
+        i * 0.081,
+        0.135,
+        0.026,
+        0.022,
+        0.1,
+        0xf49b36,
+      );
     }
     m(0, 0, 0.12, 0.045, 0.065, 0.13, 0xff8126);
     m(0, 0, 0.18, 0.048, 0.068, 0.025, 0xf4ffbf);
     m(0, 0, 0.25, 0.041, 0.045, 0.064, 0xe5ab82);
     m(0.01, 0, 0.305, 0.059, 0.055, 0.035, 0xffcc34);
   }
-  for (let e of [...g.edges, ...(start ? [{ a: start, temp: true }] : [])]) {
+  for (let e of [
+    ...G.g.edges,
+    ...(G.start ? [{ a: G.start, temp: true }] : []),
+  ]) {
     let A = node(e.a),
-      B = e.temp ? me : node(e.b);
+      B = e.temp ? G.me : node(e.b);
     drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
   }
-  mask.count = ghost.count = ghostCount;
-  if (ghostCount) {
+  mask.count = ghost.count = G.ghostCount;
+  if (G.ghostCount) {
     ghost.instanceMatrix.needsUpdate = true;
     ghost.instanceColor.needsUpdate = true;
   }
-  mesh.count = cursor;
+  mesh.count = G.cursor;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.instanceColor.needsUpdate = true;
   renderer.render(world3, cam);

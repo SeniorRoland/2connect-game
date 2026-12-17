@@ -1,18 +1,76 @@
 import { chromium } from "playwright-core";
-import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { build, bundle } from "../scripts/build.mjs";
-build();
+import { build } from "vite";
+import { serve } from "./static-server.mjs";
+
+await build({ logLevel: "warn" });
+const server = await serve("dist");
+
+// A játék ES-modulokból áll, ezért a nevei nem globálisak. A tesztek kódja a
+// window.__game (és a közös G állapot) hatókörében fut, így a régi törzsek
+// (g, me, turn = t, fresh(8) …) változatlanok maradhatnak. A felülírható
+// rajzolófüggvények a renderer testHooks objektumába kerülnek.
+const scopeScript = () => {
+  const hookable = ["cube", "tag", "cableSegment", "drawCable"];
+  Object.defineProperty(window, "__scope", {
+    get() {
+      const game = window.__game;
+      if (!game) return {};
+      return (window.__scopeProxy ??= new Proxy(
+        {},
+        {
+          has: (_, k) => typeof k == "string" && (k in game.G || k in game),
+          get: (_, k) =>
+            k === Symbol.unscopables
+              ? undefined
+              : k in game.G
+                ? game.G[k]
+                : game[k],
+          set: (_, k, v) => {
+            if (k in game.G) game.G[k] = v;
+            else if (hookable.includes(k)) {
+              if (v === game[k]) delete game.testHooks[k];
+              else game.testHooks[k] = v;
+            } else game[k] = v;
+            return true;
+          },
+        },
+      ));
+    },
+  });
+};
+const inGame = (fn, arg) =>
+  "(() => { with (window.__scope) { return (" +
+  fn +
+  ")(" +
+  (arg === undefined ? "" : JSON.stringify(arg)) +
+  "); } })()";
+function bridge(target) {
+  const evaluate = target.evaluate.bind(target),
+    waitForFunction = target.waitForFunction.bind(target);
+  target.evaluate = (fn, arg) =>
+    typeof fn == "function" ? evaluate(inGame(fn, arg)) : evaluate(fn, arg);
+  target.waitForFunction = (fn, arg, options) =>
+    typeof fn == "function"
+      ? waitForFunction(inGame(fn, arg), undefined, options)
+      : waitForFunction(fn, arg, options);
+  return target;
+}
 const browser = await chromium.launch(
   process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: "chrome" },
 );
+const newPage = async (options) => {
+  const page = await browser.newPage(options);
+  await page.addInitScript(scopeScript);
+  return bridge(page);
+};
 try {
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  const page = await newPage({ viewport: { width: 800, height: 600 } });
   let errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(pathToFileURL("dist/index.html").href);
+  await page.goto(server.url);
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
   const npcCollision = await page.evaluate(() => ({
     roadside: personBlocksMovement(
@@ -66,10 +124,63 @@ try {
     rotatedAhead: true,
     rotatedSide: false,
   });
-  const drivingPage = await browser.newPage({
+  const isoMoves = await page.evaluate(async () => {
+    let spot = null;
+    for (let x = -4; x <= 4 && !spot; x += 0.25)
+      for (let y = -4; y <= 4 && !spot; y += 0.25)
+        if (
+          !g.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < 0.9) &&
+          Math.hypot(van.x - x, van.y - y) > 1.2
+        )
+          spot = { x, y };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      project = (x, y) => {
+        let v = new THREE.Vector3(x, -y, 0).project(ortho);
+        return [(v.x * W) / 2, (-v.y * H) / 2];
+      },
+      result = [],
+      saved = {
+        me: { ...me },
+        angle,
+        people: people.map((p) => ({ x: p.x, y: p.y })),
+      };
+    for (let t = 0; t < 4; t++) {
+      turn = t;
+      let row = [];
+      for (let key of ["w", "d", "s", "a"]) {
+        people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
+        Object.assign(me, spot);
+        await wait(60);
+        let before = { ...me };
+        dispatchEvent(new KeyboardEvent("keydown", { key }));
+        await wait(200);
+        dispatchEvent(new KeyboardEvent("keyup", { key }));
+        await wait(60);
+        let a = project(before.x, before.y),
+          b = project(me.x, me.y);
+        let quarter = Math.round(
+          (Math.atan2(a[1] - b[1], b[0] - a[0]) * 2) / Math.PI,
+        );
+        row.push(
+          Math.hypot(me.x - before.x, me.y - before.y) > 0.05
+            ? (quarter + 4) % 4
+            : null,
+        );
+      }
+      result.push(row);
+    }
+    turn = 0;
+    Object.assign(me, saved.me);
+    angle = saved.angle;
+    people.forEach((p, i) => Object.assign(p, saved.people[i]));
+    return result;
+  });
+  // Képernyőn: W fel (1), D jobbra (0), S le (3), A balra (2) minden kameraállásban.
+  assert.deepEqual(isoMoves, Array(4).fill([1, 0, 3, 2]));
+  const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },
   });
-  await drivingPage.goto(pathToFileURL("dist/index.html").href);
+  await drivingPage.goto(server.url);
   await drivingPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
@@ -554,6 +665,8 @@ try {
     .filter({ hasText: "FBT 1:4" })
     .click();
   assert.equal(await page.evaluate(() => node("O2").splitters[0].tech), "FBT");
+  // Az osztó beszerelése nem indít a szülő szálon is kötésválasztást.
+  assert.equal(await page.evaluate(() => chosen), "");
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
   await page.locator("aside .splitter .unlink").click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
@@ -562,6 +675,52 @@ try {
     .getByRole("button", { name: "Visszavonás" })
     .click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  // Kötés húzással és két kattintással, a delegált kezelőkön át.
+  const linked = (a, b) =>
+    page.evaluate(
+      ([a, b]) =>
+        node("O2").links.some(
+          (l) => (l[0] == a && l[1] == b) || (l[0] == b && l[1] == a),
+        ),
+      [a, b],
+    );
+  // A házi kábel egyetlen szála felszabadul, majd újra kötjük.
+  const freeDrop = () =>
+    page.evaluate(() => {
+      node("O2").links = node("O2").links.filter(
+        (l) => !l.includes("C2·P1·Sz1"),
+      );
+      chosen = "";
+      tray();
+    });
+  await freeDrop();
+  await page.dragAndDrop('[id="C1·P1·Sz3"]', '[id="C2·P1·Sz1"]');
+  assert.ok(await linked("C1·P1·Sz3", "C2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
+  await freeDrop();
+  await page.locator('[id="C1·P1·Sz4"]').click();
+  await page.locator('[id="C2·P1·Sz1"]').click();
+  assert.ok(await linked("C1·P1·Sz4", "C2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
+  // Osztókimenetből és osztókimenetre húzás (az utóbbit korábban a böngésző eldobta).
+  await freeDrop();
+  await page.dragAndDrop('[id="D1·2"]', '[id="C2·P1·Sz1"]');
+  assert.ok(await linked("D1·2", "C2·P1·Sz1"));
+  await freeDrop();
+  await page.dragAndDrop('[id="C2·P1·Sz1"]', '[id="D1·3"]');
+  // Az osztókimenetre ejtés eljut a kötési szabályig (régen a böngésző eldobta);
+  // ebben az irányban a szabály – a kattintáshoz hasonlóan – elutasítja.
+  assert.match(
+    await page.evaluate(() => notice),
+    /Az osztóbemenetet bal oldali szálra vagy osztókimenetre kösd/,
+  );
+  assert.equal(await linked("D1·3", "C2·P1·Sz1"), false);
+  // Az eredeti bekötés visszaáll a következő (régi mentés) esethez.
+  await page.evaluate(() => {
+    port("C1·P1·Sz1", 0);
+    port("C2·P1·Sz1", 1);
+  });
+  assert.ok(await linked("C1·P1·Sz1", "C2·P1·Sz1"));
   await page.evaluate(() => {
     delete g.carried;
     delete g.splitFBT;
@@ -716,12 +875,18 @@ try {
     await item.getByRole("button", { name: "Visszatesz" }).click();
     await page.keyboard.press("Escape");
   }
-  await page.goto("about:blank");
+  // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
+  // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
+  await page.goto(server.url + "__keret");
   await page.setContent(
-    '<iframe sandbox="allow-scripts" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
+    '<iframe sandbox="allow-scripts" src="' +
+      server.url +
+      '" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
   );
-  const frame = page.frames()[1];
-  await frame.setContent(bundle());
+  const frame = bridge(page.frames()[1]);
+  await frame.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
   await page.mouse.click(320, 200);
   await page.keyboard.press("v");
   await page.mouse.click(320, 200);
@@ -734,4 +899,5 @@ try {
   console.log("WebGL, FPS, bekötés, beágyazott vezérlés OK");
 } finally {
   await browser.close();
+  await server.close();
 }

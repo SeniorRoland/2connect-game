@@ -1,16 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { installDom } from "./dom-shim.mjs";
+
+installDom();
+const { G } = await import("../src/state.js");
+const town = await import("../src/town.js");
+const network = await import("../src/network.js");
+const equipment = await import("../src/equipment.js");
+const trayModule = await import("../src/tray.js");
+const { vehicleStep } = await import("../src/vehicle-physics.js");
+const { isoView, isoHeading } = await import("../src/movement.js");
+
+// Minden eset friss pályával és alaphelyzetbe állított közös állapottal indul.
+// A modulok egy közös G állapoton osztoznak: a példány függvényei hívás előtt
+// visszaállítják a saját pályájukat, így több példány is élhet egy tesztben.
+function bound(g, ...modules) {
+  const out = {};
+  for (const m of modules)
+    for (const [name, value] of Object.entries(m))
+      out[name] =
+        typeof value == "function"
+          ? (...args) => {
+              G.g = g;
+              return value(...args);
+            }
+          : value;
+  return out;
+}
 function setup(count = 20) {
-  const code = ["state", "town", "network"]
-    .map((f) => readFileSync("src/" + f + ".js", "utf8"))
-    .join("\n");
-  return runInNewContext(
-    code +
-      `\nfresh(${count});({g,node,fib,trace,splitterDepth,upgradeTown,roadDistance,roads,treeAllowed,plantTrees,houseFloors,houseLabel,activeAt:id=>active.has(id)})`,
-    { document: { querySelector: () => ({ getContext() {} }) }, init() {} },
-  );
+  town.fresh(count);
+  const g = G.g;
+  return {
+    g,
+    ...bound(g, town, network),
+    activeAt: (id) => G.active.has(id),
+  };
 }
 test("20 igényhely és egy központ", () => {
   let { g } = setup();
@@ -424,28 +448,33 @@ test("Kötés típusai és vágott lezárás", () => {
 });
 
 function inventorySetup() {
-  const code = ["state", "town", "network", "equipment", "tray"]
-    .map((f) => readFileSync("src/" + f + ".js", "utf8"))
-    .join("\n");
-  return runInNewContext(
-    code +
-      `
-    let hand = "", near, ride = false, doorOpen = true, me = {x: -0.5, y: 0}, van = {x: 0, y: 0, a: 0}, keys = {};
-    const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y), btn = () => "";
-    function save() {} function hide() {} function say(s) { message = s; }
-    let message = "";
-    fresh(8);
-    panel = () => {}; tray = () => {};
-    ({
-      g, node, trace, ensureInventory, transfer, equip, act, cut, cancelCable, trayInstall, trayRemoveSplitter, trayUndo, trayConnect, trayFiberStatus,
-      setHand: h => hand = h, getHand: () => hand,
-      setNear: id => near = node(id), setSel: id => sel = id,
-      setDoor: value => doorOpen = value, setPosition: x => me.x = x,
-      getStart: () => start, cancel: cancelCable, activeAt: id => active.has(id),
-      getMessage: () => message
-    })`,
-    { document: { querySelector: () => ({ getContext() {} }) }, init() {} },
-  );
+  town.fresh(8);
+  Object.assign(G, {
+    hand: "",
+    near: undefined,
+    ride: false,
+    doorOpen: true,
+    me: { x: -0.5, y: 0 },
+    van: { x: 0, y: 0, a: 0 },
+    keys: {},
+    start: null,
+    notice: "",
+  });
+  const g = G.g;
+  return {
+    g,
+    ...bound(g, network, equipment, trayModule),
+    setHand: (h) => (G.hand = h),
+    getHand: () => G.hand,
+    setNear: (id) => (G.near = network.node(id)),
+    setSel: (id) => (G.sel = id),
+    setDoor: (value) => (G.doorOpen = value),
+    setPosition: (x) => (G.me.x = x),
+    getStart: () => G.start,
+    cancel: equipment.cancelCable,
+    activeAt: (id) => G.active.has(id),
+    getMessage: () => G.notice,
+  };
 }
 test("Akna–akna kábel csak betáplált aknából szabad célra építhető és továbbítja a jelet", () => {
   let a = inventorySetup(),
@@ -632,9 +661,7 @@ test("A betápkábel bontása az illesztett osztókat visszaadja", () => {
 });
 
 test("Az autó fokozatosan gyorsul, fékez, és csak mozgásban fordul", () => {
-  const step = runInNewContext(
-    readFileSync("src/vehicle-physics.js", "utf8") + "\nvehicleStep",
-  );
+  const step = vehicleStep;
   let parked = step(0, 0, 0, 1, 0.05);
   assert.equal(parked.turn, 0);
   let moving = step(0, 0, 1, 1, 0.05);
@@ -654,4 +681,19 @@ test("Az autó fokozatosan gyorsul, fékez, és csak mozgásban fordul", () => {
   for (let i = 0; i < 200; i++)
     ({ speed, steer } = step(speed, steer, -1, 0, 0.05));
   assert.equal(speed, -0.65);
+});
+
+test("Izometrikus nézetben a W/A/S/D a kamerához igazított irányt adja", () => {
+  const close = (a, b) =>
+    assert.ok(Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 1e-9);
+  for (let turn = -1; turn < 5; turn++) {
+    let camera = isoView(turn);
+    close(isoHeading(1, 0, turn), camera);
+    close(isoHeading(-1, 0, turn), camera + Math.PI);
+    close(isoHeading(0, 1, turn), camera + Math.PI / 2);
+    close(isoHeading(0, -1, turn), camera - Math.PI / 2);
+    close(isoHeading(1, 1, turn), camera + Math.PI / 4);
+  }
+  assert.equal(isoHeading(0, 0, 2), null);
+  close(isoView(1) - isoView(0), Math.PI / 2);
 });

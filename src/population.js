@@ -1,6 +1,11 @@
-let people = [],
-  populationMap;
-function sidewalkPoint(road, t, side) {
+import { G } from "./state.js";
+import { roadHalf, roads, shoulderHalf } from "./town.js";
+import { cos, dist, sin } from "./runtime.js";
+import { modelAt } from "./scenery.js";
+
+G.people = [];
+G.populationMap = undefined;
+export function sidewalkPoint(road, t, side) {
   let position = t * (road.length - 1),
     index = Math.min(road.length - 2, Math.floor(position)),
     f = position - index,
@@ -16,23 +21,23 @@ function sidewalkPoint(road, t, side) {
     heading: Math.atan2(dy, dx),
   };
 }
-function clearPath(p, self) {
+export function clearPath(p, self) {
   return (
-    dist(p, van) > 0.58 &&
-    dist(p, me) > (ride ? 0.58 : 0.29) &&
-    !people.some((o) => o !== self && dist(o, p) < 0.36) &&
-    !g.trees.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.43) &&
-    !g.nodes.some((n) =>
+    dist(p, G.van) > 0.58 &&
+    dist(p, G.me) > (G.ride ? 0.58 : 0.29) &&
+    !G.people.some((o) => o !== self && dist(o, p) < 0.36) &&
+    !G.g.trees.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.43) &&
+    !G.g.nodes.some((n) =>
       "HK".includes(n.t)
         ? Math.abs(n.x - p.x) < 0.55 && Math.abs(n.y - p.y) < 0.55
         : dist(n, p) < 0.29,
     )
   );
 }
-function walk(dt) {
-  if (populationMap !== g) {
-    populationMap = g;
-    people = [];
+export function walk(dt) {
+  if (G.populationMap !== G.g) {
+    G.populationMap = G.g;
+    G.people = [];
     for (let i = 0; i < 6; i++) {
       let o = {
         road: i,
@@ -46,14 +51,14 @@ function walk(dt) {
         o.t = t;
         Object.assign(o, sidewalkPoint(roads()[o.road], t, o.side));
         if (clearPath(o, o)) {
-          people.push(o);
+          G.people.push(o);
           break;
         }
       }
     }
   }
-  if (view != "play") return;
-  for (let o of people) {
+  if (G.view != "play") return;
+  for (let o of G.people) {
     o.moving = false;
     if ((o.pause -= dt) > 0) continue;
     let road = roads()[o.road],
@@ -75,8 +80,8 @@ function walk(dt) {
     }
   }
 }
-function life(t) {
-  for (let [i, o] of people.entries()) {
+export function life(t) {
+  for (let [i, o] of G.people.entries()) {
     let { x, y, kind } = o,
       m = modelAt(x, y, (o.heading || 0) + (o.dir < 0 ? Math.PI : 0)),
       step = o.moving ? 0.03 * sin(t * 7 + i) : 0;

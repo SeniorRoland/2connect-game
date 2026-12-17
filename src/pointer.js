@@ -1,82 +1,78 @@
-let soft = false,
-  pending = false,
-  edge = 0,
-  vertical = 0,
-  ox = 0,
-  oy = 0;
-function centerLook(e) {
-  ox = e.clientX;
-  oy = e.clientY;
-  edge = vertical = 0;
+import { G } from "./state.js";
+import { c, cv, ui } from "./state.js";
+import { hypot, say } from "./runtime.js";
+
+G.soft = false;
+G.pending = false;
+G.edge = 0;
+G.vertical = 0;
+G.ox = 0;
+G.oy = 0;
+export function centerLook(e) {
+  G.ox = e.clientX;
+  G.oy = e.clientY;
+  G.edge = G.vertical = 0;
 }
-function axis(v) {
+export function axis(v) {
   return Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 9) / 48);
 }
-function guide() {
-  if (!playingFPS() || (!soft && document.pointerLockElement !== cv)) return;
+export function guide() {
+  if (!playingFPS() || (!G.soft && document.pointerLockElement !== cv)) return;
   c.save();
   c.fillStyle = "white";
   c.strokeStyle = "#15394b";
   c.lineWidth = 2;
   c.beginPath();
-  c.arc(W / 2, H / 2, 3, 0, 7);
+  c.arc(G.W / 2, G.H / 2, 3, 0, 7);
   c.fill();
   c.stroke();
-  if (soft) {
+  if (G.soft) {
     c.beginPath();
-    c.arc(ox, oy, 57, 0, 7);
+    c.arc(G.ox, G.oy, 57, 0, 7);
     c.fillStyle = "#13273855";
     c.fill();
     c.strokeStyle = "#ffffffaa";
     c.stroke();
     c.beginPath();
-    c.arc(ox, oy, 9, 0, 7);
+    c.arc(G.ox, G.oy, 9, 0, 7);
     c.stroke();
-    let d = Math.max(1, hypot(edge, vertical));
+    let d = Math.max(1, hypot(G.edge, G.vertical));
     c.beginPath();
-    c.arc(ox + (edge * 51) / d, oy + (vertical * 51) / d, 5, 0, 7);
+    c.arc(G.ox + (G.edge * 51) / d, G.oy + (G.vertical * 51) / d, 5, 0, 7);
     c.fillStyle = "#61ffce";
     c.fill();
   }
   c.restore();
 }
-const playingFPS = () => mode == 1 && !ride && view == "play" && ui.hidden;
-function release() {
-  pending = soft = false;
-  edge = 0;
+export const playingFPS = () =>
+  G.mode == 1 && !G.ride && G.view == "play" && ui.hidden;
+export function release() {
+  G.pending = G.soft = false;
+  G.edge = 0;
   cv.style.cursor = "default";
   if (document.pointerLockElement === cv) document.exitPointerLock();
 }
-function fallback() {
-  if (!pending || !playingFPS() || document.pointerLockElement === cv) return;
-  pending = false;
-  soft = true;
+export function fallback() {
+  if (!G.pending || !playingFPS() || document.pointerLockElement === cv) return;
+  G.pending = false;
+  G.soft = true;
   cv.style.cursor = "crosshair";
   say(
     "A böngésző nem engedte az egérrögzítést. A körön belül mozdítsd el az egeret. Kattintásra megáll a forgás. Esc • kurzor",
   );
 }
-document.addEventListener("pointerlockerror", fallback);
-document.addEventListener("pointerlockchange", () => {
-  keys = {};
-  soft = pending = false;
-  edge = 0;
-  cv.style.cursor = document.pointerLockElement === cv ? "none" : "default";
-});
-cv.tabIndex = 0;
-cv.style.outline = "none";
-function capture(e) {
+export function capture(e) {
   if (
     e.button !== 0 ||
     !playingFPS() ||
-    pending ||
+    G.pending ||
     document.pointerLockElement === cv
   )
     return;
   centerLook(e);
-  if (soft) return;
+  if (G.soft) return;
   cv.focus({ preventScroll: true });
-  pending = true;
+  G.pending = true;
   try {
     let result = cv.requestPointerLock();
     result?.catch(fallback);
@@ -85,26 +81,34 @@ function capture(e) {
     fallback();
   }
 }
-cv.addEventListener("pointerdown", capture);
-cv.addEventListener("click", (e) => {
-  if (!soft) capture(e);
-});
-cv.onmousemove = (e) => {
-  if (view != "play" || ride) return;
-  if (mode == 2) {
-    if (e.buttons) angle += e.movementX * 0.003;
-    return;
-  }
-  if (soft) {
-    edge = axis(e.clientX - ox);
-    vertical = axis(e.clientY - oy);
-    return;
-  }
-  if (document.pointerLockElement !== cv) return;
-  angle += e.movementX * 0.003;
-  pitch = Math.max(-1.35, Math.min(1.35, pitch + e.movementY * 0.003));
-};
-cv.onmouseleave = () => {
-  edge = vertical = 0;
-};
-window.addEventListener("blur", release);
+export function setupPointer() {
+  document.addEventListener("pointerlockerror", fallback);
+  document.addEventListener("pointerlockchange", () => {
+    G.keys = {};
+    G.soft = G.pending = false;
+    G.edge = 0;
+    cv.style.cursor = document.pointerLockElement === cv ? "none" : "default";
+  });
+  cv.tabIndex = 0;
+  cv.style.outline = "none";
+  cv.addEventListener("pointerdown", capture);
+  cv.addEventListener("click", (e) => {
+    if (!G.soft) capture(e);
+  });
+  cv.onmousemove = (e) => {
+    if (G.view != "play" || G.ride) return;
+    if (G.mode == 2) return;
+    if (G.soft) {
+      G.edge = axis(e.clientX - G.ox);
+      G.vertical = axis(e.clientY - G.oy);
+      return;
+    }
+    if (document.pointerLockElement !== cv) return;
+    G.angle += e.movementX * 0.003;
+    G.pitch = Math.max(-1.35, Math.min(1.35, G.pitch + e.movementY * 0.003));
+  };
+  cv.onmouseleave = () => {
+    G.edge = G.vertical = 0;
+  };
+  window.addEventListener("blur", release);
+}

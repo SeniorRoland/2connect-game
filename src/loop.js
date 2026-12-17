@@ -1,4 +1,17 @@
-function vehiclePersonDistance(person, position, heading) {
+import { G } from "./state.js";
+import { $, c, cv } from "./state.js";
+import { cos, dist, hypot, sin } from "./runtime.js";
+import { renderer } from "./scene3d.js";
+import { walk } from "./population.js";
+import { isoHeading } from "./movement.js";
+import { vehicleStep } from "./vehicle-physics.js";
+import { cargoLabel, cargoTarget } from "./vehicle.js";
+import { scene } from "./renderer.js";
+import { map } from "./map.js";
+import { nearRear } from "./equipment.js";
+import { guide, playingFPS, release } from "./pointer.js";
+
+export function vehiclePersonDistance(person, position, heading) {
   let dx = person.x - position.x,
     dy = person.y - position.y,
     along = dx * cos(heading) + dy * sin(heading),
@@ -8,161 +21,171 @@ function vehiclePersonDistance(person, position, heading) {
     Math.max(0, Math.abs(across) - 0.23),
   );
 }
-function personBlocksMovement(person, from, to, driving, heading) {
+export function personBlocksMovement(person, from, to, driving, heading) {
   let distance = driving
     ? (point) => vehiclePersonDistance(person, point, heading)
     : (point) => dist(person, point);
   return distance(to) < Math.min(distance(from), driving ? 0.07 : 0.25);
 }
-function frame(time) {
-  if (!playingFPS() && (soft || pending || document.pointerLockElement === cv))
+export function frame(time) {
+  if (
+    !playingFPS() &&
+    (G.soft || G.pending || document.pointerLockElement === cv)
+  )
     release();
-  let dt = Math.min(0.05, (time - last) / 1000);
-  last = time;
+  let dt = Math.min(0.05, (time - G.last) / 1000);
+  G.last = time;
   if (playingFPS()) {
-    angle +=
+    G.angle +=
       dt *
       2.35 *
-      ((soft ? edge : 0) +
-        Number(!!keys.arrowright) -
-        Number(!!keys.arrowleft));
-    pitch = Math.max(
+      ((G.soft ? G.edge : 0) +
+        Number(!!G.keys.arrowright) -
+        Number(!!G.keys.arrowleft));
+    G.pitch = Math.max(
       -1.35,
       Math.min(
         1.35,
-        pitch +
+        G.pitch +
           dt *
             1.45 *
-            ((soft ? vertical : 0) +
-              Number(!!keys.arrowdown) -
-              Number(!!keys.arrowup)),
+            ((G.soft ? G.vertical : 0) +
+              Number(!!G.keys.arrowdown) -
+              Number(!!G.keys.arrowup)),
       ),
     );
   }
-  if (W != innerWidth || H != innerHeight) {
-    W = cv.width = innerWidth;
-    H = cv.height = innerHeight;
+  if (G.W != innerWidth || G.H != innerHeight) {
+    G.W = cv.width = innerWidth;
+    G.H = cv.height = innerHeight;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(W, H, false);
+    renderer.setSize(G.W, G.H, false);
   }
-  c.clearRect(0, 0, W, H);
+  c.clearRect(0, 0, G.W, G.H);
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
-  if (view == "play") {
-    let forward = +!!keys.w - +!!keys.s,
-      side = +!!keys.d - +!!keys.a;
-    if (ride) {
-      let motion = vehicleStep(vehicleSpeed, wheelTurn, forward, side, dt);
-      vehicleSpeed = motion.speed;
-      wheelTurn = motion.steer;
-      angle += motion.turn;
-    } else if (mode != 1) {
-      angle += side * dt * 2;
+  if (G.view == "play") {
+    let forward = +!!G.keys.w - +!!G.keys.s,
+      side = +!!G.keys.d - +!!G.keys.a;
+    if (G.ride) {
+      let motion = vehicleStep(G.vehicleSpeed, G.wheelTurn, forward, side, dt);
+      G.vehicleSpeed = motion.speed;
+      G.wheelTurn = motion.steer;
+      G.angle += motion.turn;
+    } else if (G.mode != 1) {
+      let heading = isoHeading(forward, side, G.turn);
+      if (heading !== null) G.angle = heading;
+      forward = heading === null ? 0 : 1;
       side = 0;
     }
-    if (ride) side = 0;
+    if (G.ride) side = 0;
     let speed = (dt * 0.95) / Math.max(1, hypot(forward, side)),
-      step = ride ? vehicleSpeed * dt : speed * forward;
+      step = G.ride ? G.vehicleSpeed * dt : speed * forward;
     let p = {
-      x: me.x + step * cos(angle) - speed * side * sin(angle),
-      y: me.y + step * sin(angle) + speed * side * cos(angle),
+      x: G.me.x + step * cos(G.angle) - speed * side * sin(G.angle),
+      y: G.me.y + step * sin(G.angle) + speed * side * cos(G.angle),
     };
-    let oldMe = me;
+    let oldMe = G.me;
     if (
-      !people.some((o) => personBlocksMovement(o, me, p, ride, angle)) &&
+      !G.people.some((o) =>
+        personBlocksMovement(o, G.me, p, G.ride, G.angle),
+      ) &&
       Math.abs(p.x) < 5.65 &&
       Math.abs(p.y) < 5.65 &&
-      !g.nodes.some(
+      !G.g.nodes.some(
         (n) =>
           "HK".includes(n.t) &&
-          dist(n, p) < Math.min(dist(n, me), ride ? 0.62 : 0.41),
+          dist(n, p) < Math.min(dist(n, G.me), G.ride ? 0.62 : 0.41),
       )
     )
-      me = p;
-    if (ride) {
-      if (me === oldMe && step) vehicleSpeed = 0;
-      wheelSpin += (dist(oldMe, me) * Math.sign(step)) / 0.105;
-      Object.assign(van, me, { a: angle });
+      G.me = p;
+    if (G.ride) {
+      if (G.me === oldMe && step) G.vehicleSpeed = 0;
+      G.wheelSpin += (dist(oldMe, G.me) * Math.sign(step)) / 0.105;
+      Object.assign(G.van, G.me, { a: G.angle });
     }
-    phase = step ? phase + dt * 13 : 0;
-    near = g.nodes
-      .filter((n) => dist(n, me) < 0.77)
-      .sort((a, b) => dist(a, me) - dist(b, me))[0];
+    G.phase = step ? G.phase + dt * 13 : 0;
+    G.near = G.g.nodes
+      .filter((n) => dist(n, G.me) < 0.77)
+      .sort((a, b) => dist(a, G.me) - dist(b, G.me))[0];
   }
   walk(dt);
-  if (view == "map") map();
+  if (G.view == "map") map();
   else scene();
   guide();
   let cargo =
-    mode == 1 && !ride && doorOpen && nearRear() && view == "play"
+    G.mode == 1 && !G.ride && G.doorOpen && nearRear() && G.view == "play"
       ? cargoTarget()
       : null;
   if (cargo) {
     c.fillStyle = "white";
-    c.fillText("E · " + cargoLabel(cargo), W / 2, H / 2 + 25);
+    c.fillText("E · " + cargoLabel(cargo), G.W / 2, G.H / 2 + 25);
   }
-  if (mode == 1 && !ride && doorOpen && nearRear() && view == "play") {
+  if (G.mode == 1 && !G.ride && G.doorOpen && nearRear() && G.view == "play") {
     c.fillStyle = "white";
-    c.fillText("+", W / 2, H / 2);
+    c.fillText("+", G.W / 2, G.H / 2);
   }
   document.querySelector("header").innerHTML =
     "<strong>2Connect</strong>" +
-    g.town +
+    G.g.town +
     "　<b>" +
-    g.nodes.filter((n) => n.t == "H" && active.has(n.id)).length +
+    G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length +
     " / " +
-    g.nodes.filter((n) => n.t == "H").length +
+    G.g.nodes.filter((n) => n.t == "H").length +
     " ház</b>　" +
-    (g.progress?.xp || 0) +
+    (G.g.progress?.xp || 0) +
     " XP";
   $("tip").innerHTML =
-    view == "map"
+    G.view == "map"
       ? "Zöld • van jel<br>Piros • szakadás<br>Szürke • nincs jel<br>Kék nyíl • szerelő"
-      : (ride ? "Autó" : "Szerelő") +
+      : (G.ride ? "Autó" : "Szerelő") +
         "　" +
-        ["", "FPS", "Izometrikus"][mode] +
+        ["", "FPS", "Izometrikus"][G.mode] +
         "<p>" +
-        (hand || "Üres kéz") +
-        (start ? " • " + start + " → ?" : "") +
+        (G.hand || "Üres kéz") +
+        (G.start ? " • " + G.start + " → ?" : "") +
         "</p>" +
-        (time < until
-          ? notice
-          : !g.edges.length && !hand
-            ? doorOpen && mode == 1 && nearRear()
+        (time < G.until
+          ? G.notice
+          : !G.g.edges.length && !G.hand
+            ? G.doorOpen && G.mode == 1 && nearRear()
               ? "Nézz egy tárolóra • E választás"
               : "B az autó hátuljánál • Nyisd ki a rakteret."
-            : start
+            : G.start
               ? "E • Második vég rögzítése　X • Mégse"
-              : hand
+              : G.hand
                 ? "E • Felszerelés a helyszínen"
                 : "H • Útmutató és új játék");
   document.querySelector("footer").innerHTML =
-    view == "map"
+    G.view == "map"
       ? "K központ　 O oszlop　 A akna　 H ház　 M vissza"
       : "<b>" +
-        (ride
+        (G.ride
           ? "F　Kiszállás"
-          : (nearRear() && !start
+          : (nearRear() && !G.start
               ? "B　Hátsó ajtó " +
-                (doorOpen ? "bezárása　 " : "nyitása　 ") +
+                (G.doorOpen ? "bezárása　 " : "nyitása　 ") +
                 (cargo ? "E　" + cargoLabel(cargo) + "　" : "")
               : "") +
-            (dist(me, van) < 0.88 && !start ? "F　Beszállás　 " : "") +
-            (start ? "X　Kábel megszakítása　 " : "") +
-            (near
-              ? "E　" + near.id + (near.box ? "　 T　Kötéstálca" : "")
+            (dist(G.me, G.van) < 0.88 && !G.start ? "F　Beszállás　 " : "") +
+            (G.start ? "X　Kábel megszakítása　 " : "") +
+            (G.near
+              ? "E　" + G.near.id + (G.near.box ? "　 T　Kötéstálca" : "")
               : "")) +
-        "</b><br>W S　Mozgás　 A D　" +
-        (mode == 1 && !ride
-          ? "Oldalazás　 " +
-            (soft
+        "</b><br>" +
+        (G.mode == 1 && !G.ride
+          ? "W S　Mozgás　 A D　Oldalazás　 " +
+            (G.soft
               ? "Kattintás • megállítás"
               : document.pointerLockElement === cv
                 ? "Esc • kurzor"
                 : "Kattints középre")
-          : ride
-            ? "Kormányzás"
-            : "Fordulás　 ← → Forgatás") +
+          : G.ride
+            ? "W S　Mozgás　 A D　Kormányzás"
+            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás") +
         "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
+  requestAnimationFrame(frame);
+}
+export function setupLoop() {
   requestAnimationFrame(frame);
 }
