@@ -14,5 +14,5 @@ export function turnToward(a, b, dt, k = FACE_TURN) {
   return a + d * (1 - Math.exp(-k * dt));
 }
 
-// gyalogos sebesség (világegység/s): a házakhoz mért léptékben (METER 0,125) kb. 4,8 m/s, fürge járás
-export const WALK_SPEED = 0.6;
+// gyalogos sebesség (világegység/s): a figurák léptékében (METER 0,18) kb. 2,2 m/s, élénk séta
+export const WALK_SPEED = 0.4;

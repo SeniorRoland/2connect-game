@@ -86,9 +86,7 @@ export function life(t) {
       m = modelAt(x, y, (o.heading || 0) + (o.dir < 0 ? Math.PI : 0)),
       step = o.moving ? 0.03 * sin(t * 7 + i) : 0;
     let k = kind == 1 ? 0xdf8734 : 0x935335;
-    // árnyéklap; a csontvázas figurák kisebbek (METER 0,125), alattuk arányosan kisebb
-    let plate = G.figures && !kind ? 0.6 : 1;
-    m(0, 0, 0.005, 0.111 * plate, 0.063 * plate, 0.003, 0x4b6068);
+    m(0, 0, 0.005, 0.111, 0.063, 0.003, 0x4b6068);
     if (!kind) {
       if (G.figures) continue;
       let shirt = [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],

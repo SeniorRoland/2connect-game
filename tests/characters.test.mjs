@@ -26,10 +26,10 @@ test("placeFigure: talp a talajon, a modell előre-iránya a játékbeli heading
   }
 });
 
-test("METER: a figurák a házakhoz arányosak (szint 0,36 ≈ 3 m, ajtó 0,29 ≈ 2,3 m)", () => {
-  assert.equal(METER, 0.125);
-  const worker = 1.8 * METER;
-  assert.ok(worker < 0.29 * 0.85 && worker > 0.29 * 0.7, String(worker));
+test("METER: a figurák a régi kockás figurák méretében (az autóhoz, oszlopokhoz, állatokhoz illően)", () => {
+  assert.equal(METER, 0.18);
+  // a régi kockás szerelő sisakteteje 0,34
+  assert.ok(Math.abs(1.8 * METER - 0.34) < 0.03);
 });
 
 test("stepRate: lépésütem a sebességből, felső korláttal", () => {
@@ -38,12 +38,13 @@ test("stepRate: lépésütem a sebességből, felső korláttal", () => {
 });
 
 test("gyaloglás: fürge járás a házakhoz mért léptékben, természetes lépéshossz", () => {
-  assert.equal(WALK_SPEED, 0.6);
-  close(WALK_SPEED / METER, 4.8);
-  assert.ok(stride(WALK_SPEED) <= 0.75, String(stride(WALK_SPEED)));
+  assert.equal(WALK_SPEED, 0.4);
+  // kb. 2,2 m/s: élénk séta, természetes (petike-) lépéshosszal
+  close(WALK_SPEED / METER, 2.2222, 1e-3);
+  assert.equal(stride(WALK_SPEED), 0.6);
   // a talp legfeljebb 10%-ot csúszik: lépésütem × lépéshossz ≈ sebesség (a petike 4,4 rad/m-e 0,6-os kilengésnél)
   const needed = (WALK_SPEED / METER) * 4.4 * (0.6 / stride(WALK_SPEED));
-  assert.ok(needed / stepRate(WALK_SPEED) < 1.1, String(needed / stepRate(WALK_SPEED)));
+  assert.ok(Math.abs(needed / stepRate(WALK_SPEED) - 1) < 0.1, String(needed / stepRate(WALK_SPEED)));
   assert.equal(stepRate(0), 0);
 });
 

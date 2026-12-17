@@ -8,8 +8,9 @@ import { turnToward } from "./movement.js";
 import { world3 } from "./runtime.js";
 import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
 
-// a modell méterben készül; ennyi világegység egy méter (a házakhoz mérve: egy szint 0,36 ≈ 3 m, az ajtó 0,29 ≈ 2,3 m)
-export const METER = 0.125;
+// a modell méterben készül; ennyi világegység egy méter. A régi kockás figurák mérete: az autóhoz, oszlopokhoz, állatokhoz
+// illik (a házak ehhez képest kicsik; a település újratervezése hozza egységes léptékre a világot)
+export const METER = 0.18;
 const UP = new THREE.Vector3(0, 0, 1),
   side = new THREE.Vector3(),
   ahead = new THREE.Vector3(),
@@ -32,7 +33,7 @@ export function stepRate(speedWorld) {
 }
 // lábkilengés: sétánál a petike 0,6-a, gyorsabb tempónál nagyobb lépés
 export function stride(speedWorld) {
-  return 0.6 + 0.15 * Math.min(1, Math.max(0, (speedWorld - 0.2) / 0.4));
+  return 0.6 + 0.15 * Math.min(1, Math.max(0, (speedWorld - 0.45) / 0.3));
 }
 
 // a szerelő guggol a kötéstálcánál és egy munkafázis után rövid ideig; ha közben elindul, feláll
