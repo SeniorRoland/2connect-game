@@ -91,10 +91,7 @@ cv.addEventListener("click", (e) => {
 });
 cv.onmousemove = (e) => {
   if (view != "play" || ride) return;
-  if (mode == 2) {
-    if (e.buttons) angle += e.movementX * 0.003;
-    return;
-  }
+  if (mode == 2) return;
   if (soft) {
     edge = axis(e.clientX - ox);
     vertical = axis(e.clientY - oy);

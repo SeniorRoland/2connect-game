@@ -151,7 +151,7 @@ function tag(n, h, s, bg, showNear = false) {
 }
 function scene() {
   let iso = mode == 2,
-    a = iso ? Math.PI / 4 + (turn * Math.PI) / 2 : angle,
+    a = iso ? isoView(turn) : angle,
     u = cos(a),
     v = sin(a),
     tilt = iso ? 0.66 : pitch,

@@ -57,7 +57,9 @@ function frame(time) {
       wheelTurn = motion.steer;
       angle += motion.turn;
     } else if (mode != 1) {
-      angle += side * dt * 2;
+      let heading = isoHeading(forward, side, turn);
+      if (heading !== null) angle = heading;
+      forward = heading === null ? 0 : 1;
       side = 0;
     }
     if (ride) side = 0;
@@ -152,17 +154,17 @@ function frame(time) {
             (near
               ? "E　" + near.id + (near.box ? "　 T　Kötéstálca" : "")
               : "")) +
-        "</b><br>W S　Mozgás　 A D　" +
+        "</b><br>" +
         (mode == 1 && !ride
-          ? "Oldalazás　 " +
+          ? "W S　Mozgás　 A D　Oldalazás　 " +
             (soft
               ? "Kattintás • megállítás"
               : document.pointerLockElement === cv
                 ? "Esc • kurzor"
                 : "Kattints középre")
           : ride
-            ? "Kormányzás"
-            : "Fordulás　 ← → Forgatás") +
+            ? "W S　Mozgás　 A D　Kormányzás"
+            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás") +
         "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
   requestAnimationFrame(frame);
 }

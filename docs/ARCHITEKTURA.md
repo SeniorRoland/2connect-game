@@ -15,6 +15,7 @@ A Node.js oldalon a scripts/serve.mjs kizárólag helyi HTTP-kiszolgáló. A / �
 | runtime.js | Three.js inicializálás, init, save, hide, say, kamera és mozgásállapot |
 | scenery.js | garden, cottage, modelAt – helyi koordinátás voxelmodellek |
 | population.js | clearPath, walk, life – szereplők és mozgás |
+| movement.js | isoView, isoHeading – képernyőhöz igazított izometrikus gyalogos irány |
 | vehicle-physics.js | sebesség, kormányelfordulás és fordulás integrálása |
 | vehicle.js | autómodell, ablakok, kerekek, ajtók, raktér és utastér |
 | renderer.js | cube, tag, scene, takarás, szerelő, autó és kábelek |
@@ -66,7 +67,7 @@ A trace a jel előzményeit is rögzíti, és a teljes jelterjedés után az akt
 
 ## Kép, vezérlés, idő
 
-A frame requestAnimationFrame ciklusban fut. Az időlépés maximum 0,05 másodperc. Alapsebesség gyalog 0,95, az autó előre legfeljebb 1,35, hátra 0,65 világegység/másodpercre gyorsul. Az autó egyszerű kerékpármodellje gyorsulást, fékezést, gördülési ellenállást és sebességfüggő fordulást használ; a sebesség nem része a mentésnek. Az átlós gyalogos mozgás normalizált. A játék (x,y,h) koordinátái Three.js-ben (x,−y,h) értékek. A kamera felfelé mutató tengelye Z. Az izometrikus forgatás negyedfordulatokkal változik. A PerspectiveCamera gyalogos FPS-t és belső járműnézetet ad.
+A frame requestAnimationFrame ciklusban fut. Az időlépés maximum 0,05 másodperc. Alapsebesség gyalog 0,95, az autó előre legfeljebb 1,35, hátra 0,65 világegység/másodpercre gyorsul. Az autó egyszerű kerékpármodellje gyorsulást, fékezést, gördülési ellenállást és sebességfüggő fordulást használ; a sebesség nem része a mentésnek. Az átlós gyalogos mozgás normalizált. Izometrikus nézetben a gyalogos mozgás a kamerához igazodik: az isoHeading a W/A/S/D bemenetből és a turn negyedfordulatból adja a haladási irányt, ezt kapja az angle, így a szerelő a haladás irányába néz. Bemenet nélkül az angle változatlan. A játék (x,y,h) koordinátái Three.js-ben (x,−y,h) értékek. A kamera felfelé mutató tengelye Z. Az izometrikus forgatás negyedfordulatokkal változik. A PerspectiveCamera gyalogos FPS-t és belső járműnézetet ad.
 
 Az autó külön Three.js-csoport: a hátsó ajtó állapota és a kerekek animációja ideiglenes, nem része a mentésnek. A kerekek megtett út alapján fordulnak, az első kerekek a kormányzás irányát követik. A raktér csak gyalog, a jármű mögött, nyitott hátsó ajtónál használható; beszálláskor az ajtó bezárul.
 

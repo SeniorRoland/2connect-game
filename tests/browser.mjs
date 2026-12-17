@@ -66,6 +66,59 @@ try {
     rotatedAhead: true,
     rotatedSide: false,
   });
+  const isoMoves = await page.evaluate(async () => {
+    let spot = null;
+    for (let x = -4; x <= 4 && !spot; x += 0.25)
+      for (let y = -4; y <= 4 && !spot; y += 0.25)
+        if (
+          !g.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < 0.9) &&
+          Math.hypot(van.x - x, van.y - y) > 1.2
+        )
+          spot = { x, y };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      project = (x, y) => {
+        let v = new THREE.Vector3(x, -y, 0).project(ortho);
+        return [(v.x * W) / 2, (-v.y * H) / 2];
+      },
+      result = [],
+      saved = {
+        me: { ...me },
+        angle,
+        people: people.map((p) => ({ x: p.x, y: p.y })),
+      };
+    for (let t = 0; t < 4; t++) {
+      turn = t;
+      let row = [];
+      for (let key of ["w", "d", "s", "a"]) {
+        people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
+        Object.assign(me, spot);
+        await wait(60);
+        let before = { ...me };
+        dispatchEvent(new KeyboardEvent("keydown", { key }));
+        await wait(200);
+        dispatchEvent(new KeyboardEvent("keyup", { key }));
+        await wait(60);
+        let a = project(before.x, before.y),
+          b = project(me.x, me.y);
+        let quarter = Math.round(
+          (Math.atan2(a[1] - b[1], b[0] - a[0]) * 2) / Math.PI,
+        );
+        row.push(
+          Math.hypot(me.x - before.x, me.y - before.y) > 0.05
+            ? (quarter + 4) % 4
+            : null,
+        );
+      }
+      result.push(row);
+    }
+    turn = 0;
+    Object.assign(me, saved.me);
+    angle = saved.angle;
+    people.forEach((p, i) => Object.assign(p, saved.people[i]));
+    return result;
+  });
+  // Képernyőn: W fel (1), D jobbra (0), S le (3), A balra (2) minden kameraállásban.
+  assert.deepEqual(isoMoves, Array(4).fill([1, 0, 3, 2]));
   const drivingPage = await browser.newPage({
     viewport: { width: 800, height: 600 },
   });

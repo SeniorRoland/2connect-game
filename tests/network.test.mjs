@@ -655,3 +655,21 @@ test("Az autó fokozatosan gyorsul, fékez, és csak mozgásban fordul", () => {
     ({ speed, steer } = step(speed, steer, -1, 0, 0.05));
   assert.equal(speed, -0.65);
 });
+
+test("Izometrikus nézetben a W/A/S/D a kamerához igazított irányt adja", () => {
+  const { isoView, isoHeading } = runInNewContext(
+    readFileSync("src/movement.js", "utf8") + "\n({ isoView, isoHeading })",
+  );
+  const close = (a, b) =>
+    assert.ok(Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 1e-9);
+  for (let turn = -1; turn < 5; turn++) {
+    let camera = isoView(turn);
+    close(isoHeading(1, 0, turn), camera);
+    close(isoHeading(-1, 0, turn), camera + Math.PI);
+    close(isoHeading(0, 1, turn), camera + Math.PI / 2);
+    close(isoHeading(0, -1, turn), camera - Math.PI / 2);
+    close(isoHeading(1, 1, turn), camera + Math.PI / 4);
+  }
+  assert.equal(isoHeading(0, 0, 2), null);
+  close(isoView(1) - isoView(0), Math.PI / 2);
+});
