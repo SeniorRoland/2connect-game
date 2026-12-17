@@ -12,6 +12,7 @@ import {
 import { btn, hide, save, say } from "./runtime.js";
 import { cargoLabel } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
+import { markWork } from "./characters.js";
 
 export function panel(title, body) {
   G.keys = {};
@@ -364,7 +365,7 @@ export function inspect(n) {
 }
 export function equipAndAct(kind, i) {
   equip(kind, i);
-  if (G.hand) act();
+  if (G.hand) markWork(act);
 }
 export function repair(id) {
   G.g.edges.find((e) => e.id == id).bad = false;

@@ -2,6 +2,7 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
+import { WALK_SPEED } from "../src/movement.js";
 
 const close = (a, b, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) < eps, a + " ≉ " + b);
@@ -1039,6 +1040,176 @@ try {
     await item.getByRole("button", { name: "Visszatesz" }).click();
     await page.keyboard.press("Escape");
   }
+  // Szereplők: csontvázas modellek a kockás figurák helyett.
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => figures != null, undefined, {
+    timeout: 15000,
+  });
+  const figs = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      key = (k, down) =>
+        dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key: k })),
+      bounds = (r) => {
+        r.root.parent.updateMatrixWorld(true);
+        return new THREE.Box3().setFromObject(r.root, true);
+      },
+      height = () => {
+        const b = bounds(figures.worker);
+        return { h: b.max.z - b.min.z, feet: b.min.z };
+      },
+      colorsInScene = () => {
+        const colors = new Set(),
+          orig = cube;
+        cube = (...a) => colors.add(a[6]);
+        scene();
+        cube = orig;
+        return colors;
+      },
+      saved = {
+        me: { ...me },
+        van: { ...van },
+        angle,
+        hand,
+        people: people.map((p) => ({ x: p.x, y: p.y })),
+      },
+      out = {};
+    hide();
+    mode = 2;
+    ride = false;
+    await wait(150);
+    const holder = figures.worker.root.parent,
+      humans = people.filter((p) => !p.kind);
+    out.place = {
+      visible: holder.visible,
+      at: [holder.position.x - me.x, -holder.position.y - me.y],
+      ...height(),
+      people: humans.map((p, i) =>
+        Math.hypot(
+          figures.people[i].root.parent.position.x - p.x,
+          -figures.people[i].root.parent.position.y - p.y,
+        ),
+      ),
+      shown: figures.people.map((r) => r.root.parent.visible),
+    };
+    out.cubeVest = colorsInScene().has(0xff8126);
+    // gyorsulás, séta, kifutás szabad helyen
+    let spot = null;
+    for (let x = -4; x <= 4 && !spot; x += 0.25)
+      for (let y = -4; y <= 4 && !spot; y += 0.25)
+        if (
+          !g.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < 0.9) &&
+          Math.hypot(van.x - x, van.y - y) > 1.2
+        )
+          spot = { x, y };
+    people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
+    Object.assign(me, spot);
+    await wait(60);
+    key("w", true);
+    await wait(60);
+    out.s60 = walkSpeed;
+    await wait(240);
+    out.hip300 = figures.worker.hip[0].rotation.x;
+    await wait(100);
+    out.s400 = walkSpeed;
+    key("w", false);
+    const released = { ...me };
+    await wait(50);
+    out.glide = Math.hypot(me.x - released.x, me.y - released.y);
+    await wait(550);
+    out.s600 = walkSpeed;
+    await wait(500);
+    out.hipRest = figures.worker.hip[0].rotation.x;
+    // guggolás a kötéstálcánál és munka után
+    const stand = height().h;
+    view = "tray";
+    await wait(600);
+    out.tray = { ratio: height().h / stand, feet: height().feet };
+    hide();
+    await wait(800);
+    out.after = height().h / stand;
+    markWork(() => (hand = "Kábel 1×1"));
+    await wait(300);
+    out.work = height().h / stand;
+    hand = saved.hand;
+    const until = workUntil;
+    markWork(() => {});
+    out.idleWork = workUntil === until;
+    // rejtés FPS-ben és autóban
+    mode = 1;
+    await wait(60);
+    out.hidden = [holder.visible];
+    mode = 2;
+    ride = true;
+    await wait(60);
+    out.hidden.push(holder.visible);
+    ride = false;
+    Object.assign(van, saved.van);
+    await wait(60);
+    out.hidden.push(holder.visible);
+    Object.assign(me, saved.me);
+    angle = saved.angle;
+    people.forEach((p, i) => Object.assign(p, saved.people[i]));
+    // új pálya: a modellek az új járókelőkhöz igazodnak
+    fresh(8);
+    populationMap = null;
+    walk(0);
+    updateCharacters(0.016);
+    out.fresh = people
+      .filter((p) => !p.kind)
+      .map((p, i) =>
+        Math.hypot(
+          figures.people[i].root.parent.position.x - p.x,
+          -figures.people[i].root.parent.position.y - p.y,
+        ),
+      );
+    return out;
+  });
+  assert.ok(figs.place.visible);
+  close(figs.place.at[0], 0);
+  close(figs.place.at[1], 0);
+  assert.ok(Math.abs(figs.place.feet) < 0.01, "talp: " + figs.place.feet);
+  close(figs.place.h, 1.8 * 0.18, 0.02);
+  assert.ok(figs.place.people.length > 0);
+  assert.ok(figs.place.people.every((d) => d < 1e-6), String(figs.place.people));
+  assert.deepEqual(
+    figs.place.shown,
+    [0, 1, 2, 3].map((i) => i < figs.place.people.length),
+  );
+  assert.equal(figs.cubeVest, false);
+  assert.ok(figs.s60 > 0.2 * WALK_SPEED && figs.s60 < 0.7 * WALK_SPEED, "60 ms: " + figs.s60);
+  assert.ok(figs.s400 > 0.9 * WALK_SPEED, "400 ms: " + figs.s400);
+  assert.ok(figs.hip300 != 0);
+  assert.ok(figs.glide > 0.005, "kifutás: " + figs.glide);
+  assert.ok(figs.s600 < 0.01, "megállás: " + figs.s600);
+  assert.ok(Math.abs(figs.hipRest) < 0.02, "álló csípő: " + figs.hipRest);
+  assert.ok(figs.tray.ratio <= 0.7, "guggolás: " + figs.tray.ratio);
+  assert.ok(Math.abs(figs.tray.feet) < 0.01, "guggoló talp: " + figs.tray.feet);
+  assert.ok(figs.after >= 0.95, "felállás: " + figs.after);
+  assert.ok(figs.work <= 0.8, "munka: " + figs.work);
+  assert.ok(figs.idleWork);
+  assert.deepEqual(figs.hidden, [false, false, true]);
+  assert.ok(figs.fresh.every((d) => d < 1e-6), String(figs.fresh));
+  // Ha a modellek nem töltődnek be, a kockás figurák maradnak, hiba nélkül.
+  const plainPage = await newPage({ viewport: { width: 800, height: 600 } });
+  const plainErrors = [];
+  plainPage.on("pageerror", (e) => plainErrors.push(e.message));
+  await plainPage.route("**/models/**", (r) => r.abort());
+  await plainPage.goto(server.url);
+  await plainPage.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
+  await plainPage.waitForTimeout(2000);
+  const plain = await plainPage.evaluate(() => {
+    const colors = new Set(),
+      orig = cube;
+    cube = (...a) => colors.add(a[6]);
+    scene();
+    cube = orig;
+    return { figures, vest: colors.has(0xff8126) };
+  });
+  assert.deepEqual(plain, { figures: null, vest: true });
+  assert.deepEqual(plainErrors, []);
+  await plainPage.close();
   // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
   // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
   await page.goto(server.url + "__keret");

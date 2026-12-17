@@ -12,6 +12,8 @@ A társasháztesztek az elégtelen kapacitás elutasítását, a szintenként k�
 
 Az npm run test:browser a Vite JS API-jával újraépíti a dist könyvtárat, a tests/static-server.mjs helyi kiszolgálójáról tölti be, ideiglenes Chrome-profilt nyit, ellenőrzi a WebGL indulását és V váltást. Valós billentyűnyomásokkal ellenőrzi, hogy izometrikus nézetben mind a négy kameraállásban a W felfelé, a D jobbra, az S lefelé, az A balra viszi a szerelőt a képernyőn; vizsgálja az NPC melletti elhaladást, a megállást és a tolatást; ellenőrzi a járdán közlekedő szereplőket és a régi mentés ismételt betöltését is. Közvetlen játékfüggvényekkel köt be egy házat. Külön sandbox keretben (a kiszolgáló /__keret oldalába ágyazva, mert Chrome nem enged about:blank alól helyi címre mutató keretet) valós kattintással és egérmozgással vizsgálja a tartalék vezérlést. A tesztkód a `window.__game` és a `G` hatókörében fut, így a játék neveit (g, me, fresh, cube …) közvetlenül használhatja; a rajzolófüggvények felülírása a renderer `testHooks` objektumába kerül. A teszt nem helyettesíti a tényleges gyaloglást, az összes kattintást és a grafikai szemlét.
 
+A tests/figures.test.mjs a tools/model-pipeline/figures.py által generált GLB-ket ellenőrzi (27 csont Mixamo-névvel, színes, skinnelt háló, talp y = 0-n, eltérő magasságok, együtt 1 MB alatt); a tests/characters.test.mjs a világba illesztést, a lépésütemet, a guggolás feltételét és a markWork állapotfigyelését. A böngészőteszt a betöltött modellek helyét, talpmagasságát és magasságát, a gyorsulást és kifutást, a sétát, a guggolást a tálcánál és munka után, a rejtést FPS-ben és autóban, az új pályához igazodást, valamint a modellkérések letiltásakor a kockás tartalékot vizsgálja.
+
 ## Kézi kiadási ellenőrzés
 
 | Próba | Várt eredmény |
@@ -28,6 +30,7 @@ Az npm run test:browser a Vite JS API-jával újraépíti a dist könyvtárat, a
 | Két osztószint és szálkötés-típusok | Az első és második szint elkülönül, a Vágott/Átmenő/Csatlakozó típus látható |
 | Hibaindítás és javítás | A térkép, fejléc és javításszám követi a változást |
 | Frissítés félbehagyott kábelezésnél | Az első pont és a kézben lévő eszköz visszatér |
+| Izometrikus séta négy irányba, kötéstálca, E kábelrögzítéssel, V és autó | A szerelő és a járókelők lépnek, talpuk a talajon; a tálcánál és munka után guggol; FPS-ben és autóban a szerelő modellje nem látszik |
 | Legalább két külön doboz D1 osztóval | Az egyik ág hibája nem táplálhatja a másikat. Regressziós teszt védi |
 
 ## Hibakeresés

@@ -88,6 +88,7 @@ export function life(t) {
     let k = kind == 1 ? 0xdf8734 : 0x935335;
     m(0, 0, 0.005, 0.111, 0.063, 0.003, 0x4b6068);
     if (!kind) {
+      if (G.figures) continue;
       let shirt = [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],
         skin = [0xf4bf91, 0xc98d68, 0x9c6a4d, 0xe7b08c][i % 4],
         hair = [0x543b32, 0x292c33, 0x71533c, 0x342b28][i % 4];

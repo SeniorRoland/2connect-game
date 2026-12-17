@@ -30,6 +30,17 @@ Windowson a `start.bat` ugyanezt teszi (első indításkor telepít is). Nyisd m
 
 A böngészőteszt alapértelmezésben telepített Chrome-ot keres. Másik Chromium esetén PowerShellben például `$env:CHROME_PATH = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"`, majd `npm.cmd run test:browser`. A playwright-core nem tölt le böngészőt.
 
+## A szereplők modelljei
+
+A szerelő és a négy járókelő kódból generált, kockás (4 cm-es voxel), 27 csontos GLB-modell a public/models/ mappában; a játék a GLTFLoaderrel tölti be, és csontforgatással mozgatja. A modelleket a tools/model-pipeline Python-szkriptjei készítik (a petike-a-parkban projekt rig.py-ja alapján); a GLB-t ne szerkeszd kézzel, hanem a tools/model-pipeline/figures.py figuraleírását írd át, és generáld újra:
+
+```powershell
+pip install -r tools/model-pipeline/requirements.txt
+python tools/model-pipeline/figures.py
+```
+
+Ha a modellek nem töltődnek be, a játék a régi kockás figurákkal fut tovább.
+
 ## Merre tovább?
 
 - [Játékos kézikönyv](docs/JATEK.md) – első bekötés, osztás, irányítás, javítás.
