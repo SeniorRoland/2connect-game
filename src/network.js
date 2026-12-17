@@ -1,6 +1,10 @@
-const node = (id) => g.nodes.find((n) => n.id == id),
-  incoming = (n) => g.edges.filter((e) => e.b == n.id),
-  out = (n) => g.edges.filter((e) => e.a == n.id),
+import { G } from "./state.js";
+import { types } from "./state.js";
+import { say } from "./runtime.js";
+
+export const node = (id) => G.g.nodes.find((n) => n.id == id),
+  incoming = (n) => G.g.edges.filter((e) => e.b == n.id),
+  out = (n) => G.g.edges.filter((e) => e.a == n.id),
   fib = (e) =>
     Array.from(
       { length: types[e.k][0] * types[e.k][1] },
@@ -12,23 +16,23 @@ const node = (id) => g.nodes.find((n) => n.id == id),
         "·Sz" +
         (1 + (j % types[e.k][1])),
     );
-const signalKey = (n, f) => (f.startsWith("D") ? n.id + "/" + f : f);
-const apartmentCount = (n) => (n.t == "H" ? n.apartments || 1 : 1);
-const houseFloors = (n) =>
+export const signalKey = (n, f) => (f.startsWith("D") ? n.id + "/" + f : f);
+export const apartmentCount = (n) => (n.t == "H" ? n.apartments || 1 : 1);
+export const houseFloors = (n) =>
   apartmentCount(n) > 1 ? Math.ceil(apartmentCount(n) / 2) : 1;
-const houseLabel = (n) =>
+export const houseLabel = (n) =>
   n.id + (n.t == "H" ? " (" + apartmentCount(n) + " lakásos)" : "");
-const receivedFibers = (n) =>
+export const receivedFibers = (n) =>
   incoming(n)
     .filter((e) => !e.bad)
-    .flatMap((e) => fib(e).filter((f) => live.has(f)));
-const linkType = (a, b) =>
+    .flatMap((e) => fib(e).filter((f) => G.live.has(f)));
+export const linkType = (a, b) =>
   b == "CUT"
     ? "Vágott"
     : a.startsWith("D") || b.startsWith("D")
       ? "Csatlakozó"
       : "Átmenő";
-const splitterDepth = (n, d, seen = new Set()) => {
+export const splitterDepth = (n, d, seen = new Set()) => {
   let i = +d.slice(1) - 1;
   if (!d.startsWith("D") || i < 0 || i >= n.sp.length || seen.has(d)) return 0;
   seen.add(d);
@@ -42,9 +46,9 @@ const splitterDepth = (n, d, seen = new Set()) => {
   }
   return 0;
 };
-function trace() {
-  live = new Set();
-  active = new Set(["K"]);
+export function trace() {
+  G.live = new Set();
+  G.active = new Set(["K"]);
   let previous = new Map();
   let q = out(node("K")).flatMap(fib);
   function push(next, source, at) {
@@ -53,11 +57,11 @@ function trace() {
   }
   while (q.length) {
     let f = q.pop();
-    if (live.has(f)) continue;
-    live.add(f);
-    for (let n of g.nodes) {
+    if (G.live.has(f)) continue;
+    G.live.add(f);
+    for (let n of G.g.nodes) {
       if (n.t != "H" && incoming(n).some((e) => !e.bad && fib(e).includes(f)))
-        active.add(n.id);
+        G.active.add(n.id);
       for (let [a, b] of n.links) {
         if (b == "CUT") continue;
         if (
@@ -74,15 +78,15 @@ function trace() {
       }
     }
   }
-  for (let n of g.nodes)
+  for (let n of G.g.nodes)
     if (n.t == "H" && receivedFibers(n).length >= apartmentCount(n))
-      active.add(n.id);
+      G.active.add(n.id);
   awardConnections(previous);
 }
-function awardConnections(previous) {
-  let houses = g.nodes.filter((n) => n.t == "H" && active.has(n.id));
-  if (!g.progress) {
-    g.progress = { xp: 0, rewarded: houses.map((n) => n.id) };
+export function awardConnections(previous) {
+  let houses = G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id));
+  if (!G.g.progress) {
+    G.g.progress = { xp: 0, rewarded: houses.map((n) => n.id) };
     return;
   }
   let paths = new Map(),
@@ -90,7 +94,7 @@ function awardConnections(previous) {
     costs = new Map();
   for (let h of houses) {
     let edge = incoming(h).find(
-      (e) => !e.bad && fib(e).some((f) => live.has(f)),
+      (e) => !e.bad && fib(e).some((f) => G.live.has(f)),
     );
     if (!edge) continue;
     let pending = receivedFibers(h),
@@ -102,7 +106,7 @@ function awardConnections(previous) {
       seen.add(f);
       let cable = /^C(\d+)·/.exec(f);
       if (cable) {
-        let e = g.edges.find((item) => item.id == +cable[1]);
+        let e = G.g.edges.find((item) => item.id == +cable[1]);
         if (e) {
           let key = "C" + e.id,
             a = node(e.a),
@@ -134,14 +138,14 @@ function awardConnections(previous) {
   }
   let awarded = [];
   for (let h of houses) {
-    if (g.progress.rewarded.includes(h.id) || !paths.has(h.id)) continue;
+    if (G.g.progress.rewarded.includes(h.id) || !paths.has(h.id)) continue;
     let cost = [...paths.get(h.id)].reduce(
       (sum, key) => sum + costs.get(key) / usage.get(key),
       0,
     );
     let xp = Math.max(1, Math.round(1000 / (1 + cost)));
-    g.progress.xp += xp;
-    g.progress.rewarded.push(h.id);
+    G.g.progress.xp += xp;
+    G.g.progress.rewarded.push(h.id);
     awarded.push(h.id + ": +" + xp + " XP");
   }
   if (awarded.length && typeof say == "function") say(awarded.join(" · "));

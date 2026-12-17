@@ -1,4 +1,6 @@
-const cv = document.querySelector("#hud"),
+export const G = {};
+
+export const cv = document.querySelector("#hud"),
   c = cv.getContext("2d"),
   ui = document.querySelector("aside"),
   pick = (a) => a[Math.floor(Math.random() * a.length)],
@@ -12,18 +14,18 @@ const cv = document.querySelector("#hud"),
   splitterTypes = ["PLC", "FBT"],
   boxTypes = ["Kötődoboz"],
   $ = (id) => document.getElementById(id);
-let g,
-  sel,
-  view,
-  start,
-  live,
-  active,
-  rot = 0,
-  z = 1,
-  dx = 0,
-  dy = 0,
-  S,
-  W,
-  H,
-  hits,
-  drag;
+G.g = undefined;
+G.sel = undefined;
+G.view = undefined;
+G.start = undefined;
+G.live = undefined;
+G.active = undefined;
+G.rot = 0;
+G.z = 1;
+G.dx = 0;
+G.dy = 0;
+export let S;
+G.W = undefined;
+G.H = undefined;
+export let hits;
+export let drag;

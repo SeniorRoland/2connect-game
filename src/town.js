@@ -1,6 +1,10 @@
-const roadHalf = 0.5,
+import { G } from "./state.js";
+import { pick } from "./state.js";
+import { init } from "./runtime.js";
+
+export const roadHalf = 0.5,
   shoulderHalf = 0.71;
-const oldRoads = [-3, 0, 3].flatMap((v) =>
+export const oldRoads = [-3, 0, 3].flatMap((v) =>
   [0, 1].map((axis) =>
     Array.from({ length: 46 }, (_, i) => {
       let t = -5.625 + i * 0.25;
@@ -8,8 +12,8 @@ const oldRoads = [-3, 0, 3].flatMap((v) =>
     }),
   ),
 );
-const roads = () => g.roads || oldRoads;
-function roadDistance(x, y, road) {
+export const roads = () => G.g.roads || oldRoads;
+export function roadDistance(x, y, road) {
   let best = Infinity;
   for (let i = 1; i < road.length; i++) {
     let [ax, ay] = road[i - 1],
@@ -24,14 +28,14 @@ function roadDistance(x, y, road) {
   }
   return best;
 }
-function treeAllowed(x, y, existing = g.trees) {
+export function treeAllowed(x, y, existing = G.g.trees) {
   if (
     Math.abs(x) > 5.35 ||
     Math.abs(y) > 5.35 ||
     roads().some((road) => roadDistance(x, y, road) < shoulderHalf + 0.24)
   )
     return false;
-  for (let n of g.nodes) {
+  for (let n of G.g.nodes) {
     let dx = x - n.x,
       dy = y - n.y;
     if (n.t == "H" || n.t == "K") {
@@ -46,30 +50,30 @@ function treeAllowed(x, y, existing = g.trees) {
   }
   return !existing.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.5);
 }
-function cleanTrees() {
-  let old = g.trees || [];
-  g.trees = [];
-  for (let tree of old) if (treeAllowed(tree[0], tree[1])) g.trees.push(tree);
+export function cleanTrees() {
+  let old = G.g.trees || [];
+  G.g.trees = [];
+  for (let tree of old) if (treeAllowed(tree[0], tree[1])) G.g.trees.push(tree);
 }
-function plantTrees() {
+export function plantTrees() {
   cleanTrees();
-  for (let n of g.nodes.filter((n) => n.t == "H")) {
+  for (let n of G.g.nodes.filter((n) => n.t == "H")) {
     let angle = ((+n.id.slice(1) % 4) * Math.PI) / 2;
     for (let side of [-1, 1]) {
       let x = n.x - Math.sin(angle) * side * 0.72,
         y = n.y + Math.cos(angle) * side * 0.72;
-      if (treeAllowed(x, y)) g.trees.push([x, y, 0.8]);
+      if (treeAllowed(x, y)) G.g.trees.push([x, y, 0.8]);
     }
   }
-  g.treeLayout = 1;
+  G.g.treeLayout = 1;
 }
-function bendTown(x, y) {
+export function bendTown(x, y) {
   return [
     x + 0.06 * y + 0.22 * Math.sin(y * 0.5) + 0.1 * Math.sin(y * 1.15),
     y + 0.03 * x + 0.22 * Math.sin(x * 0.52 + 0.3) + 0.08 * Math.sin(x * 1.1),
   ];
 }
-function makeRoads() {
+export function makeRoads() {
   return [-3, 0, 3].flatMap((v) =>
     [0, 1].map((axis) =>
       Array.from({ length: 46 }, (_, i) => {
@@ -82,8 +86,8 @@ function makeRoads() {
     ),
   );
 }
-function upgradeTown() {
-  if (g.townGeometry == 2) return;
+export function upgradeTown() {
+  if (G.g.townGeometry == 2) return;
   const lot = (x, y) => {
     let cx = Math.round(x / 3) * 3,
       cy = Math.round(y / 3) * 3;
@@ -96,7 +100,7 @@ function upgradeTown() {
       return null;
     return [cx + Math.sign(x - cx) * 1.08, cy + Math.sign(y - cy) * 1.08];
   };
-  for (let n of g.nodes) {
+  for (let n of G.g.nodes) {
     if (n.t == "O") {
       n.x += 0.65;
       n.y += 0.65;
@@ -110,15 +114,15 @@ function upgradeTown() {
       if (p) [n.x, n.y] = p;
     }
   }
-  for (let tree of g.trees || []) {
+  for (let tree of G.g.trees || []) {
     let p = lot(tree[0], tree[1]);
     if (p) [tree[0], tree[1]] = p;
   }
-  g.townGeometry = 2;
+  G.g.townGeometry = 2;
 }
-function fresh(count) {
+export function fresh(count) {
   let houseCount = count;
-  g = {
+  G.g = {
     town:
       pick(["Berek", "Nyír", "Dió", "Fenyő", "Kő"]) +
       pick(["liget", "falva", "háza", "patak"]),
@@ -145,11 +149,11 @@ function fresh(count) {
     progress: { xp: 0, rewarded: [] },
   };
   let add = (t, x, y) =>
-    g.nodes.push({
+    G.g.nodes.push({
       t,
       x,
       y,
-      id: t + (t == "K" ? "" : 1 + g.nodes.filter((n) => n.t == t).length),
+      id: t + (t == "K" ? "" : 1 + G.g.nodes.filter((n) => n.t == t).length),
       roof: pick(["#c45538", "#516580", "#df7940", "#487a88"]),
       links: [],
       box: false,
@@ -173,12 +177,12 @@ function fresh(count) {
       for (let a of [-1, 1])
         for (let b of [-1, 1]) lots.push([x + a * 1.08, y + b * 1.08]);
     }
-  if (!g.nodes.some((n) => n.t == "A")) add("A", 0.65, -0.65);
+  if (!G.g.nodes.some((n) => n.t == "A")) add("A", 0.65, -0.65);
   while (lots.length) {
     let [x, y] = lots.splice(Math.floor(Math.random() * lots.length), 1)[0];
     if (count-- > 0) add("H", x, y);
   }
-  for (let n of g.nodes.filter((n) => n.t == "H")) {
+  for (let n of G.g.nodes.filter((n) => n.t == "H")) {
     let number = +n.id.slice(1);
     n.apartments =
       number == (houseCount >= 4 ? 4 : houseCount >= 2 ? 2 : 0) ||
@@ -187,13 +191,13 @@ function fresh(count) {
         : 1;
     n.houseSize = n.apartments > 1 ? 1 : number % 2 ? 0.86 : 1;
   }
-  g.roads = makeRoads();
-  for (let n of g.nodes) if (n.t != "K") [n.x, n.y] = bendTown(n.x, n.y);
+  G.g.roads = makeRoads();
+  for (let n of G.g.nodes) if (n.t != "K") [n.x, n.y] = bendTown(n.x, n.y);
   plantTrees();
-  sel = "K";
-  view = "home";
-  start = null;
-  dx = dy = rot = 0;
-  z = 1;
+  G.sel = "K";
+  G.view = "home";
+  G.start = null;
+  G.dx = G.dy = G.rot = 0;
+  G.z = 1;
   init();
 }

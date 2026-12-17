@@ -1,5 +1,20 @@
-function panel(title, body) {
-  keys = {};
+import { G } from "./state.js";
+import { boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
+import {
+  apartmentCount,
+  fib,
+  incoming,
+  node,
+  out,
+  receivedFibers,
+  trace,
+} from "./network.js";
+import { btn, hide, save, say } from "./runtime.js";
+import { cargoLabel } from "./vehicle.js";
+import { detachSplitter } from "./tray.js";
+
+export function panel(title, body) {
+  G.keys = {};
   ui.hidden = false;
   ui.innerHTML =
     '<div style="float:right">' +
@@ -9,76 +24,82 @@ function panel(title, body) {
     "</h2>" +
     body;
 }
-function ensureInventory() {
-  if (!g.carried) {
-    g.carried = {
+export function ensureInventory() {
+  if (!G.g.carried) {
+    G.g.carried = {
       cables: types.map(() => 0),
       boxes: boxTypes.map(() => 0),
       splitters: splitterTypes.map(() => sizes.map(() => 0)),
     };
-    if (hand == "Doboz") g.carried.boxes[0]++;
-    else if (hand && types[g.tool]) g.carried.cables[g.tool]++;
-    sizes.forEach((s, i) => (g.carried.splitters[0][i] = g.bag?.[i] || 0));
+    if (G.hand == "Doboz") G.g.carried.boxes[0]++;
+    else if (G.hand && types[G.g.tool]) G.g.carried.cables[G.g.tool]++;
+    sizes.forEach((s, i) => (G.g.carried.splitters[0][i] = G.g.bag?.[i] || 0));
   }
-  if (!g.splitFBT) g.splitFBT = [14, 10, 6];
+  if (!G.g.splitFBT) G.g.splitFBT = [14, 10, 6];
 }
-function nearRear() {
-  let dx = me.x - van.x,
-    dy = me.y - van.y,
-    forward = dx * Math.cos(van.a) + dy * Math.sin(van.a),
-    sideways = -dx * Math.sin(van.a) + dy * Math.cos(van.a);
+export function nearRear() {
+  let dx = G.me.x - G.van.x,
+    dy = G.me.y - G.van.y,
+    forward = dx * Math.cos(G.van.a) + dy * Math.sin(G.van.a),
+    sideways = -dx * Math.sin(G.van.a) + dy * Math.cos(G.van.a);
   return forward < -0.32 && forward > -1.05 && Math.abs(sideways) < 0.55;
 }
-let cargoSection = null;
-function openCargo() {
-  if (ride || start || !nearRear())
+G.cargoSection = null;
+export function openCargo() {
+  if (G.ride || G.start || !nearRear())
     return say("Állj az autó hátsó ajtajához gyalog.");
-  doorOpen = !doorOpen;
-  cargoSection = null;
-  if (doorOpen && mode == 2) inventory();
-  else if (doorOpen) say("Nézz egy feliratozott tárolóra, majd nyomj E-t.");
+  G.doorOpen = !G.doorOpen;
+  G.cargoSection = null;
+  if (G.doorOpen && G.mode == 2) inventory();
+  else if (G.doorOpen) say("Nézz egy feliratozott tárolóra, majd nyomj E-t.");
   else say("A hátsó ajtó bezárva.");
 }
-function transfer(kind, i, tech, direction) {
-  if (start) return say("Előbb fejezd be vagy vond vissza a kábelt.");
-  if (ride || !doorOpen || !nearRear())
+export function transfer(kind, i, tech, direction) {
+  if (G.start) return say("Előbb fejezd be vagy vond vissza a kábelt.");
+  if (G.ride || !G.doorOpen || !nearRear())
     return say("A pakoláshoz nyisd ki a hátsó ajtót, és állj mögé.");
   ensureInventory();
   let stock, carried;
   if (kind == "cable" && types[i]) {
-    stock = g.stock;
-    carried = g.carried.cables;
+    stock = G.g.stock;
+    carried = G.g.carried.cables;
   } else if (kind == "box" && i == 0) {
-    if (direction == 1 && g.boxes > 0) {
-      g.boxes--;
-      g.carried.boxes[0]++;
-    } else if (direction == -1 && g.carried.boxes[0] > 0) {
-      g.boxes++;
-      g.carried.boxes[0]--;
-      if (!g.carried.boxes[0] && hand == "Doboz") hand = "";
+    if (direction == 1 && G.g.boxes > 0) {
+      G.g.boxes--;
+      G.g.carried.boxes[0]++;
+    } else if (direction == -1 && G.g.carried.boxes[0] > 0) {
+      G.g.boxes++;
+      G.g.carried.boxes[0]--;
+      if (!G.g.carried.boxes[0] && G.hand == "Doboz") G.hand = "";
     } else return say("Nincs áthelyezhető kötődoboz.");
     save();
     return inventory();
   } else if (kind == "splitter" && sizes[i] && splitterTypes[tech]) {
-    stock = tech == 0 ? g.split : g.splitFBT;
-    carried = g.carried.splitters[tech];
+    stock = tech == 0 ? G.g.split : G.g.splitFBT;
+    carried = G.g.carried.splitters[tech];
   } else return say("Ismeretlen felszerelés.");
   let source = direction == 1 ? stock : carried,
     destination = direction == 1 ? carried : stock;
   if (!source[i]) return say("Nincs áthelyezhető felszerelés.");
   source[i]--;
   destination[i]++;
-  if (kind == "cable" && !carried[i] && hand && hand != "Doboz" && g.tool == i)
-    hand = "";
+  if (
+    kind == "cable" &&
+    !carried[i] &&
+    G.hand &&
+    G.hand != "Doboz" &&
+    G.g.tool == i
+  )
+    G.hand = "";
   save();
   inventory();
 }
-function inventory(section = cargoSection) {
-  if (ride || !doorOpen || !nearRear())
+export function inventory(section = G.cargoSection) {
+  if (G.ride || !G.doorOpen || !nearRear())
     return say("A raktérhez nyisd ki a hátsó ajtót, és állj mögé.");
-  cargoSection = section;
+  G.cargoSection = section;
   ensureInventory();
-  view = "bag";
+  G.view = "bag";
   let row = (name, stock, carried, kind, i, tech = 0) =>
     "<p>" +
     name +
@@ -95,24 +116,30 @@ function inventory(section = cargoSection) {
       : "Nyitott hátsó raktér és inventori",
     '<div class="cargo-display" aria-label="A raktér tartalma">' +
       '<div><span class="cargo-icon">◉</span><b>Kábeldobok</b><br>' +
-      g.stock.reduce((a, b) => a + b, 0) +
+      G.g.stock.reduce((a, b) => a + b, 0) +
       ' db</div><div><span class="cargo-icon">▣</span><b>Kötődobozok</b><br>' +
-      g.boxes +
+      G.g.boxes +
       ' db</div><div><span class="cargo-icon">⑂</span><b>Osztók</b><br>' +
-      [...g.split, ...g.splitFBT].reduce((a, b) => a + b, 0) +
+      [...G.g.split, ...G.g.splitFBT].reduce((a, b) => a + b, 0) +
       " db</div></div>" +
       "<p>Több felszerelést is felvehetsz. Kiválasztás: I.</p>" +
       (!section || section == "cable"
         ? "<h3>Kábelek</h3>" +
           types
             .map((t, i) =>
-              row(t.join(" × "), g.stock[i], g.carried.cables[i], "cable", i),
+              row(
+                t.join(" × "),
+                G.g.stock[i],
+                G.g.carried.cables[i],
+                "cable",
+                i,
+              ),
             )
             .join("")
         : "") +
       (!section || section == "box"
         ? "<h3>Passzív berendezések</h3>" +
-          row(boxTypes[0], g.boxes, g.carried.boxes[0], "box", 0)
+          row(boxTypes[0], G.g.boxes, G.g.carried.boxes[0], "box", 0)
         : "") +
       (!section || section == "splitter"
         ? "<h3>Osztók</h3>" +
@@ -122,8 +149,8 @@ function inventory(section = cargoSection) {
                 .map((s, i) =>
                   row(
                     tech + " 1:" + s,
-                    (t == 0 ? g.split : g.splitFBT)[i],
-                    g.carried.splitters[t][i],
+                    (t == 0 ? G.g.split : G.g.splitFBT)[i],
+                    G.g.carried.splitters[t][i],
                     "splitter",
                     i,
                     t,
@@ -136,14 +163,14 @@ function inventory(section = cargoSection) {
       btn("Inventori megtekintése · I", "showCarried()"),
   );
 }
-function showCarried() {
+export function showCarried() {
   ensureInventory();
-  view = "inventory";
+  G.view = "inventory";
   let cableButtons = types
     .map((t, i) =>
-      g.carried.cables[i]
+      G.g.carried.cables[i]
         ? btn(
-            "Kábel " + t.join(" × ") + " · " + g.carried.cables[i] + " db",
+            "Kábel " + t.join(" × ") + " · " + G.g.carried.cables[i] + " db",
             "equip('cable'," + i + ")",
           )
         : "",
@@ -151,9 +178,9 @@ function showCarried() {
     .join("");
   let boxButtons = boxTypes
     .map((name, i) =>
-      g.carried.boxes[i]
+      G.g.carried.boxes[i]
         ? btn(
-            name + " · " + g.carried.boxes[i] + " db",
+            name + " · " + G.g.carried.boxes[i] + " db",
             "equip('box'," + i + ")",
           )
         : "",
@@ -169,7 +196,7 @@ function showCarried() {
             " 1:" +
             size +
             " · " +
-            g.carried.splitters[t][i] +
+            G.g.carried.splitters[t][i] +
             " db</p>",
         )
         .join(""),
@@ -178,9 +205,9 @@ function showCarried() {
   panel(
     "Inventori",
     "<p>Kiválasztva: " +
-      (hand || "semmi") +
+      (G.hand || "semmi") +
       "</p>" +
-      (start
+      (G.start
         ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable()")
         : "") +
       "<h3>Kábelek</h3>" +
@@ -192,83 +219,87 @@ function showCarried() {
       btn("Kiválasztás megszüntetése", "equip('none',0)"),
   );
 }
-function cancelCable() {
-  if (!start) return;
-  start = null;
+export function cancelCable() {
+  if (!G.start) return;
+  G.start = null;
   save();
   hide();
   say("Kábellehelyezés megszakítva; a kábel az inventoriban maradt.");
 }
-function equip(kind, i) {
-  if (start) return say("Előbb fejezd be vagy vond vissza a kábelt.");
+export function equip(kind, i) {
+  if (G.start) return say("Előbb fejezd be vagy vond vissza a kábelt.");
   ensureInventory();
-  if (kind == "cable" && g.carried.cables[i] > 0 && types[i]) {
-    g.tool = i;
-    hand = "Kábel " + types[i].join("×");
-  } else if (kind == "box" && i == 0 && g.carried.boxes[i] > 0) hand = "Doboz";
-  else if (kind == "none") hand = "";
+  if (kind == "cable" && G.g.carried.cables[i] > 0 && types[i]) {
+    G.g.tool = i;
+    G.hand = "Kábel " + types[i].join("×");
+  } else if (kind == "box" && i == 0 && G.g.carried.boxes[i] > 0)
+    G.hand = "Doboz";
+  else if (kind == "none") G.hand = "";
   else return say("Ez a felszerelés nincs az inventoriban.");
   save();
   hide();
 }
-function take(i) {
+export function take(i) {
   if (i == -1) return equip("none", 0);
   let kind = i == 4 ? "box" : "cable",
     index = i == 4 ? 0 : i;
   transfer(kind, index, 0, 1);
   equip(kind, index);
 }
-function act() {
-  if (ride || !near) return;
+export function act() {
+  if (G.ride || !G.near) return;
   ensureInventory();
-  let n = near;
-  if (hand == "Doboz") {
+  let n = G.near;
+  if (G.hand == "Doboz") {
     if (!"OA".includes(n.t) || n.box)
       return say("Szabad oszlop vagy akna kell.");
-    if (!g.carried.boxes[0]) return say("Nincs kötődoboz az inventoriban.");
+    if (!G.g.carried.boxes[0]) return say("Nincs kötődoboz az inventoriban.");
     n.box = true;
     n.boxType = "Kötődoboz";
-    g.carried.boxes[0]--;
-    hand = "";
+    G.g.carried.boxes[0]--;
+    G.hand = "";
     say("Kötődoboz felszerelve");
-  } else if (hand) {
-    if (!start) {
+  } else if (G.hand) {
+    if (!G.start) {
       if (n.t == "H" || (n.t != "K" && !incoming(n).length))
         return say("A központból vagy betáplált pontból indulj.");
-      start = n.id;
+      G.start = n.id;
       say("Első vég rögzítve. X: lehelyezés megszakítása.");
     } else {
       if (
         !["KO", "OO", "OA", "AO", "AA", "OH", "AH"].includes(
-          node(start).t + n.t,
+          node(G.start).t + n.t,
         ) ||
         incoming(n).length
       )
         return say("Másik, szabad végpontot válassz.");
-      if (!g.carried.cables[g.tool])
+      if (!G.g.carried.cables[G.g.tool])
         return say("Nincs kiválasztott kábel az inventoriban.");
-      if (n.t == "H" && types[g.tool][0] * types[g.tool][1] < apartmentCount(n))
+      if (
+        n.t == "H" &&
+        types[G.g.tool][0] * types[G.g.tool][1] < apartmentCount(n)
+      )
         return say(
           "Ehhez a házhoz legalább " +
             apartmentCount(n) +
             " szálas bekötőkábel szükséges.",
         );
-      g.edges.push({ a: start, b: n.id, id: ++g.serial, k: g.tool });
-      g.carried.cables[g.tool]--;
-      hand = "";
-      start = null;
+      G.g.edges.push({ a: G.start, b: n.id, id: ++G.g.serial, k: G.g.tool });
+      G.g.carried.cables[G.g.tool]--;
+      G.hand = "";
+      G.start = null;
       say("Kábel rögzítve");
     }
   } else inspect(n);
   trace();
   save();
 }
-function inspect(n) {
-  sel = n.id;
-  view = "node";
+export function inspect(n) {
+  G.sel = n.id;
+  G.view = "node";
   panel(
-    "Hálózati pont · " + sel,
-    (active.has(sel) ? "● Van jel" : "Nincs jel") +
+    "Hálózati pont · " + G.sel,
+    (G.active.has(G.sel) ? "● Van jel" : "Nincs jel") +
       (n.t == "H" && apartmentCount(n) > 1
         ? "<p>" +
           apartmentCount(n) +
@@ -287,25 +318,25 @@ function inspect(n) {
           ? "<p>Hozz kötődobozt az autóból.</p>"
           : "") +
       btn("Felszerelés kiválasztása · I", "showCarried()") +
-      (!start && !hand
+      (!G.start && !G.hand
         ? "<h3>Használat az inventoriból</h3>" +
           types
             .map((t, i) =>
-              g.carried.cables[i]
+              G.g.carried.cables[i]
                 ? btn(
                     "Kábel " +
                       t.join(" × ") +
                       " indítása (" +
-                      g.carried.cables[i] +
+                      G.g.carried.cables[i] +
                       ")",
                     "equipAndAct('cable'," + i + ")",
                   )
                 : "",
             )
             .join("") +
-          (!n.box && "OA".includes(n.t) && g.carried.boxes[0]
+          (!n.box && "OA".includes(n.t) && G.g.carried.boxes[0]
             ? btn(
-                "Kötődoboz felszerelése (" + g.carried.boxes[0] + ")",
+                "Kötődoboz felszerelése (" + G.g.carried.boxes[0] + ")",
                 "equipAndAct('box',0)",
               )
             : "")
@@ -328,23 +359,23 @@ function inspect(n) {
         .join(""),
   );
 }
-function equipAndAct(kind, i) {
+export function equipAndAct(kind, i) {
   equip(kind, i);
-  if (hand) act();
+  if (G.hand) act();
 }
-function repair(id) {
-  g.edges.find((e) => e.id == id).bad = false;
-  g.repairs++;
+export function repair(id) {
+  G.g.edges.find((e) => e.id == id).bad = false;
+  G.g.repairs++;
   trace();
   save();
-  inspect(node(sel));
+  inspect(node(G.sel));
 }
-function cut(id) {
-  let e = g.edges.find((e) => e.id == id);
+export function cut(id) {
+  let e = G.g.edges.find((e) => e.id == id);
   let fibers = fib(e);
-  g.stock[e.k]++;
-  g.edges = g.edges.filter((a) => a != e);
-  for (let n of g.nodes) {
+  G.g.stock[e.k]++;
+  G.g.edges = G.g.edges.filter((a) => a != e);
+  for (let n of G.g.nodes) {
     let roots = n.links
       .filter((l) => fibers.includes(l[0]) && /^D\d+$/.test(l[1]))
       .map((l) => l[1]);
@@ -359,5 +390,5 @@ function cut(id) {
   }
   trace();
   save();
-  inspect(node(sel));
+  inspect(node(G.sel));
 }

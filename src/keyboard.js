@@ -1,8 +1,30 @@
-onkeydown = (e) => {
+import { G } from "./state.js";
+import { ui } from "./state.js";
+import { node } from "./network.js";
+import { cos, dist, hide, save, say, sin } from "./runtime.js";
+import { cargoTarget } from "./vehicle.js";
+import {
+  act,
+  cancelCable,
+  inventory,
+  nearRear,
+  openCargo,
+  showCarried,
+} from "./equipment.js";
+import { tray, trayUndo } from "./tray.js";
+import { menu } from "./menu.js";
+import { release } from "./pointer.js";
+
+export function setupKeyboard() {
+  window.onkeydown = onKeyDown;
+  window.onkeyup = (e) => delete G.keys[e.key.toLowerCase()];
+  window.onblur = () => (G.keys = {});
+}
+function onKeyDown(e) {
   let k = e.key.toLowerCase();
-  if (e.ctrlKey && k == "z" && view == "tray") {
+  if (e.ctrlKey && k == "z" && G.view == "tray") {
     e.preventDefault();
-    trayUndo(node(sel));
+    trayUndo(node(G.sel));
     return;
   }
   if (k == "escape") {
@@ -12,52 +34,50 @@ onkeydown = (e) => {
   }
   if (e.repeat || !ui.hidden) return;
   if (k == "m") {
-    view = view == "map" ? "play" : "map";
-    keys = {};
+    G.view = G.view == "map" ? "play" : "map";
+    G.keys = {};
     return;
   }
-  if (view != "play") return;
-  keys[k] = true;
-  if (k == "v") mode = mode == 1 ? 2 : 1;
+  if (G.view != "play") return;
+  G.keys[k] = true;
+  if (k == "v") G.mode = G.mode == 1 ? 2 : 1;
 
   if (k.startsWith("arrow")) e.preventDefault();
-  if (mode == 2 && k == "arrowright") turn++;
-  if (mode == 2 && k == "arrowleft") turn--;
+  if (G.mode == 2 && k == "arrowright") G.turn++;
+  if (G.mode == 2 && k == "arrowleft") G.turn--;
   if (k == "h") menu();
-  if (k == "i" && !ride) showCarried();
+  if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
   if (k == "e") {
     let cargo =
-      mode == 1 && !ride && doorOpen && nearRear() && !start
+      G.mode == 1 && !G.ride && G.doorOpen && nearRear() && !G.start
         ? cargoTarget()
         : null;
     if (cargo) inventory(cargo);
     else act();
   }
-  if (k == "t" && !ride && near?.box) {
-    sel = near.id;
-    chosen = "";
+  if (k == "t" && !G.ride && G.near?.box) {
+    G.sel = G.near.id;
+    G.chosen = "";
     tray();
   }
-  if (k == "b" && !ride && !start) openCargo();
-  if (k == "f" && !start && (ride || dist(me, van) < 0.88)) {
-    if (ride && Math.abs(vehicleSpeed) > 0.15) {
+  if (k == "b" && !G.ride && !G.start) openCargo();
+  if (k == "f" && !G.start && (G.ride || dist(G.me, G.van) < 0.88)) {
+    if (G.ride && Math.abs(G.vehicleSpeed) > 0.15) {
       say("Kiszállás előtt állj meg.");
       return;
     }
-    ride = !ride;
-    vehicleSpeed = 0;
-    wheelTurn = 0;
-    if (ride) {
-      doorOpen = false;
-      angle = van.a;
-      me = { x: van.x, y: van.y };
+    G.ride = !G.ride;
+    G.vehicleSpeed = 0;
+    G.wheelTurn = 0;
+    if (G.ride) {
+      G.doorOpen = false;
+      G.angle = G.van.a;
+      G.me = { x: G.van.x, y: G.van.y };
     } else {
-      me.x -= sin(angle) * 0.42;
-      me.y += cos(angle) * 0.42;
+      G.me.x -= sin(G.angle) * 0.42;
+      G.me.y += cos(G.angle) * 0.42;
     }
   }
   save();
-};
-onkeyup = (e) => delete keys[e.key.toLowerCase()];
-onblur = () => (keys = {});
+}

@@ -1,4 +1,4 @@
-function vehicleStep(speed, steer, throttle, steering, dt) {
+export function vehicleStep(speed, steer, throttle, steering, dt) {
   const approach = (value, target, amount) =>
     value < target
       ? Math.min(value + amount, target)
