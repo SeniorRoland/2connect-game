@@ -665,6 +665,8 @@ try {
     .filter({ hasText: "FBT 1:4" })
     .click();
   assert.equal(await page.evaluate(() => node("O2").splitters[0].tech), "FBT");
+  // Az osztó beszerelése nem indít a szülő szálon is kötésválasztást.
+  assert.equal(await page.evaluate(() => chosen), "");
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
   await page.locator("aside .splitter .unlink").click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
@@ -673,6 +675,52 @@ try {
     .getByRole("button", { name: "Visszavonás" })
     .click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  // Kötés húzással és két kattintással, a delegált kezelőkön át.
+  const linked = (a, b) =>
+    page.evaluate(
+      ([a, b]) =>
+        node("O2").links.some(
+          (l) => (l[0] == a && l[1] == b) || (l[0] == b && l[1] == a),
+        ),
+      [a, b],
+    );
+  // A házi kábel egyetlen szála felszabadul, majd újra kötjük.
+  const freeDrop = () =>
+    page.evaluate(() => {
+      node("O2").links = node("O2").links.filter(
+        (l) => !l.includes("C2·P1·Sz1"),
+      );
+      chosen = "";
+      tray();
+    });
+  await freeDrop();
+  await page.dragAndDrop('[id="C1·P1·Sz3"]', '[id="C2·P1·Sz1"]');
+  assert.ok(await linked("C1·P1·Sz3", "C2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
+  await freeDrop();
+  await page.locator('[id="C1·P1·Sz4"]').click();
+  await page.locator('[id="C2·P1·Sz1"]').click();
+  assert.ok(await linked("C1·P1·Sz4", "C2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
+  // Osztókimenetből és osztókimenetre húzás (az utóbbit korábban a böngésző eldobta).
+  await freeDrop();
+  await page.dragAndDrop('[id="D1·2"]', '[id="C2·P1·Sz1"]');
+  assert.ok(await linked("D1·2", "C2·P1·Sz1"));
+  await freeDrop();
+  await page.dragAndDrop('[id="C2·P1·Sz1"]', '[id="D1·3"]');
+  // Az osztókimenetre ejtés eljut a kötési szabályig (régen a böngésző eldobta);
+  // ebben az irányban a szabály – a kattintáshoz hasonlóan – elutasítja.
+  assert.match(
+    await page.evaluate(() => notice),
+    /Az osztóbemenetet bal oldali szálra vagy osztókimenetre kösd/,
+  );
+  assert.equal(await linked("D1·3", "C2·P1·Sz1"), false);
+  // Az eredeti bekötés visszaáll a következő (régi mentés) esethez.
+  await page.evaluate(() => {
+    port("C1·P1·Sz1", 0);
+    port("C2·P1·Sz1", 1);
+  });
+  assert.ok(await linked("C1·P1·Sz1", "C2·P1·Sz1"));
   await page.evaluate(() => {
     delete g.carried;
     delete g.splitFBT;
