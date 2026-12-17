@@ -39,7 +39,7 @@ export function crouchTarget(view, workUntil, now) {
 // előre dől, a talp vízszintes és a helyén marad, a karok előre nyúlnak (a petike bow() és ülés-számítása alapján).
 export function poseCrouch(r, k) {
   if (k < 0.001 || !r.hip[0]) return;
-  const lean = 0.55 * k, a = 1.4 * k, knee = 2.4 * k, b = knee - a,
+  const lean = 0.75 * k, a = 1.45 * k, knee = 2.55 * k, b = knee - a,
     thigh = r.hipH - r.kneeH,
     shin = r.kneeH - r.ankleH;
   r.inner.rotation.x += lean;

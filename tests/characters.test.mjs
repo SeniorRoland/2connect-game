@@ -6,7 +6,8 @@ installDom();
 const THREE = await import("three");
 const { G } = await import("../src/state.js");
 const town = await import("../src/town.js");
-const { METER, placeFigure, stepRate, crouchTarget, markWork } = await import("../src/characters.js");
+const { METER, placeFigure, stepRate, crouchTarget, markWork, poseCrouch } = await import("../src/characters.js");
+const { resetPose } = await import("../src/rig.js");
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 
@@ -45,4 +46,18 @@ test("markWork: csak állapotváltoztató művelet után", () => {
   markWork(() => { G.hand = "Kábel 1×1"; }, 100);
   assert.equal(G.workUntil, 1100);
   assert.equal(markWork(() => 7, 200), 7);
+});
+
+test("poseCrouch: képkockáról képkockára ugyanaz a póz, a lábfej vízszintes", () => {
+  const o = () => new THREE.Object3D();
+  const r = { hip: [o(), o()], knee: [o(), o()], foot: [o(), o()], sh: [o(), o()], inner: o(), elbow: [0, 0], hipH: 0.84, kneeH: 0.52, ankleH: 0.08 };
+  const frame = () => {
+    resetPose(r);
+    poseCrouch(r, 1);
+    return [r.hip[0].rotation.x, r.knee[0].rotation.x, r.foot[0].rotation.x, r.inner.position.y, r.inner.rotation.x];
+  };
+  const first = frame();
+  for (let i = 0; i < 5; i++) frame();
+  assert.deepEqual(frame(), first);
+  close(first[0] + first[1] + first[2] + first[4], 0);
 });

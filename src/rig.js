@@ -197,7 +197,7 @@ function liftShoulders(sm, rig, neck) {
   }
 }
 export function resetPose(r) {
-  for (const g of [...r.hip, ...r.knee, ...r.sh]) g.rotation.set(0, 0, 0);
+  for (const g of [...r.hip, ...r.knee, ...r.sh, ...(r.foot || [])]) g.rotation.set(0, 0, 0);   // a lábfej is (a petike az animate-ben nullázza)
   if (r.elbow) r.elbow[0] = r.elbow[1] = 0;
   r.inner.position.set(0, 0, 0); r.inner.rotation.set(0, 0, 0);
 }
