@@ -1104,10 +1104,15 @@ try {
     people.forEach((p) => Object.assign(p, { x: 9, y: 9 }));
     Object.assign(me, spot);
     await wait(60);
+    // képkockánként rögzítve: a gyorsulás fokozatos, a képkockák időzítésétől függetlenül
+    out.ramp = [];
+    const sample = () => {
+      out.ramp.push(walkSpeed);
+      if (out.ramp.length < 12) requestAnimationFrame(sample);
+    };
     key("w", true);
-    await wait(60);
-    out.s60 = walkSpeed;
-    await wait(240);
+    requestAnimationFrame(sample);
+    await wait(300);
     out.hip300 = figures.worker.hip[0].rotation.x;
     await wait(100);
     out.s400 = walkSpeed;
@@ -1176,7 +1181,12 @@ try {
     [0, 1, 2, 3].map((i) => i < figs.place.people.length),
   );
   assert.equal(figs.cubeVest, false);
-  assert.ok(figs.s60 > 0.2 * WALK_SPEED && figs.s60 < 0.7 * WALK_SPEED, "60 ms: " + figs.s60);
+  const ramp = figs.ramp.filter((v) => v > 0);
+  assert.ok(ramp[0] < 0.7 * WALK_SPEED, "első képkocka: " + figs.ramp);
+  assert.ok(
+    ramp.some((v) => v > 0.2 * WALK_SPEED && v < 0.7 * WALK_SPEED),
+    "fokozatos: " + figs.ramp,
+  );
   assert.ok(figs.s400 > 0.9 * WALK_SPEED, "400 ms: " + figs.s400);
   assert.ok(figs.hip300 != 0);
   assert.ok(figs.glide > 0.005, "kifutás: " + figs.glide);
