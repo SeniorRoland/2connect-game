@@ -121,7 +121,8 @@ export function setupPointer() {
   });
   window.addEventListener("mousemove", (e) => {
     if (!drag) return;
-    if (G.mode != 2 || G.view != "play") {
+    const held = drag.button == 1 ? 4 : 1;
+    if (G.mode != 2 || G.view != "play" || !(e.buttons & held)) {
       drag = null;
       return;
     }
@@ -133,4 +134,5 @@ export function setupPointer() {
     else panBy(dx, dy);
   });
   window.addEventListener("mouseup", () => (drag = null));
+  window.addEventListener("blur", () => (drag = null));
 }

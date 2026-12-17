@@ -165,17 +165,19 @@ export function drawPit(n) {
   }
 }
 
+// Izometrikus nézetben a szerelő (szemmagasságban vett) képe körüli feliratok
+// rejtve maradnak, hogy ne takarják; körülnézéskor is hozzá igazodik.
+export function hidesLabel(x, y, d, w) {
+  const [mx, my, , mw] = G.project(G.me.x, G.me.y, G.eye ?? 0.29);
+  return (
+    Math.abs((x / w - mx / mw) * G.W) < 90 &&
+    Math.abs((y / w - my / mw) * G.H) < (G.H * 0.55) / G.scale + 32
+  );
+}
 export function tag(n, h, s, bg, showNear = false) {
   if (testHooks.tag) return testHooks.tag(...arguments);
   let [x, y, d, w] = G.project(n.x, n.y, h);
-  if (
-    w < 0.1 ||
-    d > w ||
-    (!showNear &&
-      G.mode == 2 &&
-      Math.abs((x * G.W) / w) < 90 &&
-      Math.abs((y * G.H) / w) < (G.H * 0.55) / G.scale + 32)
-  )
+  if (w < 0.1 || d > w || (!showNear && G.mode == 2 && hidesLabel(x, y, d, w)))
     return;
   x = ((1 + x / w) * G.W) / 2;
   y = ((1 - y / w) * G.H) / 2;
@@ -216,6 +218,7 @@ export function scene() {
       G.ride && !iso
         ? G.me.y + 0.07 * sin(G.van.a) - 0.09 * cos(G.van.a)
         : G.me.y;
+  G.eye = eye;
   if (iso && G.look) {
     driverX = G.look.x;
     driverY = G.look.y;

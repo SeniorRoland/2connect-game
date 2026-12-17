@@ -251,6 +251,52 @@ try {
   await page.evaluate(() => {
     turn = camTurn = 0;
   });
+  // körülnézés után a feliratrejtés a szerelőhöz igazodik, nem a képközéphez
+  await page.evaluate(() => {
+    pan.x = 1.5;
+    pan.y = 0;
+    pan.t = 0;
+  });
+  await page.waitForTimeout(150);
+  assert.deepEqual(
+    await page.evaluate(() => [
+      hidesLabel(...project(look.x, look.y, 0.29)),
+      hidesLabel(...project(me.x, me.y, 0.29)),
+    ]),
+    [false, true],
+  );
+  // gomb nélküli egérmozgás (pl. ablakváltás után) nem folytatja a húzást
+  const stuck = await page.evaluate(() => {
+    const down = () =>
+        cv.dispatchEvent(
+          new MouseEvent("mousedown", {
+            button: 0,
+            buttons: 1,
+            clientX: 400,
+            clientY: 300,
+          }),
+        ),
+      move = (buttons, x) =>
+        dispatchEvent(
+          new MouseEvent("mousemove", { buttons, clientX: x, clientY: 300 }),
+        ),
+      size = () => Math.hypot(pan.x, pan.y);
+    pan.x = pan.y = 0;
+    down();
+    move(1, 480);
+    const held = size();
+    pan.x = pan.y = 0;
+    move(0, 560);
+    const released = size();
+    down();
+    dispatchEvent(new Event("blur"));
+    move(1, 480);
+    return [held > 0, released, size()];
+  });
+  assert.deepEqual(stuck, [true, 0, 0]);
+  await page.evaluate(() => {
+    pan.t = 99;
+  });
   // súgó és HUD az új irányítással
   await page.waitForFunction(() =>
     /Húzás\s*Körülnézés/.test(document.querySelector("footer").textContent),
