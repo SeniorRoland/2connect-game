@@ -20,8 +20,11 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 | W / S | FPS-ben és járműben előre / hátra |
 | A / D | Gyalogos FPS-ben oldalazás, járműben kormányzás |
 | V | Izometrikus és belső nézet váltása |
-| Bal / jobb nyíl | Izometrikus kamera negyedfordulata |
+| Bal / jobb nyíl | Izometrikus kamera negyedfordulata áttűnéssel; szabad szögből a következő sarok nézetre |
+| Középső egérgomb húzva | Izometrikus szabad forgatás |
+| Bal egérgomb húzva | Izometrikus körülnézés; pár másodperc múlva magától visszatér a szerelőre |
 | Görgő | Izometrikus nagyítás, kicsinyítés |
+| + / − / 0 | Izometrikus nagyítás, kicsinyítés, alaphelyzet |
 | Kattintás, egér vagy négy nyíl | FPS-ben körülnézés gyalogosan |
 | F | Beszállás az autó közelében vagy kiszállás |
 | B | Hátsó ajtó nyitása vagy zárása gyalog az autó mögött; izometrikus nézetben a raktárpanel is megnyílik |

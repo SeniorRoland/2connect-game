@@ -184,7 +184,7 @@ export function frame(time) {
                 : "Kattints középre")
           : G.ride
             ? "W S　Mozgás　 A D　Kormányzás"
-            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás") +
+            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás　 Húzás　Körülnézés") +
         "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
   requestAnimationFrame(frame);
 }

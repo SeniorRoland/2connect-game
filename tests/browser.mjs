@@ -251,6 +251,16 @@ try {
   await page.evaluate(() => {
     turn = camTurn = 0;
   });
+  // súgó és HUD az új irányítással
+  await page.waitForFunction(() =>
+    /Húzás\s*Körülnézés/.test(document.querySelector("footer").textContent),
+  );
+  await page.keyboard.press("h");
+  const help = await page.locator("aside").innerText();
+  assert.match(help, /középső egérgomb/i);
+  assert.match(help, /húzással körülnézhetsz/i);
+  assert.match(help, /\+ \/ − \/ 0/);
+  await page.keyboard.press("Escape");
   const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },
   });
