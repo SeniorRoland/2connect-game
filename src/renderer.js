@@ -572,6 +572,19 @@ export function scene() {
   ]) {
     let A = node(e.a),
       B = e.temp ? G.me : node(e.b);
+    // Az új településen a kamerától távoli kábel kimarad (kétméterenként
+    // mintavételezve, hogy a hosszú, részben látszó kábel ne tűnjön el).
+    if (newTown && !e.temp) {
+      const parts = Math.max(1, Math.ceil(dist(A, B) / 2));
+      let seen = false;
+      for (let i = 0; i <= parts && !seen; i++)
+        seen = near(
+          A.x + ((B.x - A.x) * i) / parts,
+          A.y + ((B.y - A.y) * i) / parts,
+          1,
+        );
+      if (!seen) continue;
+    }
     drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
   }
   mask.count = ghost.count = G.ghostCount;

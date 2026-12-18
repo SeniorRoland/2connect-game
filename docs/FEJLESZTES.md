@@ -4,6 +4,8 @@
 
 Az npm test a tests/*.test.mjs fájlokat futtatja. A tesztek a tényleges modulokat importálják; a tests/dom-shim.mjs minimális DOM-ot (vászon, panel, 2D-kontextus) ad, így a modulok Node-ban betölthetők. A modulok egy közös `G` állapoton osztoznak, ezért a tesztsegédek (`setup`, `inventorySetup`) példányai minden hívás előtt a saját pályájukat állítják vissza. A tests/actions.test.mjs azt ellenőrzi, hogy minden panelgomb regisztrált műveletet hív, és nincs szöveges eseménykezelő. Az esetek a pálya méretét, a 4×6 pászmahatárt, az 1:2 osztás leágazási és betáphibáját, javítását és kötésbontását, a két doboz osztóinak elkülönítését, valamint a maximális két szintű osztóhierarchiát fedik. A teszt nem ellenőrzi a teljes felhasználói felületet.
 
+Az új település tesztjei: a tests/terrain.test.mjs a terepmagasságot, a rámpa lejtését (legfeljebb 1:6), a lépcsőt, a támfalakat és a `canMove` szabályait, a tests/town.test.mjs a `fresh` településeket (előfizetők száma és megoszlása, panelházak 8–20 lakással, kezdőhely úton, készlet), a régi mentés betöltését és a 3-as geometria migrálásmentességét, a tests/props.test.mjs a telkek és díszletek elhelyezését (azonos szint, úttól távol), a lábnyomokat és a kiválogatást. A böngészőteszt az új település indulását (kockaszám 16 000 alatt), a régi rajz rögzített mintáját, a terepre rajzolt kábeleket, szereplőket, az autó szintváltási szabályát és a térképet is ellenőrzi.
+
 Az inventoritesztek a készletek áthelyezését, az eszközök felhasználását, a régi táska és kézben tartott eszköz migrációját, valamint a különböző típusú osztók leválasztását és visszavonását is ellenőrzik. A böngészőteszt az inventori felületét és a régi formátum betöltését is érinti.
 
 A geometriatesztek a görbe utak, járdák, fák, házbejáratok és oszlopok távolságát, valamint a régi pálya átalakítását vizsgálják. Az akna–akna kapcsolat tesztje a lehetséges és elutasított építést, a jel továbbítását és a szakadást is lefedi. Az XP-tesztek a tényleges út hosszát, a közös infrastruktúra megosztását, az egyszeri jutalmat és a régi aktív házakat is lefedik. A kötéstálca foglaltság- és kettős kötési regressziót is kapott.
@@ -31,6 +33,11 @@ A tests/figures.test.mjs a tools/model-pipeline/figures.py által generált GLB-
 | Hibaindítás és javítás | A térkép, fejléc és javításszám követi a változást |
 | Frissítés félbehagyott kábelezésnél | Az első pont és a kézben lévő eszköz visszatér |
 | Izometrikus séta négy irányba, kötéstálca, E kábelrögzítéssel, V és autó | A szerelő és a járókelők lépnek, talpuk a talajon; a tálcánál és munka után guggol; FPS-ben és autóban a szerelő modellje nem látszik |
+| Új játék 20 házzal: séta a rámpán és a lépcsőn (W), a támfal előtt megállás | A szerelő szintet vált, a falon nem megy át; talpa a terepen áll |
+| Autó a rámpán, beszállás másik szintről | Az autó felmegy a rámpán; másik szintről az üzenet szerint nem lehet beszállni |
+| Panelház mellett FPS-ben és izometrikusan, egy panelház bekötése | A takaró épület áttetsző; a bekötés a szokásos szabály szerint működik |
+| M térkép az új településen | Szintárnyalat, támfal, rámpanyíl, ütközésmentes feliratok |
+| Régi mentés betöltése | A régi, sík település jelenik meg változatlanul |
 | Legalább két külön doboz D1 osztóval | Az egyik ág hibája nem táplálhatja a másikat. Regressziós teszt védi |
 
 ## Hibakeresés
