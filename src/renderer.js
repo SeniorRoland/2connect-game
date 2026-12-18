@@ -97,6 +97,14 @@ export function cableSegment(a, b, color) {
     direction = to.clone().sub(from),
     length = direction.length();
   if (!length) return;
+  // Új településen a kamerától távoli, rövid kábelszakasz kimarad (a hosszú,
+  // összevont föld alatti szakaszt a cableNear már eldöntötte).
+  if (
+    length < 1 &&
+    isNewTown() &&
+    !near((a.x + b.x) / 2, (a.y + b.y) / 2, 0.5)
+  )
+    return;
   obj.position.copy(from.add(to).multiplyScalar(0.5));
   obj.quaternion.setFromUnitVectors(
     new THREE.Vector3(0, 0, 1),
@@ -310,6 +318,23 @@ export function near(x, y, r = 0, fps = 9) {
   if (isNewTown() && dx * cos(G.angle) + dy * sin(G.angle) < -(r + 1))
     return false;
   return Math.hypot(dx, dy) <= cullRadius(fps) + r;
+}
+// Az új településen a kamerától távoli kábel kimarad. A kábelt kétegységenként
+// mintavételezzük, hogy a hosszú, részben látszó kábel ne tűnjön el; a régi
+// településen minden kábel látszik.
+export function cableNear(A, B) {
+  if (!isNewTown()) return true;
+  const parts = Math.max(1, Math.ceil(dist(A, B) / 2));
+  for (let i = 0; i <= parts; i++)
+    if (
+      near(
+        A.x + ((B.x - A.x) * i) / parts,
+        A.y + ((B.y - A.y) * i) / parts,
+        1,
+      )
+    )
+      return true;
+  return false;
 }
 export function scene() {
   let iso = G.mode == 2,
@@ -572,19 +597,7 @@ export function scene() {
   ]) {
     let A = node(e.a),
       B = e.temp ? G.me : node(e.b);
-    // Az új településen a kamerától távoli kábel kimarad (kétméterenként
-    // mintavételezve, hogy a hosszú, részben látszó kábel ne tűnjön el).
-    if (newTown && !e.temp) {
-      const parts = Math.max(1, Math.ceil(dist(A, B) / 2));
-      let seen = false;
-      for (let i = 0; i <= parts && !seen; i++)
-        seen = near(
-          A.x + ((B.x - A.x) * i) / parts,
-          A.y + ((B.y - A.y) * i) / parts,
-          1,
-        );
-      if (!seen) continue;
-    }
+    if (newTown && !e.temp && !cableNear(A, B)) continue;
     drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
   }
   mask.count = ghost.count = G.ghostCount;

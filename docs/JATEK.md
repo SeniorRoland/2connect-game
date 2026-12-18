@@ -2,13 +2,13 @@
 
 A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejléc az aktív házak számát mutatja. Az összes ház bekötése után folytatható a karbantartás. Nincs időkorlát vagy külön győzelmi képernyő.
 
-Az új játék háromszintes településen indul (lásd „Település és szintek”); a korábbi mentések a régi, sík településükön folytatódnak. Az új településeken egyszintes családi házak és lapostetős, több szintes társasházak állnak. A társasházakban szintenként két lakás található: két-, három- vagy négyszintesek, így 4, 6 vagy 8 lakásosak. A ház azonosítója mellett zárójelben olvasható a lakásszám. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A korábbi mentések házainak lakásszáma megmarad.
+Az új játék háromszintes településen indul (lásd „Település és szintek”); a korábbi mentések a régi, sík településükön folytatódnak. Egyszintes családi házak és lapostetős, több szintes társasházak állnak. A társasházakban szintenként két lakás található: két-, három- vagy négyszintesek, így 4, 6 vagy 8 lakásosak. A ház azonosítója mellett zárójelben olvasható a lakásszám. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A korábbi mentések házainak lakásszáma megmarad.
 
 ## Tapasztalati pontok
 
 Egy ház első sikeres bekötésekor XP jár, és az eredmény a fejlécben látható. A hosszabb és nagyobb kapacitású kábel, a kötődoboz és az osztó növeli az útvonal költségét, így csökkenti a jutalmat. A ténylegesen jelet szállító közös eszközök költsége az adott pillanatban ezeket használó aktív házak között oszlik meg; társasháznál az összes élő bekötőszál útja számít. A jutalom `max(1, kerekítve(1000 / (1 + megosztott költség)))` XP; a kábel költsége a hossza szorozva az 1×1, 1×4, 2×6 és 4×6 típushoz rendelt 1, 1,3, 1,8 és 2,4 értékkel. Egy használt doboz költsége 0,8, az osztóé `0,6 + 0,2 × kimenetszám`.
 
-Az új települések utcái enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb járdák mentén fák és gyalogosok is megjelennek; az autó megáll a közvetlenül előtte álló szereplőnél, de a járdán álló mellett elhaladhat. A korábbi mentések utcái nem rendeződnek át.
+Az utcák enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb járdák mentén fák és gyalogosok is megjelennek; az autó megáll a közvetlenül előtte álló szereplőnél, de a járdán álló mellett elhaladhat. A korábbi mentések utcái nem rendeződnek át.
 
 A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, illetve a hibajavítás nem ad újabb XP-t. A már kiosztott pont nem változik, ha később több ház osztozik a hálózaton. Korábbi mentés betöltésekor a már aktív házak jutalmazottnak számítanak, de nem kapnak visszamenőleg pontot.
 

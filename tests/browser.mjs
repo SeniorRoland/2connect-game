@@ -1721,6 +1721,102 @@ try {
     terrainMoves.classicX < 5.65,
     "régi határ: " + terrainMoves.classicX,
   );
+  // Távoli kábelek kiválogatása az új településen (izometrikus nézet).
+  const cableCull = await page.evaluate(() => {
+    const out = {},
+      drawn = () => {
+        const calls = [],
+          saved = cableSegment,
+          savedCube = cube;
+        cableSegment = (p, q) => calls.push([p, q]);
+        cube = () => {};
+        try {
+          scene();
+        } finally {
+          cableSegment = saved;
+          cube = savedCube;
+        }
+        return calls.length;
+      },
+      view = (x, y) =>
+        Object.assign(G, {
+          me: { x, y },
+          look: { x, y },
+          camAt: { x, y },
+          mode: 2,
+          turn: 0,
+          camTurn: 0,
+          scale: 2.05,
+          ride: false,
+          start: null,
+          people: [],
+          figuresFailed: false,
+          W: 800,
+          H: 600,
+        }),
+      only = (a, b) => {
+        G.g.nodes.push(
+          { id: "Z1", t: "O", x: a[0], y: a[1] },
+          { id: "Z2", t: "O", x: b[0], y: b[1] },
+        );
+        G.g.edges = [{ id: 1, a: "Z1", b: "Z2", k: 1 }];
+      },
+      base = () => {
+        fresh(8);
+        G.g.nodes = G.g.nodes.filter((n) => n.t == "K");
+      };
+    base();
+    only([-12, 11], [-12, 12]);
+    view(10, -12);
+    out.far = drawn();
+    view(-12, 11);
+    out.near = drawn();
+    base();
+    only([-14, 0], [14, 0]);
+    view(0, 0);
+    out.through = drawn();
+    // Régi geometrián soha nem marad ki kábel.
+    freshClassic(8);
+    G.g.nodes = G.g.nodes.filter((n) => n.t == "K");
+    only([-5, 0], [-5, 0.5]);
+    view(5, 5);
+    out.classic = drawn();
+    // Teljesen összekötött, hosszú láncú település: a kockaszám a határon belül.
+    fresh(20);
+    const left = G.g.nodes.slice(),
+      chain = [left.shift()];
+    while (left.length) {
+      const l = chain[chain.length - 1];
+      left.sort(
+        (a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y),
+      );
+      chain.push(left.shift());
+    }
+    const zigzag = G.g.nodes.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    out.chains = [];
+    for (const list of [chain, zigzag]) {
+      G.g.edges = list.slice(1).map((n, i) => ({ id: i + 1, a: list[i].id, b: n.id, k: 1 }));
+      let worst = 0;
+      for (const mode of [2, 1])
+        for (const at of [[0, 0], [-6, 5], [7, -5], [-10, -8]]) {
+          view(...at);
+          G.mode = mode;
+          G.angle = 0.7;
+          scene();
+          worst = Math.max(worst, G.cursor);
+        }
+      out.chains.push(worst);
+    }
+    return out;
+  });
+  assert.equal(cableCull.far, 0, "távoli kábel kimarad");
+  assert.ok(cableCull.near > 0, "közeli kábel látszik");
+  assert.ok(cableCull.through > 0, "átmenő hosszú kábel látszik");
+  assert.ok(cableCull.classic > 0, "régi geometrián nincs kiválogatás");
+  assert.ok(
+    cableCull.chains.every((n) => n < 16000),
+    "teljesen összekötött település kockaszáma: " + cableCull.chains,
+  );
   // Kábelek, oszlopok, aknák és feliratok a terepen. A kábelek ideiglenes,
   // rögzített helyű csomópontok között rajzolódnak (nem véletlen előfizetők).
   const terrainCables = await page.evaluate(() => {
