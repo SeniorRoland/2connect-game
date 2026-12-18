@@ -62,6 +62,7 @@ Forrás: a gyökérben levő `plan.md` (javítási jegyzet). Állapot: develop, 
 28. **Több élet a településen.** Több madár, csobogó víz a szökőkútban, hangok, közlekedő autók stb. A madarakat a petike-a-parkban megoldása szerint kell átvenni.
 29. **Kisebb szerelőautó.** Ne legyen szélesebb az út egy sávjánál. Ez a vezetést, az ütközést és a raktér közelségét is érinti, a böngészőtesztek méreteit is igazítani kell.
 30. **Vibráló geometriai illesztések**, például a rámpáknál: egymásra eső felületek (z-fighting). Az érintett kockákat kissé el kell tolni vagy át kell fedetlenné tenni.
+31. **Az oszlop azonosítója nem vált zöldre.** Aknából oszlopra kötött kábelnél az elkészült szálkötés után is marad az oszlop címkéjének régi színe. Hibakeresés: a címke színe hogyan számolja a folytonosságot az akna–oszlop (levezetéses) kapcsolatnál. A javításhoz pozitív és elutasított teszteset kell.
 
 ## 3. Javaslatok a nyitott pontokra
 
@@ -82,7 +83,7 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 | 5 | `feature/inventori` | grafikus inventori, slotok, dupla kattintás, húzás (E11–13) | nagy | 4 (panelkeret) |
 | 6 | `feature/kabel-lehelyezes` | helyzetfüggő E (F14), kábelválasztás (F15), akna–ház cső és doboz (F16), irányjel az aknán (F17) | közepes | 5 |
 | 7 | `feature/szalkotes` | a tálca grafikus átalakítása, egyszerű osztó, spline kötések, bontás, új azonosítók és mentés-átalakítás (G18–25) | nagy | 4, 5 (azonosítók és tárgyrajzok közösek) |
-| 8 | `feature/csuszas` | csúszás a tárgyak mentén (H26), vibráló illesztések (H30) | kicsi | – |
+| 8 | `feature/csuszas` | csúszás a tárgyak mentén (H26), vibráló illesztések (H30), az oszlopcímke színe akna–oszlop kötésnél (H31) | kicsi | – |
 | 9 | `feature/jarmuvek` | autók a petike mintájára (H27), kisebb szerelőautó a sávszélességhez (H29) | közepes | – |
 | 10 | `feature/elet` | madarak a petike mintájára, szökőkút vize, hangok, közlekedő autók (H28) | közepes–nagy | 9 (az autómodellek) |
 
