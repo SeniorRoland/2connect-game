@@ -4,7 +4,7 @@ import { ui } from "./state.js";
 import { node } from "./network.js";
 import { cos, dist, hide, save, say, sin } from "./runtime.js";
 import { cargoTarget } from "./vehicle.js";
-import { canMove, isNewTown } from "./terrain.js";
+import { canMove, isNewTown, sameGround } from "./terrain.js";
 import { mapHalf, solidDistance } from "./town.js";
 import {
   act,
@@ -96,9 +96,10 @@ function onKeyDown(e) {
       say("Kiszállás előtt állj meg.");
       return;
     }
-    // Az új település terepén a kocsiba csak azonos szintről lehet beszállni,
-    // kiszállni pedig a bal, a jobb oldalon, hátul vagy elöl, ahol a hely
-    // ugyanazon a szinten szabad (épületen kívül, a pályán belül).
+    // Az új település terepén a kocsiba csak azonos szintről (rámpán a kocsi
+    // mellől) lehet beszállni, kiszállni pedig a bal, a jobb oldalon, hátul
+    // vagy elöl, ahol a hely ugyanazon a szinten szabad (épületen kívül, a
+    // pályán belül).
     let exit;
     if (G.ride) {
       exit = exitPoint();
@@ -106,7 +107,7 @@ function onKeyDown(e) {
         say("Itt nem lehet kiszállni: nincs szabad hely a kocsi mellett.");
         return;
       }
-    } else if (!canMove(G.me, G.van)) {
+    } else if (!sameGround(G.me, G.van)) {
       say("A kocsi másik szinten áll, onnan nem lehet beszállni.");
       return;
     }

@@ -11,7 +11,7 @@ import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
 import { map } from "./map.js";
 import { lotDistance, mapHalf, solidDistance } from "./town.js";
-import { canMove, isNewTown, rampAt } from "./terrain.js";
+import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { nearRear } from "./equipment.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
@@ -35,13 +35,15 @@ export function personBlocksMovement(person, from, to, driving, heading) {
 // középpontja és eleje/hátulja (±0,4) nem léphet át támfalon, az autó lépcsőre
 // nem hajthat, és egyik sem megy (ráhagyással) épületbe vagy nagy díszletbe.
 // Ami már bent van (pl. lépcsőn áll), az a helyzetén nem ronthat, de kijöhet.
-export function terrainAllows(from, to, driving, heading) {
+// A kiinduló szondák a régi irány (`fromHeading`) szerint állnak, így a
+// fordulás is csak úgy szabad, hogy egyik szonda sem kerül át a falon.
+export function terrainAllows(from, to, driving, heading, fromHeading = heading) {
   const probe = driving ? [0, 0.4, -0.4] : [0],
     margin = driving ? [0.24, 0.06, 0.06] : [0.1],
-    at = (q, d) => ({ x: q.x + d * cos(heading), y: q.y + d * sin(heading) });
+    at = (q, d, a) => ({ x: q.x + d * cos(a), y: q.y + d * sin(a) });
   return probe.every((d, i) => {
-    const f = at(from, d),
-      t = at(to, d),
+    const f = at(from, d, fromHeading),
+      t = at(to, d, heading),
       solid = solidDistance(t.x, t.y);
     return (
       canMove(f, t, driving && !rampAt(f.x, f.y)?.stairs) &&
@@ -51,13 +53,48 @@ export function terrainAllows(from, to, driving, heading) {
 }
 // A csomópont elérési távolsága a szerelőtől. Az új település telkén álló
 // épületet a homlokzatától mérjük: a falától 0,35-ön belül elérhető (a 0,42-es
-// eltolás a pontszerű csomópontok 0,77-es küszöbéhez igazít).
+// eltolás a pontszerű csomópontok 0,77-es küszöbéhez igazít). Más szinten
+// (pl. támfal fölött) álló épület nem érhető el.
 export function reach(n) {
-  return n.lot != null && isNewTown()
-    ? Math.max(0, lotDistance(n.lot, G.me.x, G.me.y)) + 0.42
-    : dist(n, G.me);
+  if (n.lot == null || !isNewTown()) return dist(n, G.me);
+  if (Math.abs(groundH(G.me.x, G.me.y) - groundH(n.x, n.y)) > 0.1)
+    return Infinity;
+  return Math.max(0, lotDistance(n.lot, G.me.x, G.me.y)) + 0.42;
+}
+// Egy képkocka elmozdulása: `p` a kívánt új hely, `prev` az irány a képkocka
+// elején (G.angle már az új irány). Az új településen a kocsi, ha a fordulással
+// együtt nem léphet, előbb fordulás nélkül, aztán helyben fordulva próbál; ha
+// egyik sem megy, az iránya is a régi marad.
+export function moveTo(p, prev) {
+  const allowed = (q, a) =>
+    !G.people.some((o) => personBlocksMovement(o, G.me, q, G.ride, a)) &&
+    Math.abs(q.x) < mapHalf &&
+    Math.abs(q.y) < mapHalf &&
+    terrainAllows(G.me, q, G.ride, a, prev) &&
+    !G.g.nodes.some(
+      (n) =>
+        "HK".includes(n.t) &&
+        dist(n, q) < Math.min(dist(n, G.me), G.ride ? 0.62 : 0.41),
+    );
+  if (!G.ride || !isNewTown()) {
+    if (allowed(p, G.angle)) G.me = p;
+    return;
+  }
+  const turned = G.angle;
+  for (const [q, a] of [
+    [p, turned],
+    [p, prev],
+    [G.me, turned],
+  ])
+    if (allowed(q, a)) {
+      G.me = q;
+      G.angle = a;
+      return;
+    }
+  G.angle = prev;
 }
 export function frame(time) {
+  const prevAngle = G.angle;
   if (
     !playingFPS() &&
     (G.soft || G.pending || document.pointerLockElement === cv)
@@ -122,20 +159,7 @@ export function frame(time) {
       y: G.me.y + step * sin(G.angle) + speed * side * cos(G.angle),
     };
     let oldMe = G.me;
-    if (
-      !G.people.some((o) =>
-        personBlocksMovement(o, G.me, p, G.ride, G.angle),
-      ) &&
-      Math.abs(p.x) < mapHalf &&
-      Math.abs(p.y) < mapHalf &&
-      terrainAllows(G.me, p, G.ride, G.angle) &&
-      !G.g.nodes.some(
-        (n) =>
-          "HK".includes(n.t) &&
-          dist(n, p) < Math.min(dist(n, G.me), G.ride ? 0.62 : 0.41),
-      )
-    )
-      G.me = p;
+    moveTo(p, prevAngle);
     if (G.ride) {
       if (G.me === oldMe && step) G.vehicleSpeed = 0;
       G.wheelSpin += (dist(oldMe, G.me) * Math.sign(step)) / 0.105;

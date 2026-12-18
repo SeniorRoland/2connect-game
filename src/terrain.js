@@ -44,6 +44,16 @@ export function canMove(from, to, vehicle) {
     return false;
   return !(vehicle && rampAt(to.x, to.y)?.stairs);
 }
+// Azonos talajon áll-e a két pont (pl. a szerelő és a kocsi beszálláskor):
+// teraszon ugyanazon a szinten, ha valamelyik rámpán vagy lépcsőn van, akkor
+// legfeljebb 0,2 szintkülönbséggel (a rámpa lejtése 0,88-on ≈ 0,14).
+export function sameGround(a, b) {
+  if (!isNewTown()) return true;
+  const la = levelAt(a.x, a.y),
+    lb = levelAt(b.x, b.y);
+  if (la != null && lb != null) return la == lb;
+  return Math.abs(groundH(a.x, a.y) - groundH(b.x, b.y)) <= 0.2;
+}
 
 // Egy szakasz [a, b] kivágott részei nélkül (a kivágások [c, d] párok).
 function cut(a, b, holes) {

@@ -299,6 +299,8 @@ export function tag(n, h, s, bg, showNear = false) {
   c.fillStyle = "white";
   c.fillText(s, x, y + 5);
 }
+// Az új településen FPS-ben a csomópontfeliratok sugara a szerelőtől.
+export const LABEL_FPS = 12;
 // A kiválogatás sugara a kamera fókuszától: izometrikusan a nagyítással nő,
 // FPS-ben a tárgy méretétől függ (`fps`: kicsiknél 9, nagyoknál FAR). A régi
 // településen minden kirajzolódik.
@@ -534,8 +536,13 @@ export function scene() {
     if (show && n.box && t == "O")
       cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
     G.lift = 0;
-    // Az elrejtett előfizetői épület felirata sem látszik.
-    if (!onLot || show)
+    // Az elrejtett előfizetői épület felirata sem látszik; az új településen
+    // FPS-ben csak a kirajzolt, LABEL_FPS-en belüli csomópontnak van felirata.
+    if (
+      newTown && G.mode != 2
+        ? show && hypot(x - G.me.x, y - G.me.y) <= LABEL_FPS
+        : !onLot || show
+    )
       tag(
         n,
         onLot

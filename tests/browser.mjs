@@ -142,13 +142,18 @@ try {
         first: classicCubes.slice(0, 50),
       },
       file = new URL("./fixtures/classic-cubes.json", import.meta.url);
-    if (!existsSync(file)) {
+    // A minta csak UPDATE_FIXTURES=1 mellett íródik (újra); hiánya hiba.
+    if (process.env.UPDATE_FIXTURES == "1") {
       mkdirSync(new URL("./fixtures/", import.meta.url), { recursive: true });
       writeFileSync(file, JSON.stringify(sample) + "\n");
       console.log(
         "régi rajz mintája rögzítve: tests/fixtures/classic-cubes.json",
       );
     }
+    assert.ok(
+      existsSync(file),
+      "hiányzik a tests/fixtures/classic-cubes.json (UPDATE_FIXTURES=1 írja)",
+    );
     const fixture = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(sample.count, fixture.count, "régi rajz: kockaszám");
     assert.deepEqual(sample.first, fixture.first, "régi rajz: első 50 kocka");
@@ -250,9 +255,11 @@ try {
       const fpsHouses = G.g.nodes
         .filter((n) => n.t == "H")
         .map((n) => {
-          const h = terrainModule.groundH(n.x, n.y);
+          const h = terrainModule.groundH(n.x, n.y),
+            d = Math.hypot(n.x - L.spawn.me.x, n.y - L.spawn.me.y);
           return {
-            far: Math.hypot(n.x - L.spawn.me.x, n.y - L.spawn.me.y) > 9,
+            far: d > 9,
+            labelled: d <= 12,
             drawn: within(fpsCalls, n.x, n.y, 0.5, 0.5).some(
               (c) => c[2] >= h - 1e-6 && c[2] < h + 0.2 && c[5] >= 0.4,
             ),
@@ -262,6 +269,17 @@ try {
       // Panelház: 20 előfizetőnél a panel H fölött a legmagasabb kocka
       // eléri a szintszám × 0,54-et.
       fresh(20);
+      // FPS-ben a 12-nél távolabbi csomópontnak (O, A, K, H) nincs felirata.
+      const fpsTags = [];
+      tag = (n) => fpsTags.push(n);
+      try {
+        frame(L.spawn.me, { mode: 1, angle: -Math.PI / 2, pitch: 0 });
+      } finally {
+        tag = originalTag;
+      }
+      const tagFar = fpsTags
+        .filter((n) => G.g.nodes.includes(n))
+        .map((n) => Math.hypot(n.x - L.spawn.me.x, n.y - L.spawn.me.y));
       const panel = G.g.nodes.find((n) => n.t == "H" && n.kind == "panel"),
         top = Math.max(
           ...within(
@@ -290,6 +308,7 @@ try {
       return {
         maxCount: Math.max(...counts),
         fpsHouses,
+        tagFar,
         smallTown,
         terrace,
         ghosts,
@@ -328,7 +347,16 @@ try {
     "FPS: távoli épület látszik",
   );
   for (const h of townDrawing.fpsHouses)
-    assert.equal(h.tagged, h.drawn, "FPS: felirat csak kirajzolt épületen");
+    assert.equal(
+      h.tagged,
+      h.drawn && h.labelled,
+      "FPS: felirat csak kirajzolt, 12-n belüli épületen",
+    );
+  assert.ok(townDrawing.tagFar.length > 0, "FPS: van felirat a közelben");
+  assert.ok(
+    townDrawing.tagFar.every((d) => d <= 12),
+    "FPS: távoli csomópont felirata: " + Math.max(...townDrawing.tagFar),
+  );
   // A további esetek a régi rács koordinátáira épülnek.
   await page.evaluate(() => freshClassic(8));
   const npcCollision = await page.evaluate(() => ({
@@ -1502,14 +1530,25 @@ try {
         });
       };
     fresh(8);
-    // A rámpa alsó vége (1-es szint) felől észak felé fel a 2-esre.
+    // Az alsó rámpa alja (0-s szint) felől észak felé fel az 1-esre.
+    const low = layoutModule.LAYOUT.ramps.find(
+      (r) => !r.stairs && r.from == 1,
+    );
+    stage({ x: 1.6, y: low.rect[3] + 0.3 });
+    Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
+    const rampStart = T.levelAt(me.x, me.y);
+    await walkFor(-Math.PI / 2, 12000);
+    out.ramp = {
+      start: rampStart,
+      level: T.levelAt(me.x, me.y),
+      h: T.groundH(me.x, me.y),
+      feet: feet(),
+      me: { ...me },
+    };
+    // A felső rámpa a bólintás méréséhez.
     const ramp = layoutModule.LAYOUT.ramps.find(
       (r) => !r.stairs && r.from == 2,
     );
-    stage({ x: 1.6, y: ramp.rect[3] + 0.3 });
-    Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
-    await walkFor(-Math.PI / 2, 12000);
-    out.ramp = { h: T.groundH(me.x, me.y), feet: feet(), me: { ...me } };
     // Támfal: a 1-es szinten a fal (y = −5) tövében észak felé.
     stage({ x: 13.5, y: -4.6 });
     const before = T.levelAt(me.x, me.y);
@@ -1536,6 +1575,8 @@ try {
       before: vanBefore,
       after: T.levelAt(van.x, van.y),
       y: van.y,
+      start: at.y,
+      edge: stairs.rect[3],
     };
     // Autó a rámpán: magasság és bólintás.
     const onRamp = { x: 2, y: (ramp.rect[1] + ramp.rect[3]) / 2 };
@@ -1662,8 +1703,10 @@ try {
     turn = camTurn = 0;
     return out;
   });
-  assert.ok(
-    terrainMoves.ramp.h >= 0.5,
+  assert.equal(terrainMoves.ramp.start, 0, "rámpa: alulról indul");
+  assert.equal(
+    terrainMoves.ramp.level,
+    1,
     "rámpán fel: " + JSON.stringify(terrainMoves.ramp),
   );
   assert.ok(
@@ -1681,6 +1724,12 @@ try {
     terrainMoves.stairs.after,
     0,
     "autó lépcsőn nem: " + JSON.stringify(terrainMoves.stairs),
+  );
+  assert.ok(
+    terrainMoves.stairs.y < terrainMoves.stairs.start - 0.1 &&
+      terrainMoves.stairs.y > terrainMoves.stairs.edge,
+    "autó a lépcső felé elindul, de előtte megáll: " +
+      JSON.stringify(terrainMoves.stairs),
   );
   close(terrainMoves.vanRamp.z, terrainMoves.vanRamp.h, 0.01);
   assert.ok(terrainMoves.vanRamp.pitch != 0, "autó bólint a rámpán");
