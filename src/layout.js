@@ -6,7 +6,29 @@
 // (x < 2) és bevásárlóközpont (x ≥ 2); alsó (0) y ≥ 4 lakótelep a központtal.
 
 export const LEVEL_H = 0.54,
-  MAP_HALF = 15;
+  MAP_HALF = 15,
+  // Az épületek a régi rajzhoz képest ennyiszer nagyobbak.
+  BUILD_SCALE = 1.5;
+
+// A rajzolt telkek és díszletek alapterülete: félméretek a saját, `a`-val
+// forgatott tengelyeik (u, v) mentén. A családi ház telke a kerttel együtt
+// értendő. A fák (town.js) és a fű ezeket kerüli, a props.test ellenőrzi,
+// hogy egy szinten és az úttól távol állnak.
+export const LOT_FOOTPRINT = {
+    house: [0.9, 0.9],
+    flat: [0.85, 0.85],
+    panel: [2.4, 0.72],
+  },
+  PROP_FOOTPRINT = {
+    church: [0.75, 1.05],
+    fountain: [0.62, 0.62],
+    bench: [0.28, 0.12],
+    mall: [3.6, 1.15],
+    parking: [2.3, 1.4],
+    car: [0.27, 0.14],
+    playground: [1.25, 0.95],
+    plaza: [3.6, 1.25],
+  };
 
 // Egy vonallánc sűrítése legfeljebb `step` hosszú szakaszokra.
 function dense(points, step = 0.25) {
@@ -188,12 +210,16 @@ export const LAYOUT = {
   roads: [MAIN, U1, W1, E1, AVENUE, SIDE, L1, L2].map((points) =>
     dense(points),
   ),
+  // A mentés a telkeket sorszámmal hivatkozza (H csomópont `lot`): a lista csak
+  // bővülhet a végén, a meglévő elemek sorrendje és helye nem változhat.
   lots: [...houses, ...flats, ...panels],
   poles,
   pits,
   hub: [3.9, 13.6],
   spawn: { me: { x: 2.4, y: 13.0 }, van: { x: 1.7, y: 12.2, a: -Math.PI / 2 } },
+  // A burkolt tér (plaza) és a parkoló talajszintű: a díszletek állhatnak rajtuk.
   props: [
+    { type: "plaza", x: -5.2, y: 0.95, a: 0 },
     { type: "church", x: -2.6, y: 1.8, a: 0 },
     { type: "fountain", x: -6.0, y: 1.0, a: 0 },
     { type: "bench", x: -7.4, y: 0.3, a: 0 },

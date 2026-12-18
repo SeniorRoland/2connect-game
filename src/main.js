@@ -46,6 +46,7 @@ import { setupCharacters } from "./characters.js";
 import * as rigModule from "./rig.js";
 import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
+import * as propsModule from "./props.js";
 
 startRenderer();
 try {
@@ -154,7 +155,8 @@ window.__game = Object.assign(
   rigModule,
   layoutModule,
   terrainModule,
-  { layoutModule, terrainModule },
+  propsModule,
+  { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.
 for (const k of ["roadHalf", "shoulderHalf", "mapHalf"])

@@ -1,7 +1,7 @@
 import { G } from "./state.js";
 import { pick } from "./state.js";
 import { init } from "./runtime.js";
-import { LAYOUT } from "./layout.js";
+import { LAYOUT, LOT_FOOTPRINT, PROP_FOOTPRINT } from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 
 // Az út és a járda félszélessége, valamint a mozgáshatár a település
@@ -39,18 +39,20 @@ export function roadDistance(x, y, road) {
   }
   return best;
 }
-// Az új településen a fák a telkek és a díszletek körüli négyszöget
-// (félméretek a telek saját tengelyei mentén), a támfalat és a lépcsőt kerülik.
-const lotHalf = { house: [0.95, 0.95], flat: [1.1, 1.1], panel: [2.8, 1.2] },
-  propHalf = {
-    church: [1.5, 1.5],
-    fountain: [0.9, 0.9],
-    bench: [0.4, 0.4],
-    mall: [3.6, 1.5],
-    parking: [2.3, 1.5],
-    car: [0.5, 0.5],
-    playground: [1.3, 1.1],
-  };
+// Az új településen a fák a telkek és a díszletek rajzolt alapterületét
+// (layout.js), a támfalat és a lépcsőt kerülik. A ráhagyás a lombkorona sugara
+// (0,19) és egy kis rés; a talajszintű burkolat és a kert mellett elég a
+// korona széle.
+const grow = ([u, v], d) => [u + d, v + d],
+  lotHalf = Object.fromEntries(
+    Object.entries(LOT_FOOTPRINT).map(([k, s]) => [
+      k,
+      grow(s, k == "panel" ? 0.25 : 0.05),
+    ]),
+  ),
+  propHalf = Object.fromEntries(
+    Object.entries(PROP_FOOTPRINT).map(([k, s]) => [k, grow(s, 0.25)]),
+  );
 function inBox(x, y, cx, cy, a, [hu, hv]) {
   let dx = x - cx,
     dy = y - cy,
@@ -61,9 +63,7 @@ function inBox(x, y, cx, cy, a, [hu, hv]) {
 function layoutBlocks(x, y) {
   return (
     LAYOUT.lots.some((l) => inBox(x, y, l.x, l.y, l.a, lotHalf[l.kind])) ||
-    LAYOUT.props.some((p) =>
-      inBox(x, y, p.x, p.y, p.a, propHalf[p.type] || [0.6, 0.6]),
-    ) ||
+    LAYOUT.props.some((p) => inBox(x, y, p.x, p.y, p.a, propHalf[p.type])) ||
     [0, 0.3, -0.3].some((dx) =>
       [0, 0.3, -0.3].some((dy) => rampAt(x + dx, y + dy)),
     ) ||
@@ -99,6 +99,24 @@ export function treeAllowed(x, y, existing = G.g.trees) {
     } else if (Math.hypot(dx, dy) < 0.48) return false;
   }
   return !existing.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.5);
+}
+const facing = [];
+// Az új település telkének rajzolási iránya: a telek `a`-jától negyedfordulatnyi
+// lépésekben az, amelyben a helyi u tengely a legközelebbi út felé néz. A
+// panelháznál csak a hosszanti oldalak jönnek szóba (az alapterület így marad).
+export function lotFacing(i) {
+  if (facing[i] != null) return facing[i];
+  const lot = LAYOUT.lots[i],
+    turns = lot.kind == "panel" ? [1, 3] : [0, 1, 2, 3];
+  let best = Infinity;
+  for (const k of turns) {
+    const a = lot.a + (k * Math.PI) / 2,
+      x = lot.x + Math.cos(a),
+      y = lot.y + Math.sin(a),
+      d = Math.min(...LAYOUT.roads.map((road) => roadDistance(x, y, road)));
+    if (d < best - 1e-9) [best, facing[i]] = [d, a];
+  }
+  return facing[i];
 }
 export function cleanTrees() {
   let old = G.g.trees || [];

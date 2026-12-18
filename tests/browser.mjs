@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
 import { WALK_SPEED } from "../src/movement.js";
@@ -89,6 +90,190 @@ try {
   assert.deepEqual(newTown.metrics, [0.55, 0.91, 14.8]);
   assert.ok(newTown.cursor > 0 && newTown.cursor < 16000);
   assert.deepEqual(errors, []);
+  // Régi rajz változatlan: a régi (2-es) település rajzolási hívásai rögzített
+  // véletlenmag, szerelőhely és nézet mellett egyeznek a változtatás előtt
+  // rögzített mintával (a mintát a teszt első futása írta a régi kódból).
+  const classicCubes = await page.evaluate(() => {
+    const saved = {
+        random: Math.random,
+        people: G.people,
+        figuresFailed: G.figuresFailed,
+      },
+      original = cube,
+      calls = [];
+    let seed = 12345;
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    try {
+      freshClassic(8);
+      Object.assign(G, {
+        me: { x: -1.2, y: 0.4 },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        scale: 2.05,
+        look: { x: -1.2, y: 0.4 },
+        camAt: { x: -1.2, y: 0.4 },
+        ride: false,
+        start: null,
+        people: [],
+        figuresFailed: false,
+        last: 0,
+        W: 800,
+        H: 600,
+      });
+      cube = (...args) => calls.push(args);
+      scene();
+      return calls;
+    } finally {
+      cube = original;
+      Math.random = saved.random;
+      G.people = saved.people;
+      G.figuresFailed = saved.figuresFailed;
+    }
+  });
+  {
+    const text = JSON.stringify(classicCubes);
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++)
+      hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
+    const sample = {
+        count: classicCubes.length,
+        hash,
+        first: classicCubes.slice(0, 50),
+      },
+      file = new URL("./fixtures/classic-cubes.json", import.meta.url);
+    if (!existsSync(file)) {
+      mkdirSync(new URL("./fixtures/", import.meta.url), { recursive: true });
+      writeFileSync(file, JSON.stringify(sample) + "\n");
+      console.log("régi rajz mintája rögzítve: tests/fixtures/classic-cubes.json");
+    }
+    const fixture = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(sample.count, fixture.count, "régi rajz: kockaszám");
+    assert.deepEqual(sample.first, fixture.first, "régi rajz: első 50 kocka");
+    assert.equal(sample.hash, fixture.hash, "régi rajz: összes kocka");
+  }
+  // Új település rajza: a hívásokat a testHooks.cube gyűjti (az áttetszőséggel).
+  const townDrawing = await page.evaluate(() => {
+    const original = cube,
+      L = layoutModule.LAYOUT,
+      saved = G.people;
+    function frame(at) {
+      const calls = [];
+      Object.assign(G, {
+        me: { ...at },
+        look: { ...at },
+        camAt: { ...at },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        scale: 2.05,
+        ride: false,
+        start: null,
+        people: [],
+      });
+      cube = (...args) => calls.push([...args, G.fading]);
+      try {
+        scene();
+      } finally {
+        cube = original;
+      }
+      return calls;
+    }
+    // A telek (középpont ± fél) körüli, nem talajlap méretű kockák.
+    const within = (calls, x, y, hx, hy) =>
+      calls.filter(
+        (c) =>
+          Math.abs(c[0] - x) < hx &&
+          Math.abs(c[1] - y) < hy &&
+          c[3] < 3 &&
+          c[4] < 3,
+      );
+    try {
+      fresh(8);
+      const chosen = new Set(
+        G.g.nodes.filter((n) => n.t == "H").map((n) => n.lot),
+      );
+      // Kertvárosi telek a felső teraszon: van épületkocka a terasz szintjén.
+      const house = L.lots.find((l) => l.kind == "house"),
+        terrace = within(frame(house), house.x, house.y, 0.4, 0.4).filter(
+          (c) => c[2] >= 1.08 - 1e-6 && c[2] < 1.5,
+        ).length;
+      // Díszletház: nem választott panelház telkén a szerelő; a ház áttetsző.
+      const idle = L.lots.findIndex(
+          (l, i) => l.kind == "panel" && !chosen.has(i),
+        ),
+        lot = L.lots[idle],
+        ghosts = within(frame(lot), lot.x, lot.y, 2, 0.5).filter(
+          (c) => c.at(-1) && c[2] + c[5] > 1,
+        ).length;
+      // Kiválogatás: a (14, 14) sarokból 25-nél messzebbi telkeken nincs kocka.
+      const corner = { x: 14, y: 14 },
+        calls = frame(corner),
+        far = L.lots.filter(
+          (l) => Math.hypot(l.x - corner.x, l.y - corner.y) >= 25,
+        ),
+        farCubes = far.reduce(
+          (sum, l) => sum + within(calls, l.x, l.y, 0.9, 0.9).length,
+          0,
+        );
+      // Panelház: 20 előfizetőnél a panel H fölött a legmagasabb kocka
+      // eléri a szintszám × 0,54-et.
+      fresh(20);
+      const panel = G.g.nodes.find((n) => n.t == "H" && n.kind == "panel"),
+        top = Math.max(
+          ...within(
+            frame({ x: panel.x, y: panel.y + 1.2 }),
+            panel.x,
+            panel.y,
+            2.5,
+            0.8,
+          ).map((c) => c[2] + c[5]),
+        );
+      // Kis házszám: 3 előfizetőnél nincs panel H, mégis minden panelház áll
+      // (legalább 4 szint magasan) és takar, ha a szerelő mögötte van.
+      fresh(3);
+      const smallTown = {
+        panelNodes: G.g.nodes.filter((n) => n.kind == "panel").length,
+        standing: L.lots
+          .filter((l) => l.kind == "panel")
+          .map((l) => {
+            const calls = within(frame(l), l.x, l.y, 2.5, 0.8);
+            return [
+              Math.max(...calls.map((c) => c[2] + c[5])) >= 4 * 0.54,
+              calls.some((c) => c.at(-1)),
+            ];
+          }),
+      };
+      return {
+        smallTown,
+        terrace,
+        ghosts,
+        far: far.length,
+        farCubes,
+        count: calls.length,
+        panelTop: top,
+        panelWant:
+          terrainModule.groundH(panel.x, panel.y) + houseFloors(panel) * 0.54,
+      };
+    } finally {
+      G.people = saved;
+    }
+  });
+  assert.ok(townDrawing.terrace > 0, "új település terasza");
+  assert.equal(townDrawing.smallTown.panelNodes, 0);
+  assert.ok(townDrawing.smallTown.standing.length >= 3);
+  assert.ok(
+    townDrawing.smallTown.standing.every(([tall, ghost]) => tall && ghost),
+    "kis házszám: panelházak díszletként",
+  );
+  assert.ok(
+    townDrawing.panelTop >= townDrawing.panelWant - 1e-9,
+    "panelház magassága: " + townDrawing.panelTop,
+  );
+  assert.ok(townDrawing.ghosts > 0, "díszletház takar");
+  assert.ok(townDrawing.far > 5, "kiválogatás: távoli telkek");
+  assert.equal(townDrawing.farCubes, 0, "kiválogatás: távoli telek kockái");
+  assert.ok(townDrawing.count < 16000, "kiválogatás: " + townDrawing.count);
   // A további esetek a régi rács koordinátáira épülnek.
   await page.evaluate(() => freshClassic(8));
   const npcCollision = await page.evaluate(() => ({

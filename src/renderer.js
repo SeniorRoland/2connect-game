@@ -24,6 +24,15 @@ import {
   world3,
 } from "./runtime.js";
 import { cottage, garden, grass, grassPoints } from "./scenery.js";
+import { groundH, isNewTown } from "./terrain.js";
+import {
+  building,
+  buildingBlocks,
+  buildingHeight,
+  drawLots,
+  drawProps,
+  drawTerrain,
+} from "./props.js";
 import { life } from "./population.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
@@ -57,8 +66,15 @@ G.ghostCount = 0;
 // A böngészőteszt ide tehet helyettesítő függvényt (cube, tag, cableSegment, drawCable),
 // hogy a rajzolási hívásokat elkapja. Játék közben üres.
 export const testHooks = {};
+// A rajzolt objektum talajmagassága: a cube a `h`-hoz adja. A rajzoló egy
+// objektum előtt groundH-ra állítja, utána vissza 0-ra.
+G.lift = 0;
 export function cube(x, y, h, a, b, l, col, r = 0) {
-  if (testHooks.cube) return testHooks.cube(...arguments);
+  if (G.lift) h += G.lift;
+  if (testHooks.cube)
+    return G.lift
+      ? testHooks.cube(x, y, h, a, b, l, col, r)
+      : testHooks.cube(...arguments);
   obj.position.set(x, -y, h + l / 2);
   obj.rotation.set(0, 0, -r);
   obj.scale.set(2 * a, 2 * b, l);
@@ -189,6 +205,17 @@ export function tag(n, h, s, bg, showNear = false) {
   c.fillStyle = "white";
   c.fillText(s, x, y + 5);
 }
+// A kiválogatás sugara a kamera fókuszától: izometrikusan a nagyítással nő,
+// FPS-ben állandó. A régi településen minden kirajzolódik.
+export function cullRadius() {
+  if (!isNewTown()) return Infinity;
+  return G.mode == 2 ? G.scale * 1.6 + 2 : 9;
+}
+// A pont (r ráhagyással) a kamera fókuszának közelében van-e.
+export function near(x, y, r = 0) {
+  const f = (G.mode == 2 && (G.look ?? G.camAt)) || G.me;
+  return Math.hypot(x - f.x, y - f.y) <= cullRadius() + r;
+}
 export function scene() {
   let iso = G.mode == 2,
     a = iso ? isoView(G.camTurn) : G.angle,
@@ -250,78 +277,102 @@ export function scene() {
       (front - radius) * t < (h + 0.04) * r
     );
   }
-  cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
-  for (let [half, h, color] of [
-    [shoulderHalf, -0.012, 0xded6bf],
-    [roadHalf, -0.01, 0x687889],
-  ])
+  G.lift = 0;
+  const newTown = isNewTown();
+  if (newTown) drawTerrain(near);
+  else {
+    cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
+    for (let [half, h, color] of [
+      [shoulderHalf, -0.012, 0xded6bf],
+      [roadHalf, -0.01, 0x687889],
+    ])
+      for (let road of roads())
+        for (let i = 1; i < road.length; i++) {
+          let [x, y] = road[i - 1],
+            [xx, yy] = road[i],
+            dx = xx - x,
+            dy = yy - y;
+          cube(
+            (x + xx) / 2,
+            (y + yy) / 2,
+            h,
+            Math.hypot(dx, dy) / 2 + 0.06,
+            half,
+            0.012,
+            color,
+            Math.atan2(dy, dx),
+          );
+        }
     for (let road of roads())
-      for (let i = 1; i < road.length; i++) {
+      for (let i = 1; i < road.length; i += 3) {
         let [x, y] = road[i - 1],
           [xx, yy] = road[i],
-          dx = xx - x,
-          dy = yy - y;
+          mx = (x + xx) / 2,
+          my = (y + yy) / 2;
+        if (
+          roads().some(
+            (other) =>
+              other !== road && roadDistance(mx, my, other) < roadHalf + 0.16,
+          )
+        )
+          continue;
         cube(
-          (x + xx) / 2,
-          (y + yy) / 2,
-          h,
-          Math.hypot(dx, dy) / 2 + 0.06,
-          half,
-          0.012,
-          color,
-          Math.atan2(dy, dx),
+          mx,
+          my,
+          0.003,
+          Math.hypot(xx - x, yy - y) / 2,
+          0.009,
+          0.002,
+          0xffedb5,
+          Math.atan2(yy - y, xx - x),
         );
       }
-  for (let road of roads())
-    for (let i = 1; i < road.length; i += 3) {
-      let [x, y] = road[i - 1],
-        [xx, yy] = road[i],
-        mx = (x + xx) / 2,
-        my = (y + yy) / 2;
-      if (
-        roads().some(
-          (other) =>
-            other !== road && roadDistance(mx, my, other) < roadHalf + 0.16,
-        )
-      )
-        continue;
-      cube(
-        mx,
-        my,
-        0.003,
-        Math.hypot(xx - x, yy - y) / 2,
-        0.009,
-        0.002,
-        0xffedb5,
-        Math.atan2(yy - y, xx - x),
-      );
-    }
+  }
   for (let [x, y, variant] of grassPoints())
-    if (hypot(x - G.me.x, y - G.me.y) < 3.5) grass(x, y, variant);
+    if (hypot(x - G.me.x, y - G.me.y) < 3.5) {
+      if (newTown) G.lift = groundH(x, y);
+      grass(x, y, variant);
+    }
+  G.lift = 0;
   G.g.trees.forEach(([x, y, k], i) => {
+    if (newTown) {
+      if (!near(x, y, 0.4 + k)) return;
+      G.lift = groundH(x, y);
+    }
     G.fading =
       blocks(x, y, 0.4, k * 1.1) || hypot(x - G.me.x, y - G.me.y) < 0.29;
     garden(x, y, k, i);
     G.fading = false;
+    G.lift = 0;
   });
+  if (newTown) {
+    drawLots(near, blocks);
+    drawProps(near, blocks);
+  }
   life(G.last / 1000);
   for (let n of G.g.nodes) {
     let { x, y, t } = n;
     if (!iso && !G.mode && (x - G.me.x) * u + (y - G.me.y) * v < -0.32)
       continue;
-    G.fading = blocks(
-      x,
-      y,
-      { H: 0.57, K: 0.47, O: 0.17, A: 0.2 }[t],
-      {
-        H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.06 : 0.87,
-        K: 0.85,
-        O: 1,
-        A: 0.21,
-      }[t],
-    );
-    if (t == "H") cottage(n);
-    if (t == "K") {
+    // Az új település épülete a telek szintjén; a távoli csomópontnak csak
+    // a felirata marad.
+    let onLot = newTown && t == "H" && n.lot != null,
+      show = !newTown || near(x, y, onLot ? 2.5 + buildingHeight(n) : 1.5);
+    G.fading = onLot
+      ? buildingBlocks(n, blocks)
+      : blocks(
+          x,
+          y,
+          { H: 0.57, K: 0.47, O: 0.17, A: 0.2 }[t],
+          {
+            H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.06 : 0.87,
+            K: 0.85,
+            O: 1,
+            A: 0.21,
+          }[t],
+        );
+    if (show && t == "H") onLot ? building(n) : cottage(n);
+    if (show && t == "K") {
       let k = t == "K";
       cube(x, y, 0, 0.34, 0.31, k ? 0.8 : 0.46, k ? 0x204465 : 0xffe6bc);
       cube(
@@ -341,20 +392,23 @@ export function scene() {
           cube(x + i * 0.17, y + j * 0.315, 0.16, 0.085, 0.012, 0.17, 0x48839f);
       }
     }
-    if (t == "O") {
+    if (show && t == "O") {
       cube(x, y, 0, 0.037, 0.037, 1, 0x976541);
       cube(x, y, 0.9, 0.19, 0.04, 0.055, 0x344354);
     }
-    if (t == "A") drawPit(n);
-    if (n.box && t == "O") cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
+    if (show && t == "A") drawPit(n);
+    if (show && n.box && t == "O")
+      cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
     tag(
       n,
-      {
-        K: 1,
-        H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
-        O: 1.12,
-        A: 0.27,
-      }[t],
+      onLot
+        ? groundH(x, y) + buildingHeight(n) + 0.1
+        : {
+            K: 1,
+            H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
+            O: 1.12,
+            A: 0.27,
+          }[t],
       houseLabel(n),
       color(n),
       t == "H" && apartmentCount(n) > 1,
