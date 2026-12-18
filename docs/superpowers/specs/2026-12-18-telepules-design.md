@@ -13,6 +13,10 @@ A bekötési munka is változatosabb legyen: családi ház, kisebb társasház �
 - **Vegyes szerep.** A lakótelep panelházai bekötendő előfizetők. A főtér és a bevásárlóközpont díszlet. A kertváros családi házai és a belváros kisebb társasházai a mai módon köthetők be.
 - **Teraszok rámpával.** A városrészek külön sík szinteken állnak. Köztük támfal, gyalogos lépcső és enyhe lejtésű, rámpás útszakasz az autónak.
 - **Méret.** Kb. 30×30 egység (kb. 170×170 m). Gyalog kb. egy perc, autóval kb. 20 s átjutni rajta. Menet közben módosítható.
+- **Kábelek a szintek között: csak a rajz igazodik, nincs új szabály.**
+  - A légkábel két oszlop tetejét köti össze, bármely szintről; a belógás a két, eltérő magasságú oszloptetőhöz igazodik.
+  - A föld alatti kábel a terepet követi a terepszint alatt; a támfalnál védőcsőben a fal síkján halad le vagy fel.
+  - Minden ma építhető kábelezés továbbra is építhető: nincs hosszkorlát és nincs új elutasítási szabály.
 - **Megközelítés: A.** Egy kézzel tervezett alaprajz adatként. Minden új játéknál véletlenszerű, hogy melyik épület bekötendő, mi a házak típusa, színe és lakásszáma, hol állnak a fák, és mi a település neve.
 
 ## Célok
@@ -42,17 +46,20 @@ A bekötési munka is változatosabb legyen: családi ház, kisebb társasház �
 6. **Minden telken épület áll.**
    - Az új játék „1–20 ház” választása azt adja meg, hány épület bekötendő előfizető (H csomópont).
    - A többi telek épülete díszletház: nem választható ki, nem köthető be, de takar és ütközik.
-   - Az előfizetők között a választott számhoz arányosan legyen panelház és belvárosi társasház is. 6 házanként kb. egy panelház, és már 4 háztól legyen egy társasház, ahogy ma is.
-7. **Oszlopok és aknák** az alaprajz szerint, az utak mentén. Minden bekötendő épület elérhető legyen a központból a mai szabályokkal.
-8. **Térkép (M).** A teljes pályát mutatja, a szinteket színárnyalattal, a támfalakat vonallal, a rámpákat és a lépcsőket jellel.
-9. **Járókelők és állatok** az új járdákon közlekednek. Lépcsőn nem mennek, rámpán igen.
-10. **Teljesítmény.** Csak a kamera környezetében levő épületek, fák és fű rajzolódnak ki. A képkockaidő nem nőhet érezhetően (legfeljebb kb. 20%-kal a mai pályához képest), és a példánykorlátot (16 000 kocka) nem lépheti át.
+   - *Saját döntés, a terv átnézése után:* a lakótelep panelházai bekötendő típusú épületek, de hogy egy játékban előfizetők-e, azt a választott házszám dönti el, arányosan. 6 előfizetőnként kb. egy panelház (1–5 háznál egy sem), és már 4 háztól legyen egy belvárosi társasház, ahogy ma is. A nem előfizető panelházak díszletként állnak.
+7. **Kezdőkészlet** *(saját döntés)*.
+   - Az autó kábel-, doboz- és osztókészlete a választott előfizetőkhöz és lakásszámukhoz igazodik úgy, hogy a teljes bekötés kijöjjön belőle. A mai 30/22/18/14 kábel és 24 doboz az alsó határ.
+   - Az XP-képlet változatlan. A nagyobb pályán a hosszabb kábelek miatt kisebb jutalom elfogadott, menet közben hangolható.
+8. **Oszlopok és aknák** az alaprajz szerint, az utak mentén. Minden bekötendő épület elérhető legyen a központból a mai szabályokkal.
+9. **Térkép (M).** A teljes pályát mutatja, a szinteket színárnyalattal, a támfalakat vonallal, a rámpákat és a lépcsőket jellel.
+10. **Járókelők és állatok** az új járdákon közlekednek. Lépcsőn nem mennek, rámpán igen.
+11. **Teljesítmény.** Csak a kamera környezetében levő épületek, fák és fű rajzolódnak ki. A képkockaidő nem nőhet érezhetően (legfeljebb kb. 20%-kal a mai pályához képest), és a példánykorlátot (16 000 kocka) nem lépheti át.
 
 ## Nem cél
 
 - Méterre váltás a világban (`METER` → 1); az egység marad.
 - Generált vagy többféle alaprajz (B és C út). Ha később kell változatosság, a C (tükrözés, változatok) ráépíthető.
-- A főtér vagy a bevásárlóközpont bekötése, új hálózati eszköz vagy szabály.
+- A főtér vagy a bevásárlóközpont bekötése, új hálózati eszköz vagy szabály (kábelhossz-korlát vagy a támfal keresztezésének tiltása sincs).
 - Folyamatos domborzat vagy lejtős telkek.
 - A régi mentések települését átalakítani.
 - A gyaloglás sebességének újbóli hangolása (most 0,4 egység/s, a felhasználó jóváhagyta).
