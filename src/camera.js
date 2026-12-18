@@ -5,6 +5,7 @@
 // loop.js, renderer.js, keyboard.js, pointer.js dolga. Nem mentődik.
 import { G } from "./state.js";
 import { isoView } from "./movement.js";
+import { groundH } from "./terrain.js";
 
 export const CAM = {
   FOLLOW: 3,
@@ -83,6 +84,7 @@ export function resetCamera() {
   G.camAt = null;
   G.pan = { x: 0, y: 0, t: 99 };
   G.scale = G.scaleWant = CAM.ZOOM_DEFAULT;
+  G.camH = null;
 }
 // Képkockánként: a szög, a követett pont, a körülnézés és a nagyítás közelít
 // a célhoz. Visszaadja a pontot, amire a kamera néz.
@@ -94,6 +96,9 @@ export function updateCamera(dt, target) {
     pan.y = damp(pan.y, 0, CAM.PAN_RETURN, dt);
   }
   G.camTurn = damp(G.camTurn, G.turn, CAM.TURN, dt);
+  // A követett pont talajmagassága (teraszon) ugyanígy csillapítva.
+  const h = groundH(target.x, target.y);
+  G.camH = !G.camAt || G.camH == null ? h : damp(G.camH, h, CAM.FOLLOW, dt);
   if (!G.camAt) G.camAt = { x: target.x, y: target.y };
   else {
     const k = pan.t < 0.2 ? CAM.PAN_FOLLOW : CAM.FOLLOW;

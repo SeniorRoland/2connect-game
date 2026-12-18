@@ -1,5 +1,7 @@
 import { G } from "./state.js";
-import { roadDistance, roads, shoulderHalf } from "./town.js";
+import { lotFacing, roadDistance, roads, shoulderHalf } from "./town.js";
+import { BUILDING_FOOTPRINT, LAYOUT, PROP_FOOTPRINT } from "./layout.js";
+import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 import { apartmentCount, houseFloors } from "./network.js";
 import { cos, sin } from "./runtime.js";
 import { cube } from "./renderer.js";
@@ -157,6 +159,7 @@ export function grassPoints() {
   if (G.grassMap === G.g) return G.grassLayout;
   G.grassMap = G.g;
   G.grassLayout = [];
+  if (isNewTown()) return (G.grassLayout = newTownGrass());
   for (let ix = -9; ix <= 9; ix++)
     for (let iy = -9; iy <= 9; iy++) {
       let x = ix * 0.6 + Math.sin(ix * 31 + iy * 17) * 0.12,
@@ -187,6 +190,55 @@ export function grassPoints() {
       G.grassLayout.push([x, y, Math.abs(ix * 17 + iy * 29) % 3]);
     }
   return G.grassLayout;
+}
+// A pont a forgatott téglalapon belül van-e (félméretek a saját tengelyek mentén).
+function inBox(x, y, cx, cy, a, [hu, hv], grow = 0) {
+  let dx = x - cx,
+    dy = y - cy;
+  return (
+    Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < hu + grow &&
+    Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < hv + grow
+  );
+}
+// Az új településen a fű a teljes pályán nő, de nem úton, rámpán, lépcsőn,
+// támfal tövében, épületben, burkolaton vagy díszletben.
+function newTownGrass() {
+  let out = [],
+    walls = wallSegments().map(([x0, y0, x1, y1]) => [
+      [x0, y0],
+      [x1, y1],
+    ]);
+  for (let ix = -24; ix <= 24; ix++)
+    for (let iy = -24; iy <= 24; iy++) {
+      let x = ix * 0.6 + Math.sin(ix * 31 + iy * 17) * 0.12,
+        y = iy * 0.6 + Math.sin(ix * 13 - iy * 29) * 0.12;
+      if (
+        roads().some(
+          (road) => roadDistance(x, y, road) < shoulderHalf + 0.04,
+        ) ||
+        rampAt(x, y) ||
+        rampAt(x + 0.15, y) ||
+        rampAt(x - 0.15, y) ||
+        rampAt(x, y + 0.15) ||
+        rampAt(x, y - 0.15) ||
+        walls.some((w) => roadDistance(x, y, w) < 0.18) ||
+        G.g.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.24) ||
+        LAYOUT.lots.some((l, i) =>
+          inBox(x, y, l.x, l.y, lotFacing(i), BUILDING_FOOTPRINT[l.kind], 0.04),
+        ) ||
+        LAYOUT.props.some((p) =>
+          inBox(x, y, p.x, p.y, p.a, PROP_FOOTPRINT[p.type], 0.05),
+        ) ||
+        G.g.nodes.some(
+          (n) =>
+            n.t != "H" &&
+            Math.hypot(x - n.x, y - n.y) < (n.t == "K" ? 0.5 : 0.22),
+        )
+      )
+        continue;
+      out.push([x, y, Math.abs(ix * 17 + iy * 29) % 3]);
+    }
+  return out;
 }
 export function grass(x, y, variant) {
   let color = [0x589943, 0x68a84e, 0x80b65a][variant];

@@ -4,6 +4,8 @@ import { ui } from "./state.js";
 import { node } from "./network.js";
 import { cos, dist, hide, save, say, sin } from "./runtime.js";
 import { cargoTarget } from "./vehicle.js";
+import { canMove, isNewTown, sameGround } from "./terrain.js";
+import { mapHalf, solidDistance } from "./town.js";
 import {
   act,
   cancelCable,
@@ -17,6 +19,28 @@ import { menu } from "./menu.js";
 import { release } from "./pointer.js";
 import { markWork } from "./characters.js";
 
+// A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
+// oldala, a hátulja vagy az eleje; null, ha egyik sem szabad.
+export function exitPoint() {
+  const a = G.angle,
+    from = { x: G.me.x, y: G.me.y };
+  return (
+    [
+      [-sin(a) * 0.42, cos(a) * 0.42],
+      [sin(a) * 0.42, -cos(a) * 0.42],
+      [-cos(a) * 0.68, -sin(a) * 0.68],
+      [cos(a) * 0.68, sin(a) * 0.68],
+    ]
+      .map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy }))
+      .find(
+        (p) =>
+          (!isNewTown() ||
+            (Math.abs(p.x) < mapHalf && Math.abs(p.y) < mapHalf)) &&
+          canMove(from, p) &&
+          solidDistance(p.x, p.y) > 0.1,
+      ) ?? null
+  );
+}
 export function setupKeyboard() {
   window.onkeydown = onKeyDown;
   window.onkeyup = (e) => delete G.keys[e.key.toLowerCase()];
@@ -72,6 +96,21 @@ function onKeyDown(e) {
       say("Kiszállás előtt állj meg.");
       return;
     }
+    // Az új település terepén a kocsiba csak azonos szintről (rámpán a kocsi
+    // mellől) lehet beszállni, kiszállni pedig a bal, a jobb oldalon, hátul
+    // vagy elöl, ahol a hely ugyanazon a szinten szabad (épületen kívül, a
+    // pályán belül).
+    let exit;
+    if (G.ride) {
+      exit = exitPoint();
+      if (!exit) {
+        say("Itt nem lehet kiszállni: nincs szabad hely a kocsi mellett.");
+        return;
+      }
+    } else if (!sameGround(G.me, G.van)) {
+      say("A kocsi másik szinten áll, onnan nem lehet beszállni.");
+      return;
+    }
     G.ride = !G.ride;
     G.vehicleSpeed = 0;
     G.wheelTurn = 0;
@@ -79,10 +118,7 @@ function onKeyDown(e) {
       G.doorOpen = false;
       G.angle = G.van.a;
       G.me = { x: G.van.x, y: G.van.y };
-    } else {
-      G.me.x -= sin(G.angle) * 0.42;
-      G.me.y += cos(G.angle) * 0.42;
-    }
+    } else G.me = exit;
   }
   save();
 }

@@ -1,6 +1,8 @@
 import { G } from "./state.js";
 import { c } from "./state.js";
-import { roadHalf, roads, shoulderHalf } from "./town.js";
+import { lotFacing, mapHalf, roadHalf, roads, shoulderHalf } from "./town.js";
+import { BUILDING_FOOTPRINT, LAYOUT } from "./layout.js";
+import { isNewTown, wallSegments } from "./terrain.js";
 import { fib, houseLabel, incoming, node } from "./network.js";
 
 export function color(n) {
@@ -10,12 +12,169 @@ export function color(n) {
       ? "#04785d"
       : "#344960";
 }
+// A térkép méretaránya: az új településen a teljes pálya (±mapHalf) belefér,
+// a régi geometriánál a mai képlet marad.
+export const mapScale = () =>
+  isNewTown()
+    ? Math.min(G.W / (2 * mapHalf + 1), (G.H - 160) / (2 * mapHalf))
+    : Math.min(G.W / 12, (G.H - 160) / 11);
+// Az új településen rövid házfelirat: "H6" vagy "H6 · 20" (a lakásszám a házpanelen).
+const shortLabel = (n) =>
+  n.t == "H" && n.apartments > 1 ? n.id + " · " + n.apartments : n.id;
+const OFFSETS = [
+  [0, 0],
+  [0, -1],
+  [0, 1],
+  [-1, 0],
+  [1, 0],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+  [0, -2],
+  [0, 2],
+  [-2, 0],
+  [2, 0],
+];
+const hit = (a, b) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+// Az új térkép feliratai prioritási sorrendben (K, H, A, O, autó), mohó
+// ütközéskerüléssel: több eltolást próbál; az O/A felirat kimarad, ha sehol
+// sem fér el, a K és H sosem. Elemek: {n, text, x, y, w, h} (bal felső sarok).
+export function mapLabels() {
+  let s = mapScale(),
+    X = (x) => G.W / 2 + x * s,
+    Y = (y) => G.H / 2 + y * s,
+    rank = { K: 0, H: 1, A: 2, O: 3 },
+    items = [...G.g.nodes, { ...G.van, id: "Autó" }].sort(
+      (a, b) => (rank[a.t] ?? 4) - (rank[b.t] ?? 4),
+    ),
+    placed = [];
+  for (let n of items) {
+    let text = shortLabel(n),
+      w = Math.max(32, c.measureText(text).width + 10),
+      h = 22,
+      must = n.t == "K" || n.t == "H",
+      best,
+      bestScore = Infinity;
+    for (let [i, j] of OFFSETS) {
+      let r = {
+        n,
+        text,
+        w,
+        h,
+        x: X(n.x) - w / 2 + i * (w + 3),
+        y: Y(n.y) - h / 2 + j * (h + 2),
+      };
+      let score = placed.filter((o) => hit(o, r)).length;
+      if (!score) {
+        best = r;
+        break;
+      }
+      if (must && score < bestScore) [best, bestScore] = [r, score];
+    }
+    if (best) placed.push(best);
+  }
+  return placed;
+}
+// Rámpa nyila: egységvektor a lejtő irányában. A `from` szint mindig a
+// téglalap kisebb koordinátájú végén van, a lejtő az alacsonyabb szint felé.
+export function rampArrow(r) {
+  let d = r.to < r.from ? 1 : -1;
+  return r.axis == "x" ? { ux: d, uy: 0 } : { ux: 0, uy: d };
+}
+const TERRACE_FILL = ["#cee2c8", "#bcd6b3", "#a9c99e"];
+// A szintek, a támfalak, a rámpák és a díszletházak (az út alatt, ill. fölött).
+function terrain(X, Y, s, over) {
+  if (!over) {
+    for (let t of LAYOUT.terraces) {
+      let [x0, y0, x1, y1] = t.rect;
+      c.fillStyle = TERRACE_FILL[t.level];
+      c.fillRect(X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
+    }
+    // Vékony, sötétebb körvonal a magasabb teraszok körül.
+    c.save();
+    c.strokeStyle = "#7f9e76";
+    c.lineWidth = 1;
+    for (let t of LAYOUT.terraces)
+      if (t.level) {
+        let [x0, y0, x1, y1] = t.rect;
+        c.strokeRect(X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
+      }
+    c.restore();
+    return;
+  }
+  c.save();
+  c.strokeStyle = "#6f6a62";
+  c.lineWidth = 3;
+  c.lineCap = "butt";
+  for (let [x0, y0, x1, y1] of wallSegments()) {
+    c.beginPath();
+    c.moveTo(X(x0), Y(y0));
+    c.lineTo(X(x1), Y(y1));
+    c.stroke();
+  }
+  c.lineWidth = 2;
+  c.strokeStyle = "#5a554e";
+  for (let r of LAYOUT.ramps) {
+    let [x0, y0, x1, y1] = r.rect;
+    if (r.stairs) {
+      let alongX = r.axis == "x",
+        n = Math.max(2, Math.round(((alongX ? x1 - x0 : y1 - y0) * s) / 6));
+      for (let i = 1; i < n; i++) {
+        c.beginPath();
+        if (alongX) {
+          let x = X(x0 + ((x1 - x0) * i) / n);
+          c.moveTo(x, Y(y0));
+          c.lineTo(x, Y(y1));
+        } else {
+          let y = Y(y0 + ((y1 - y0) * i) / n);
+          c.moveTo(X(x0), y);
+          c.lineTo(X(x1), y);
+        }
+        c.stroke();
+      }
+    } else {
+      // Nyíl a lejtő irányában (a magasabb szinttől az alacsonyabb felé).
+      let { ux, uy } = rampArrow(r),
+        cx = X((x0 + x1) / 2),
+        cy = Y((y0 + y1) / 2),
+        len = ((r.axis == "x" ? x1 - x0 : y1 - y0) * s) / 2 - 3,
+        tx = cx + ux * len,
+        ty = cy + uy * len,
+        w = 5;
+      c.beginPath();
+      c.moveTo(cx - ux * len, cy - uy * len);
+      c.lineTo(tx, ty);
+      c.moveTo(tx - ux * w - uy * w, ty - uy * w + ux * w);
+      c.lineTo(tx, ty);
+      c.lineTo(tx - ux * w + uy * w, ty - uy * w - ux * w);
+      c.stroke();
+    }
+  }
+  c.restore();
+  // Díszletházak: halvány szürke téglalap felirat nélkül (az előfizetői
+  // házat a csomópontok rajza adja).
+  let taken = new Set(G.g.nodes.filter((n) => n.t == "H").map((n) => n.lot));
+  c.fillStyle = "rgba(120,120,120,0.35)";
+  LAYOUT.lots.forEach((lot, i) => {
+    if (taken.has(i)) return;
+    let [hu, hv] = BUILDING_FOOTPRINT[lot.kind];
+    c.save();
+    c.translate(X(lot.x), Y(lot.y));
+    c.rotate(lotFacing(i));
+    c.fillRect(-hu * s, -hv * s, 2 * hu * s, 2 * hv * s);
+    c.restore();
+  });
+}
 export function map() {
   c.fillStyle = "#cee2c8";
   c.fillRect(0, 0, G.W, G.H);
-  let s = Math.min(G.W / 12, (G.H - 160) / 11),
+  let s = mapScale(),
     X = (x) => G.W / 2 + x * s,
-    Y = (y) => G.H / 2 + y * s;
+    Y = (y) => G.H / 2 + y * s,
+    fresh = isNewTown();
+  if (fresh) terrain(X, Y, s, false);
   c.save();
   c.lineJoin = "round";
   c.lineCap = "round";
@@ -34,6 +193,7 @@ export function map() {
     }
   }
   c.restore();
+  if (fresh) terrain(X, Y, s, true);
   for (let e of G.g.edges) {
     let a = node(e.a),
       b = node(e.b);
@@ -48,14 +208,22 @@ export function map() {
     c.lineWidth = 5;
     c.stroke();
   }
-  for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
-    let label = n.t == "H" ? houseLabel(n) : n.id,
-      width = Math.max(32, c.measureText(label).width + 10);
-    c.fillStyle = n.t ? color(n) : "#93552c";
-    c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
-    c.fillStyle = "white";
-    c.fillText(label, X(n.x), Y(n.y) + 5);
-  }
+  if (fresh)
+    for (let { n, text, x, y, w, h } of mapLabels()) {
+      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillRect(x, y, w, h);
+      c.fillStyle = "white";
+      c.fillText(text, x + w / 2, y + 16);
+    }
+  else
+    for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
+      let label = n.t == "H" ? houseLabel(n) : n.id,
+        width = Math.max(32, c.measureText(label).width + 10);
+      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
+      c.fillStyle = "white";
+      c.fillText(label, X(n.x), Y(n.y) + 5);
+    }
   c.translate(X(G.me.x), Y(G.me.y));
   c.rotate(G.angle);
   c.fillStyle = "#066aff";

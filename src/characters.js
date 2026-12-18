@@ -6,6 +6,7 @@ import { G } from "./state.js";
 import { damp } from "./camera.js";
 import { turnToward } from "./movement.js";
 import { world3 } from "./runtime.js";
+import { groundH } from "./terrain.js";
 import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
 
 // a modell méterben készül; ennyi világegység egy méter. A régi kockás figurák mérete: az autóhoz, oszlopokhoz, állatokhoz
@@ -17,12 +18,13 @@ const UP = new THREE.Vector3(0, 0, 1),
   basis = new THREE.Matrix4();
 
 // A modell Y-tengelye a világ +Z, előre-iránya (+Z) a játékbeli heading: (cos h, sin h), three-ban (cos h, −sin h).
-export function placeFigure(holder, x, y, heading) {
+// A `z` a talp magassága (a terep groundH-ja).
+export function placeFigure(holder, x, y, heading, z = 0) {
   ahead.set(Math.cos(heading), -Math.sin(heading), 0);
   side.crossVectors(UP, ahead);
   basis.makeBasis(side, UP, ahead);
   holder.quaternion.setFromRotationMatrix(basis);
-  holder.position.set(x, -y, 0);
+  holder.position.set(x, -y, z);
   holder.scale.setScalar(METER);
 }
 
@@ -122,7 +124,13 @@ export function updateCharacters(dt) {
   const worker = F.worker.root.parent;
   worker.visible = G.mode == 2 && !G.ride;
   if (worker.visible) {
-    placeFigure(worker, G.me.x, G.me.y, G.facing ?? G.angle);
+    placeFigure(
+      worker,
+      G.me.x,
+      G.me.y,
+      G.facing ?? G.angle,
+      groundH(G.me.x, G.me.y),
+    );
     F.crouch = damp(F.crouch, crouchTarget(G.view, G.workUntil, performance.now(), G.walkSpeed), 8, dt);
     if (G.walkSpeed > 0.05) G.workUntil = 0;
     pose(F.worker, F, dt, G.walkSpeed, F.crouch);
@@ -137,7 +145,7 @@ export function updateCharacters(dt) {
     let s = motion.get(o);
     if (!s) motion.set(o, (s = { heading: want, amt: 0, phase: i * 1.7 }));
     s.heading = turnToward(s.heading, want, dt, 9);
-    placeFigure(holder, o.x, o.y, s.heading);
+    placeFigure(holder, o.x, o.y, s.heading, groundH(o.x, o.y));
     pose(r, s, dt, o.moving && G.view == "play" ? o.speed : 0);
   });
 }

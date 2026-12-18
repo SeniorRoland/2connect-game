@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
 import { WALK_SPEED } from "../src/movement.js";
@@ -76,6 +77,288 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.url);
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  // Mentés nélkül az új (3-as) település indul, és hiba nélkül kirajzolódik.
+  const newTown = await page.evaluate(() => ({
+    geometry: g.townGeometry,
+    me: { ...me },
+    spawn: layoutModule.LAYOUT.spawn.me,
+    metrics: [roadHalf, shoulderHalf, mapHalf],
+    cursor,
+  }));
+  assert.equal(newTown.geometry, 3);
+  assert.deepEqual(newTown.me, newTown.spawn);
+  assert.deepEqual(newTown.metrics, [0.55, 0.91, 14.8]);
+  assert.ok(newTown.cursor > 0 && newTown.cursor < 16000);
+  assert.deepEqual(errors, []);
+  // Régi rajz változatlan: a régi (2-es) település rajzolási hívásai rögzített
+  // véletlenmag, szerelőhely és nézet mellett egyeznek a változtatás előtt
+  // rögzített mintával (a mintát a teszt első futása írta a régi kódból).
+  const classicCubes = await page.evaluate(() => {
+    const saved = {
+        random: Math.random,
+        people: G.people,
+        figuresFailed: G.figuresFailed,
+      },
+      original = cube,
+      calls = [];
+    let seed = 12345;
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    try {
+      freshClassic(8);
+      Object.assign(G, {
+        me: { x: -1.2, y: 0.4 },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        scale: 2.05,
+        look: { x: -1.2, y: 0.4 },
+        camAt: { x: -1.2, y: 0.4 },
+        ride: false,
+        start: null,
+        people: [],
+        figuresFailed: false,
+        last: 0,
+        W: 800,
+        H: 600,
+      });
+      cube = (...args) => calls.push(args);
+      scene();
+      return calls;
+    } finally {
+      cube = original;
+      Math.random = saved.random;
+      G.people = saved.people;
+      G.figuresFailed = saved.figuresFailed;
+    }
+  });
+  {
+    const text = JSON.stringify(classicCubes);
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++)
+      hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
+    const sample = {
+        count: classicCubes.length,
+        hash,
+        first: classicCubes.slice(0, 50),
+      },
+      file = new URL("./fixtures/classic-cubes.json", import.meta.url);
+    // A minta csak UPDATE_FIXTURES=1 mellett íródik (újra); hiánya hiba.
+    if (process.env.UPDATE_FIXTURES == "1") {
+      mkdirSync(new URL("./fixtures/", import.meta.url), { recursive: true });
+      writeFileSync(file, JSON.stringify(sample) + "\n");
+      console.log(
+        "régi rajz mintája rögzítve: tests/fixtures/classic-cubes.json",
+      );
+    }
+    assert.ok(
+      existsSync(file),
+      "hiányzik a tests/fixtures/classic-cubes.json (UPDATE_FIXTURES=1 írja)",
+    );
+    const fixture = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(sample.count, fixture.count, "régi rajz: kockaszám");
+    assert.deepEqual(sample.first, fixture.first, "régi rajz: első 50 kocka");
+    assert.equal(sample.hash, fixture.hash, "régi rajz: összes kocka");
+  }
+  // Új település rajza: a hívásokat a testHooks.cube gyűjti (az áttetszőséggel).
+  const townDrawing = await page.evaluate(() => {
+    const original = cube,
+      L = layoutModule.LAYOUT,
+      saved = G.people;
+    function frame(at, extra = {}) {
+      const calls = [];
+      Object.assign(G, {
+        me: { ...at },
+        look: { ...at },
+        camAt: { ...at },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        scale: 2.05,
+        ride: false,
+        start: null,
+        people: [],
+        ...extra,
+      });
+      cube = (...args) => calls.push([...args, G.fading]);
+      try {
+        scene();
+      } finally {
+        cube = original;
+      }
+      return calls;
+    }
+    // A telek (középpont ± fél) körüli, nem talajlap méretű kockák.
+    const within = (calls, x, y, hx, hy) =>
+      calls.filter(
+        (c) =>
+          Math.abs(c[0] - x) < hx &&
+          Math.abs(c[1] - y) < hy &&
+          c[3] < 3 &&
+          c[4] < 3,
+      );
+    try {
+      fresh(8);
+      const chosen = new Set(
+        G.g.nodes.filter((n) => n.t == "H").map((n) => n.lot),
+      );
+      // Kertvárosi telek a felső teraszon: van épületkocka a terasz szintjén.
+      const house = L.lots.find((l) => l.kind == "house"),
+        terrace = within(frame(house), house.x, house.y, 0.4, 0.4).filter(
+          (c) => c[2] >= 1.08 - 1e-6 && c[2] < 1.5,
+        ).length;
+      // Díszletház: nem választott panelház telkén a szerelő; a ház áttetsző.
+      const idle = L.lots.findIndex(
+          (l, i) => l.kind == "panel" && !chosen.has(i),
+        ),
+        lot = L.lots[idle],
+        ghosts = within(frame(lot), lot.x, lot.y, 2, 0.5).filter(
+          (c) => c.at(-1) && c[2] + c[5] > 1,
+        ).length;
+      // Kiválogatás: a (14, 14) sarokból 25-nél messzebbi telkeken nincs kocka.
+      const corner = { x: 14, y: 14 },
+        calls = frame(corner),
+        far = L.lots.filter(
+          (l) => Math.hypot(l.x - corner.x, l.y - corner.y) >= 25,
+        ),
+        farCubes = far.reduce(
+          (sum, l) => sum + within(calls, l.x, l.y, 0.9, 0.9).length,
+          0,
+        );
+      // Kockaszám a legnagyobb izometrikus nagyításnál és FPS-ben, négy
+      // irányban, a település több pontján.
+      const counts = [];
+      for (const at of [
+        { x: -4, y: 1 },
+        { x: 2, y: -1.4 },
+        { x: -6, y: 9 },
+        { x: 2, y: -8 },
+      ]) {
+        counts.push(frame(at, { scale: CAM.ZOOM_MAX }).length);
+        for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
+          counts.push(frame(at, { mode: 1, angle, pitch: 0 }).length);
+      }
+      // FPS-ben a távoli (9-nél messzebbi) előfizetői épület is látszik, és
+      // csak a kirajzolt épületnek van felirata.
+      const tags = [],
+        originalTag = tag;
+      tag = (n) => tags.push(n.id);
+      let fpsCalls;
+      try {
+        fpsCalls = frame(L.spawn.me, {
+          mode: 1,
+          angle: -Math.PI / 2,
+          pitch: 0,
+        });
+      } finally {
+        tag = originalTag;
+      }
+      const fpsHouses = G.g.nodes
+        .filter((n) => n.t == "H")
+        .map((n) => {
+          const h = terrainModule.groundH(n.x, n.y),
+            d = Math.hypot(n.x - L.spawn.me.x, n.y - L.spawn.me.y);
+          return {
+            far: d > 9,
+            labelled: d <= 12,
+            drawn: within(fpsCalls, n.x, n.y, 0.5, 0.5).some(
+              (c) => c[2] >= h - 1e-6 && c[2] < h + 0.2 && c[5] >= 0.4,
+            ),
+            tagged: tags.includes(n.id),
+          };
+        });
+      // Panelház: 20 előfizetőnél a panel H fölött a legmagasabb kocka
+      // eléri a szintszám × 0,54-et.
+      fresh(20);
+      // FPS-ben a 12-nél távolabbi csomópontnak (O, A, K, H) nincs felirata.
+      const fpsTags = [];
+      tag = (n) => fpsTags.push(n);
+      try {
+        frame(L.spawn.me, { mode: 1, angle: -Math.PI / 2, pitch: 0 });
+      } finally {
+        tag = originalTag;
+      }
+      const tagFar = fpsTags
+        .filter((n) => G.g.nodes.includes(n))
+        .map((n) => Math.hypot(n.x - L.spawn.me.x, n.y - L.spawn.me.y));
+      const panel = G.g.nodes.find((n) => n.t == "H" && n.kind == "panel"),
+        top = Math.max(
+          ...within(
+            frame({ x: panel.x, y: panel.y + 1.2 }),
+            panel.x,
+            panel.y,
+            2.5,
+            0.8,
+          ).map((c) => c[2] + c[5]),
+        );
+      // Kis házszám: 3 előfizetőnél nincs panel H, mégis minden panelház áll
+      // (legalább 4 szint magasan) és takar, ha a szerelő mögötte van.
+      fresh(3);
+      const smallTown = {
+        panelNodes: G.g.nodes.filter((n) => n.kind == "panel").length,
+        standing: L.lots
+          .filter((l) => l.kind == "panel")
+          .map((l) => {
+            const calls = within(frame(l), l.x, l.y, 2.5, 0.8);
+            return [
+              Math.max(...calls.map((c) => c[2] + c[5])) >= 4 * 0.54,
+              calls.some((c) => c.at(-1)),
+            ];
+          }),
+      };
+      return {
+        maxCount: Math.max(...counts),
+        fpsHouses,
+        tagFar,
+        smallTown,
+        terrace,
+        ghosts,
+        far: far.length,
+        farCubes,
+        count: calls.length,
+        panelTop: top,
+        panelWant:
+          terrainModule.groundH(panel.x, panel.y) + houseFloors(panel) * 0.54,
+      };
+    } finally {
+      G.people = saved;
+    }
+  });
+  assert.ok(townDrawing.terrace > 0, "új település terasza");
+  assert.equal(townDrawing.smallTown.panelNodes, 0);
+  assert.ok(townDrawing.smallTown.standing.length >= 3);
+  assert.ok(
+    townDrawing.smallTown.standing.every(([tall, ghost]) => tall && ghost),
+    "kis házszám: panelházak díszletként",
+  );
+  assert.ok(
+    townDrawing.panelTop >= townDrawing.panelWant - 1e-9,
+    "panelház magassága: " + townDrawing.panelTop,
+  );
+  assert.ok(townDrawing.ghosts > 0, "díszletház takar");
+  assert.ok(townDrawing.far > 5, "kiválogatás: távoli telkek");
+  assert.equal(townDrawing.farCubes, 0, "kiválogatás: távoli telek kockái");
+  assert.ok(townDrawing.count < 16000, "kiválogatás: " + townDrawing.count);
+  assert.ok(
+    townDrawing.maxCount < 16000,
+    "kockaszám nagyításnál és FPS-ben: " + townDrawing.maxCount,
+  );
+  assert.ok(
+    townDrawing.fpsHouses.some((h) => h.far && h.drawn),
+    "FPS: távoli épület látszik",
+  );
+  for (const h of townDrawing.fpsHouses)
+    assert.equal(
+      h.tagged,
+      h.drawn && h.labelled,
+      "FPS: felirat csak kirajzolt, 12-n belüli épületen",
+    );
+  assert.ok(townDrawing.tagFar.length > 0, "FPS: van felirat a közelben");
+  assert.ok(
+    townDrawing.tagFar.every((d) => d <= 12),
+    "FPS: távoli csomópont felirata: " + Math.max(...townDrawing.tagFar),
+  );
+  // A további esetek a régi rács koordinátáira épülnek.
+  await page.evaluate(() => freshClassic(8));
   const npcCollision = await page.evaluate(() => ({
     roadside: personBlocksMovement(
       { x: 0.1, y: 0.62 },
@@ -334,6 +617,7 @@ try {
     () => typeof cursor !== "undefined" && cursor > 0,
   );
   const pedestrianRoutes = await drivingPage.evaluate(() => {
+    freshClassic(8);
     g.nodes = [];
     g.trees = [];
     me = { x: 5, y: 5 };
@@ -357,7 +641,7 @@ try {
     pedestrianRoutes.distances.every((d) => Math.abs(d - 0.605) < 0.01),
   );
   await drivingPage.evaluate(() => {
-    fresh(8);
+    freshClassic(8);
     view = "play";
     mode = 2;
     ride = true;
@@ -786,7 +1070,7 @@ try {
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
-  await page.evaluate(() => fresh(8));
+  await page.evaluate(() => freshClassic(8));
   await page.keyboard.press("v");
   assert.equal(await page.evaluate(() => mode), 1);
   assert.ok(
@@ -1048,7 +1332,9 @@ try {
   const figs = await page.evaluate(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
       key = (k, down) =>
-        dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key: k })),
+        dispatchEvent(
+          new KeyboardEvent(down ? "keydown" : "keyup", { key: k }),
+        ),
       bounds = (r) => {
         r.root.parent.updateMatrixWorld(true);
         return new THREE.Box3().setFromObject(r.root, true);
@@ -1155,7 +1441,7 @@ try {
     angle = saved.angle;
     people.forEach((p, i) => Object.assign(p, saved.people[i]));
     // új pálya: a modellek az új járókelőkhöz igazodnak
-    fresh(8);
+    freshClassic(8);
     populationMap = null;
     walk(0);
     updateCharacters(0.016);
@@ -1175,7 +1461,10 @@ try {
   assert.ok(Math.abs(figs.place.feet) < 0.01, "talp: " + figs.place.feet);
   close(figs.place.h, 1.8 * 0.18, 0.02);
   assert.ok(figs.place.people.length > 0);
-  assert.ok(figs.place.people.every((d) => d < 1e-6), String(figs.place.people));
+  assert.ok(
+    figs.place.people.every((d) => d < 1e-6),
+    String(figs.place.people),
+  );
   assert.deepEqual(
     figs.place.shown,
     [0, 1, 2, 3].map((i) => i < figs.place.people.length),
@@ -1198,7 +1487,596 @@ try {
   assert.ok(figs.work <= 0.8, "munka: " + figs.work);
   assert.ok(figs.idleWork);
   assert.deepEqual(figs.hidden, [false, false, true]);
-  assert.ok(figs.fresh.every((d) => d < 1e-6), String(figs.fresh));
+  assert.ok(
+    figs.fresh.every((d) => d < 1e-6),
+    String(figs.fresh),
+  );
+  // Terep: a szerelő rámpán fel, falnál megáll; az autó lépcsőn nem, rámpán
+  // dől; a járókelők a talajon; a régi pálya sík marad.
+  const terrainMoves = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      key = (k, down) =>
+        dispatchEvent(
+          new KeyboardEvent(down ? "keydown" : "keyup", { key: k }),
+        ),
+      T = terrainModule,
+      out = {},
+      feet = () => {
+        const holder = figures.worker.root.parent;
+        holder.updateMatrixWorld(true);
+        return new THREE.Box3().setFromObject(figures.worker.root, true).min.z;
+      },
+      // W adott irányban: a szabad forgatás szöge úgy, hogy isoView = heading.
+      walkFor = async (heading, ms) => {
+        turn = camTurn = (heading - Math.PI / 4) / (Math.PI / 2);
+        key("w", true);
+        await wait(ms);
+        key("w", false);
+        await wait(250);
+      },
+      stage = (at, extra = {}) => {
+        hide();
+        Object.assign(G, {
+          view: "play",
+          mode: 2,
+          ride: false,
+          vehicleSpeed: 0,
+          walkSpeed: 0,
+          me: { ...at },
+          camAt: null,
+          populationMap: g,
+          people: [],
+          ...extra,
+        });
+      };
+    fresh(8);
+    // Az alsó rámpa alja (0-s szint) felől észak felé fel az 1-esre.
+    const low = layoutModule.LAYOUT.ramps.find(
+      (r) => !r.stairs && r.from == 1,
+    );
+    stage({ x: 1.6, y: low.rect[3] + 0.3 });
+    Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
+    const rampStart = T.levelAt(me.x, me.y);
+    await walkFor(-Math.PI / 2, 12000);
+    out.ramp = {
+      start: rampStart,
+      level: T.levelAt(me.x, me.y),
+      h: T.groundH(me.x, me.y),
+      feet: feet(),
+      me: { ...me },
+    };
+    // A felső rámpa a bólintás méréséhez.
+    const ramp = layoutModule.LAYOUT.ramps.find(
+      (r) => !r.stairs && r.from == 2,
+    );
+    // Támfal: a 1-es szinten a fal (y = −5) tövében észak felé.
+    stage({ x: 13.5, y: -4.6 });
+    const before = T.levelAt(me.x, me.y);
+    await walkFor(-Math.PI / 2, 2000);
+    out.wall = {
+      before,
+      after: T.levelAt(me.x, me.y),
+      gap: Math.abs(me.y + 5),
+    };
+    // Autó a lépcső alján, a lépcső felé fordítva, 3 s gáz.
+    const stairs = layoutModule.LAYOUT.ramps.find(
+        (r) => r.stairs && r.from == 1,
+      ),
+      sx = (stairs.rect[0] + stairs.rect[2]) / 2,
+      at = { x: sx, y: stairs.rect[3] + 0.6 };
+    stage(at, { ride: true, angle: -Math.PI / 2 });
+    Object.assign(van, at, { a: -Math.PI / 2 });
+    const vanBefore = T.levelAt(van.x, van.y);
+    key("w", true);
+    await wait(3000);
+    key("w", false);
+    await wait(300);
+    out.stairs = {
+      before: vanBefore,
+      after: T.levelAt(van.x, van.y),
+      y: van.y,
+      start: at.y,
+      edge: stairs.rect[3],
+    };
+    // Autó a rámpán: magasság és bólintás.
+    const onRamp = { x: 2, y: (ramp.rect[1] + ramp.rect[3]) / 2 };
+    stage(onRamp, { ride: true, angle: -Math.PI / 2 });
+    Object.assign(van, onRamp, { a: -Math.PI / 2 });
+    await wait(150);
+    out.vanRamp = {
+      z: vehicle.position.z,
+      h: T.groundH(van.x, van.y),
+      pitch: vehicle.rotation.y,
+    };
+    const L = layoutModule.LAYOUT,
+      park = () => Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 }),
+      front = (i, d) => {
+        const a = lotFacing(i),
+          lot = L.lots[i];
+        return { x: lot.x + d * Math.cos(a), y: lot.y + d * Math.sin(a) };
+      };
+    // Előfizetői ház: az ajtó felől odasétálva elérhető (G.near), és E-vel
+    // a kábel vége rögzíthető rajta.
+    const house = g.nodes.find((n) => n.t == "H" && n.kind == "house"),
+      hu = layoutModule.BUILDING_FOOTPRINT.house[0];
+    stage(front(house.lot, hu + 0.6));
+    park();
+    await walkFor(lotFacing(house.lot) + Math.PI, 2000);
+    out.reach = {
+      near: G.near?.id,
+      want: house.id,
+      gap: lotDistance(house.lot, me.x, me.y),
+    };
+    const hub = g.nodes.find((n) => n.t == "O");
+    g.carried.cables[g.tool] = 1;
+    hand = "Kábel";
+    start = hub.id;
+    key("e", true);
+    key("e", false);
+    await wait(100);
+    out.reach.cable = g.edges.some((e) => e.a == hub.id && e.b == house.id);
+    hand = "";
+    start = null;
+    // Díszlet panelház: a szerelő a falánál megáll.
+    const taken = new Set(g.nodes.map((n) => n.lot)),
+      idle = L.lots.findIndex((l, i) => l.kind == "panel" && !taken.has(i)),
+      pu = layoutModule.BUILDING_FOOTPRINT.panel[0];
+    stage(front(idle, pu + 0.5));
+    park();
+    await walkFor(lotFacing(idle) + Math.PI, 2000);
+    out.scenery = lotDistance(idle, me.x, me.y);
+    // Autó a bevásárlóközpont felé: az eleje a homlokzat előtt áll meg.
+    const mall = L.props.find((p) => p.type == "mall");
+    stage({ x: mall.x, y: -1.4 }, { ride: true, angle: -Math.PI / 2 });
+    Object.assign(van, me, { a: -Math.PI / 2 });
+    key("w", true);
+    await wait(2000);
+    key("w", false);
+    await wait(300);
+    out.mall = { y: van.y, face: mall.y + layoutModule.PROP_FOOTPRINT.mall[1] };
+    // Kocsi a felső teraszon, a szerelő alatta a fal tövében: nem szállhat be.
+    stage({ x: 13.5, y: -4.75 });
+    Object.assign(van, { x: 13.5, y: -5.4, a: 0 });
+    key("f", true);
+    key("f", false);
+    await wait(50);
+    out.enter = ride;
+    // Kiszállás a fal mellett: a bal oldal a felső szinten lenne, ezért a
+    // jobb oldalon száll ki, az 1-es szinten.
+    stage({ x: 13.5, y: -4.75 }, { ride: true, angle: Math.PI });
+    Object.assign(van, me, { a: Math.PI });
+    key("f", true);
+    key("f", false);
+    await wait(50);
+    out.exit = { ride, level: T.levelAt(me.x, me.y) };
+    // Takarás: a szerelő a fal tövében, a kamera a felső terasz felől néz;
+    // a terasz pereme és a támfal áttetsző, távol a faltól nincs ilyen.
+    const terrainColors = new Set([
+        0x91c972, 0x9a948a, 0x8c867c, 0xa7a196, 0xc2bcb0,
+      ]),
+      faded = (at) => {
+        const calls = [],
+          original = cube;
+        Object.assign(G, {
+          me: { ...at },
+          look: { ...at },
+          camAt: { ...at },
+          mode: 2,
+          turn: 0,
+          camTurn: 0,
+          ride: false,
+        });
+        cube = (...args) => calls.push([args[6], G.fading]);
+        try {
+          scene();
+        } finally {
+          cube = original;
+        }
+        return calls.filter(([c, f]) => f && terrainColors.has(c)).length;
+      };
+    out.fade = {
+      wall: faded({ x: 13.5, y: -4.8 }),
+      open: faded({ x: 2.4, y: 13 }),
+    };
+    stage({ x: 2.4, y: 13 });
+    park();
+    // Járókelők az új településen: a figura talpa a talajon.
+    stage({ x: 2.4, y: 13 });
+    Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
+    populationMap = null;
+    walk(0);
+    updateCharacters(0.016);
+    out.people = people
+      .filter((p) => !p.kind)
+      .map(
+        (p, i) =>
+          figures.people[i].root.parent.position.z - T.groundH(p.x, p.y),
+      );
+    out.levels = people.map((p) => T.groundH(p.x, p.y));
+    // Régi pálya: sík, a ±5,65-ös határ marad.
+    freshClassic(8);
+    stage({ x: 5.6, y: 0 });
+    await wait(100);
+    out.classicVan = vehicle.position.z;
+    await walkFor(0, 1000);
+    out.classicX = me.x;
+    turn = camTurn = 0;
+    return out;
+  });
+  assert.equal(terrainMoves.ramp.start, 0, "rámpa: alulról indul");
+  assert.equal(
+    terrainMoves.ramp.level,
+    1,
+    "rámpán fel: " + JSON.stringify(terrainMoves.ramp),
+  );
+  assert.ok(
+    Math.abs(terrainMoves.ramp.feet - terrainMoves.ramp.h) < 0.03,
+    "talp a rámpán: " + JSON.stringify(terrainMoves.ramp),
+  );
+  assert.equal(terrainMoves.wall.before, 1);
+  assert.equal(terrainMoves.wall.after, 1, "fal megállít");
+  assert.ok(
+    terrainMoves.wall.gap < 0.3,
+    "a fal tövéig: " + terrainMoves.wall.gap,
+  );
+  assert.equal(terrainMoves.stairs.before, 0);
+  assert.equal(
+    terrainMoves.stairs.after,
+    0,
+    "autó lépcsőn nem: " + JSON.stringify(terrainMoves.stairs),
+  );
+  assert.ok(
+    terrainMoves.stairs.y < terrainMoves.stairs.start - 0.1 &&
+      terrainMoves.stairs.y > terrainMoves.stairs.edge,
+    "autó a lépcső felé elindul, de előtte megáll: " +
+      JSON.stringify(terrainMoves.stairs),
+  );
+  close(terrainMoves.vanRamp.z, terrainMoves.vanRamp.h, 0.01);
+  assert.ok(terrainMoves.vanRamp.pitch != 0, "autó bólint a rámpán");
+  assert.ok(terrainMoves.people.length > 0);
+  assert.ok(
+    terrainMoves.people.every((d) => Math.abs(d) < 0.02),
+    "járókelő a terepen: " + terrainMoves.people,
+  );
+  assert.ok(
+    terrainMoves.levels.some((h) => h > 0),
+    "járókelő magasabb szinten: " + terrainMoves.levels,
+  );
+  assert.equal(
+    terrainMoves.reach.near,
+    terrainMoves.reach.want,
+    "ház elérhető: " + JSON.stringify(terrainMoves.reach),
+  );
+  assert.ok(terrainMoves.reach.gap > 0.05, "a ház falánál áll");
+  assert.ok(terrainMoves.reach.cable, "kábel a házhoz");
+  assert.ok(
+    terrainMoves.scenery > 0.05 && terrainMoves.scenery < 0.2,
+    "díszletház fala megállít: " + terrainMoves.scenery,
+  );
+  assert.ok(
+    terrainMoves.mall.y - 0.4 > terrainMoves.mall.face &&
+      terrainMoves.mall.y - 0.4 < terrainMoves.mall.face + 0.3,
+    "autó a bevásárlóközpont előtt: " + JSON.stringify(terrainMoves.mall),
+  );
+  assert.equal(terrainMoves.enter, false, "más szinten álló kocsiba nem");
+  assert.deepEqual(terrainMoves.exit, { ride: false, level: 1 });
+  assert.ok(
+    terrainMoves.fade.wall > 0,
+    "terasz takarása: " + JSON.stringify(terrainMoves.fade),
+  );
+  assert.equal(terrainMoves.fade.open, 0, "nyílt terepen nincs áttetsző terep");
+  assert.equal(terrainMoves.classicVan, 0);
+  assert.ok(
+    terrainMoves.classicX < 5.65,
+    "régi határ: " + terrainMoves.classicX,
+  );
+  // Távoli kábelek kiválogatása az új településen (izometrikus nézet).
+  const cableCull = await page.evaluate(() => {
+    const out = {},
+      drawn = () => {
+        const calls = [],
+          saved = cableSegment,
+          savedCube = cube;
+        cableSegment = (p, q) => calls.push([p, q]);
+        cube = () => {};
+        try {
+          scene();
+        } finally {
+          cableSegment = saved;
+          cube = savedCube;
+        }
+        return calls.length;
+      },
+      view = (x, y) =>
+        Object.assign(G, {
+          me: { x, y },
+          look: { x, y },
+          camAt: { x, y },
+          mode: 2,
+          turn: 0,
+          camTurn: 0,
+          scale: 2.05,
+          ride: false,
+          start: null,
+          people: [],
+          figuresFailed: false,
+          W: 800,
+          H: 600,
+        }),
+      only = (a, b) => {
+        G.g.nodes.push(
+          { id: "Z1", t: "O", x: a[0], y: a[1] },
+          { id: "Z2", t: "O", x: b[0], y: b[1] },
+        );
+        G.g.edges = [{ id: 1, a: "Z1", b: "Z2", k: 1 }];
+      },
+      base = () => {
+        fresh(8);
+        G.g.nodes = G.g.nodes.filter((n) => n.t == "K");
+      };
+    base();
+    only([-12, 11], [-12, 12]);
+    view(10, -12);
+    out.far = drawn();
+    view(-12, 11);
+    out.near = drawn();
+    base();
+    only([-14, 0], [14, 0]);
+    view(0, 0);
+    out.through = drawn();
+    // Régi geometrián soha nem marad ki kábel.
+    freshClassic(8);
+    G.g.nodes = G.g.nodes.filter((n) => n.t == "K");
+    only([-5, 0], [-5, 0.5]);
+    view(5, 5);
+    out.classic = drawn();
+    // Teljesen összekötött, hosszú láncú település: a kockaszám a határon belül.
+    fresh(20);
+    const left = G.g.nodes.slice(),
+      chain = [left.shift()];
+    while (left.length) {
+      const l = chain[chain.length - 1];
+      left.sort(
+        (a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y),
+      );
+      chain.push(left.shift());
+    }
+    const zigzag = G.g.nodes.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    out.chains = [];
+    for (const list of [chain, zigzag]) {
+      G.g.edges = list.slice(1).map((n, i) => ({ id: i + 1, a: list[i].id, b: n.id, k: 1 }));
+      let worst = 0;
+      for (const mode of [2, 1])
+        for (const at of [[0, 0], [-6, 5], [7, -5], [-10, -8]]) {
+          view(...at);
+          G.mode = mode;
+          G.angle = 0.7;
+          scene();
+          worst = Math.max(worst, G.cursor);
+        }
+      out.chains.push(worst);
+    }
+    return out;
+  });
+  assert.equal(cableCull.far, 0, "távoli kábel kimarad");
+  assert.ok(cableCull.near > 0, "közeli kábel látszik");
+  assert.ok(cableCull.through > 0, "átmenő hosszú kábel látszik");
+  assert.ok(cableCull.classic > 0, "régi geometrián nincs kiválogatás");
+  assert.ok(
+    cableCull.chains.every((n) => n < 16000),
+    "teljesen összekötött település kockaszáma: " + cableCull.chains,
+  );
+  // Kábelek, oszlopok, aknák és feliratok a terepen. A kábelek ideiglenes,
+  // rögzített helyű csomópontok között rajzolódnak (nem véletlen előfizetők).
+  const terrainCables = await page.evaluate(() => {
+    const T = terrainModule,
+      out = {};
+    function sample(a, b, temporary = false) {
+      const parts = [],
+        cubes = [],
+        savedSegment = cableSegment,
+        savedCube = cube;
+      cableSegment = (from, to) => parts.push([from, to]);
+      cube = (...args) => cubes.push(args);
+      try {
+        drawCable(a, b, 0x142334, temporary);
+      } finally {
+        cableSegment = savedSegment;
+        cube = savedCube;
+      }
+      return {
+        parts: parts.map(([p, q]) => [
+          { ...p, g: T.groundH(p.x, p.y) },
+          { ...q, g: T.groundH(q.x, q.y) },
+        ]),
+        cubes,
+      };
+    }
+    fresh(8);
+    // Két 1-es szintű akna; köztük a kábel a rámpa (alacsonyabb talaj) alatt fut.
+    out.dip = sample({ t: "A", x: 0, y: 3 }, { t: "A", x: 4, y: 3 });
+    out.dipLevels = [T.levelAt(0, 3), T.levelAt(4, 3), T.groundH(2, 3)];
+    // Különböző szintű aknák a támfal két oldalán (x = 0-nál nincs rámpa).
+    out.wall = sample({ t: "A", x: 0, y: -4 }, { t: "A", x: 0, y: -6 });
+    // Légkábel két különböző szintű oszlop között, és oszlop–ház.
+    out.aerial = [
+      sample({ t: "O", x: 0, y: -4.5 }, { t: "O", x: 0, y: -5.5 }),
+      sample({ t: "O", x: 0, y: -3 }, { t: "O", x: 0, y: -7 }),
+      sample({ t: "O", x: 0, y: -7 }, { t: "O", x: 0, y: -3 }),
+    ];
+    // Oszlop–akna a felső szinten: az oszlop teteje és alja a talajhoz mérve.
+    out.poleToPit = sample({ t: "O", x: 0, y: -8 }, { t: "A", x: 2, y: -8 });
+    const lotHouse = g.nodes.find((n) => n.t == "H" && n.lot != null);
+    out.house = {
+      g: T.groundH(lotHouse.x, lotHouse.y),
+      parts: sample({ t: "O", x: lotHouse.x + 2, y: lotHouse.y }, lotHouse)
+        .parts,
+    };
+    // A felső (2-es) szinten álló oszlop és akna kockái és felirata.
+    const pole = g.nodes.find((n) => n.t == "O" && T.levelAt(n.x, n.y) == 2),
+      pit = g.nodes.find((n) => n.t == "A" && T.levelAt(n.x, n.y) == 2);
+    pole.box = true;
+    // A szerelő a vizsgált elem mellett, izometrikus nézetben.
+    function capture(n) {
+      const calls = [],
+        tags = [],
+        savedCube = cube,
+        savedTag = tag,
+        here = { x: n.x, y: n.y + 0.6 };
+      Object.assign(G, {
+        me: { ...here },
+        look: { ...here },
+        camAt: { ...here },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        ride: false,
+      });
+      cube = (...args) => calls.push(args);
+      tag = (m, h) => tags.push([m.id, h]);
+      try {
+        scene();
+      } finally {
+        cube = savedCube;
+        tag = savedTag;
+      }
+      return {
+        cubes: calls.filter(
+          ([x, y]) => Math.abs(x - n.x) < 1e-9 && Math.abs(y - n.y) < 1e-9,
+        ),
+        tag: tags.find(([id]) => id == n.id)?.[1],
+      };
+    }
+    const poleView = capture(pole);
+    pole.box = false;
+    out.pole = {
+      g: T.groundH(pole.x, pole.y),
+      cubes: poleView.cubes.map((c) => [c[2], c[5], c[6]]),
+      tag: poleView.tag,
+    };
+    out.pit = {
+      g: T.groundH(pit.x, pit.y),
+      cubes: capture(pit).cubes.map((c) => [c[2], c[6]]),
+    };
+    // Régi pálya: a kábelrajz a mai értékekkel.
+    freshClassic(8);
+    const pits = g.nodes.filter((n) => n.t == "A"),
+      classicPole = g.nodes.find((n) => n.t == "O");
+    out.classicPits = sample(pits[0], pits[1]).parts;
+    out.classicPole = sample(classicPole, pits[0]).parts;
+    out.classicNodes = {
+      a: { x: pits[0].x, y: pits[0].y },
+      b: { x: pits[1].x, y: pits[1].y },
+      pole: { x: classicPole.x, y: classicPole.y },
+    };
+    return out;
+  });
+  const points = (route) => route.parts.flat();
+  // Föld alatti kábel a terep alatt: végig 0,05–0,07-tel a talaj alatt.
+  assert.deepEqual(terrainCables.dipLevels.slice(0, 2), [1, 1]);
+  assert.ok(terrainCables.dipLevels[2] < 0.54 - 0.05);
+  for (const route of [terrainCables.dip, terrainCables.wall])
+    for (const p of points(route))
+      assert.ok(
+        p.h <= p.g - 0.05 + 1e-9 && p.h >= p.g - 0.07 - 1e-9,
+        "föld alatti kábel a terep alatt: " + JSON.stringify(p),
+      );
+  assert.ok(
+    points(terrainCables.dip).some((p) => p.g < 0.54 - 0.05),
+    "a kábel a rámpa alatt lejjebb megy",
+  );
+  // Támfalon védőcső: függőleges kábelszakasz és szürke cső.
+  assert.ok(
+    terrainCables.wall.parts.some(
+      ([p, q]) =>
+        Math.abs(p.h - q.h) >= 0.5 && Math.hypot(p.x - q.x, p.y - q.y) <= 0.05,
+    ),
+    "támfalon függőleges szakasz",
+  );
+  const pipe = terrainCables.wall.cubes.find((c) => c[6] == 0x7d8790);
+  assert.ok(pipe, "védőcső");
+  close(pipe[1], -5, 0.01);
+  close(pipe[2], 0.54 - 0.06);
+  close(pipe[2] + pipe[5], 1.08);
+  // Légkábel nem megy a földbe.
+  for (const route of terrainCables.aerial) {
+    for (const p of points(route))
+      assert.ok(
+        p.h >= p.g + 0.03 - 1e-6,
+        "légkábel a föld fölött: " + JSON.stringify(p),
+      );
+    for (let i = 1; i < route.parts.length; i++)
+      assert.deepEqual(route.parts[i - 1][1], route.parts[i][0]);
+  }
+  const [aerialA] = terrainCables.aerial;
+  close(aerialA.parts[0][0].h, 0.54 + 0.96 + 0.0135);
+  close(aerialA.parts.at(-1)[1].h, 1.08 + 0.96 + 0.0135);
+  // Oszlop–akna a felső szinten: levezetés a talajhoz mérve.
+  const [poleTop, poleDrop, ...poleUnder] = terrainCables.poleToPit.parts;
+  close(poleTop[0].h, 1.08 + 0.96);
+  close(poleDrop[0].h, 1.08 + 0.96);
+  close(poleDrop[1].h, 1.08 - 0.06);
+  assert.ok(
+    poleUnder.every(
+      ([p, q]) =>
+        Math.abs(p.h - (p.g - 0.06)) < 1e-9 &&
+        Math.abs(q.h - (q.g - 0.06)) < 1e-9,
+    ),
+  );
+  // A ház vége az épület magasságához arányosan (0,41 × 1,5) a telek talaja fölött.
+  close(
+    terrainCables.house.parts.at(-1)[1].h,
+    terrainCables.house.g + 0.615 + 0.0135,
+  );
+  // Oszlop a terepen: a törzs alja 1,08, hossza 1; a doboz és a felirat is emelve.
+  close(terrainCables.pole.g, 1.08);
+  assert.ok(
+    terrainCables.pole.cubes.some(
+      ([h, l, c]) => Math.abs(h - 1.08) < 1e-6 && l == 1 && c == 0x976541,
+    ),
+    "oszlop a terepen: " + JSON.stringify(terrainCables.pole.cubes),
+  );
+  assert.ok(
+    terrainCables.pole.cubes.some(
+      ([h, , c]) => Math.abs(h - 1.55) < 1e-6 && c == 0x14b8ac,
+    ),
+    "doboz az oszlopon",
+  );
+  close(terrainCables.pole.tag, 1.08 + 1.12);
+  assert.ok(
+    terrainCables.pit.cubes.some(
+      ([h, c]) =>
+        Math.abs(h - (terrainCables.pit.g + 0.005)) < 1e-6 && c == 0x273342,
+    ),
+    "akna a terepen",
+  );
+  // Régi kábelrajz változatlan.
+  const cn = terrainCables.classicNodes;
+  assert.deepEqual(terrainCables.classicPits, [
+    [
+      { x: cn.a.x, y: cn.a.y, h: -0.06, g: 0 },
+      { x: cn.b.x, y: cn.b.y, h: -0.06, g: 0 },
+    ],
+  ]);
+  assert.equal(terrainCables.classicPole.length, 3);
+  assert.deepEqual(
+    terrainCables.classicPole.map(([p, q]) => [p.h, q.h]),
+    [
+      [0.96, 0.96],
+      [0.96, -0.06],
+      [-0.06, -0.06],
+    ],
+  );
+  assert.deepEqual(terrainCables.classicPole[0][0], {
+    ...cn.pole,
+    h: 0.96,
+    g: 0,
+  });
+  assert.deepEqual(terrainCables.classicPole[2][1], {
+    ...cn.a,
+    h: -0.06,
+    g: 0,
+  });
   // Betöltés közben nem villan fel a régi kockás figura: a modellek késleltetve érkeznek.
   const slowPage = await newPage({ viewport: { width: 800, height: 600 } });
   await slowPage.route("**/models/**", async (r) => {
@@ -1243,6 +2121,136 @@ try {
   assert.deepEqual(plain, { figures: null, vest: true });
   assert.deepEqual(plainErrors, []);
   await plainPage.close();
+  // Térkép és járókelők az új településen (rögzített telkek, nincs véletlen).
+  {
+    const mapPage = await newPage({ viewport: { width: 800, height: 600 } }),
+      mapErrors = [];
+    mapPage.on("pageerror", (e) => mapErrors.push(e.message));
+    await mapPage.goto(server.url);
+    await mapPage.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    // Térkép a teljes pályát mutatja: minden H csomópont címkéje a vásznon belül.
+    const mapped = await mapPage.evaluate(() => {
+      const out = {};
+      const rects = [];
+      function shoot(label) {
+        const saved = c.fillRect,
+          savedText = c.fillText,
+          texts = [];
+        c.fillRect = (x, y, w, h) => rects.push([x, y, w, h]);
+        c.fillText = (text) =>
+          texts.push({ text, rect: rects.findLast(([, , w, h]) => h == 22) });
+        try {
+          Object.assign(G, { W: 800, H: 600, view: "map" });
+          map();
+        } finally {
+          c.fillRect = saved;
+          c.fillText = savedText;
+        }
+        out[label] = {
+          texts,
+          s: mapScale(),
+          rects: rects.splice(0).filter(([, , w, h]) => w < 200 && h == 22),
+        };
+      }
+      fresh(20);
+      out.half = mapHalf;
+      out.houses = g.nodes
+        .filter((n) => n.t == "H")
+        .map((n) => ({ id: n.id, x: n.x, y: n.y }));
+      out.arrows = layoutModule.LAYOUT.ramps.map((r) => {
+        const { ux, uy } = rampArrow(r),
+          [x0, y0, x1, y1] = r.rect,
+          mx = (x0 + x1) / 2,
+          my = (y0 + y1) / 2,
+          q = 0.4;
+        return [
+          terrainModule.groundH(mx - ux * q, my - uy * q),
+          terrainModule.groundH(mx + ux * q, my + uy * q),
+        ];
+      });
+      const flipped = rampArrow({ axis: "x", from: 0, to: 1 }),
+        down = rampArrow({ axis: "y", from: 2, to: 1 });
+      out.flip = [flipped.ux, flipped.uy, down.ux, down.uy];
+      shoot("new");
+      freshClassic(8);
+      shoot("classic");
+      G.view = "play";
+      return out;
+    });
+    const expected = Math.min(
+      800 / (2 * mapped.half + 1),
+      (600 - 160) / (2 * mapped.half),
+    );
+    close(mapped.new.s, expected);
+    close(mapped.classic.s, Math.min(800 / 12, (600 - 160) / 11));
+    assert.equal(mapped.houses.length, 20);
+    for (const h of mapped.houses) {
+      const px = 400 + h.x * mapped.new.s,
+        py = 300 + h.y * mapped.new.s;
+      assert.ok(
+        px > 0 && px < 800 && py > 0 && py < 600,
+        "pályán kívül: " + px + "," + py,
+      );
+    }
+    assert.ok(mapped.new.rects.length >= 22);
+    // Minden H csomópontnak van felirata, a H és K feliratok nem fedik egymást.
+    const keyLabels = mapped.new.texts.filter(
+      (t) => t.rect && /^[HK]/.test(t.text),
+    );
+    for (const h of mapped.houses)
+      assert.ok(
+        keyLabels.some((t) => t.text.split(" ")[0] == h.id),
+        "hiányzó felirat: " + h.id,
+      );
+    assert.ok(keyLabels.some((t) => t.text == "K"));
+    for (const [i, a] of keyLabels.entries())
+      for (const b of keyLabels.slice(i + 1)) {
+        const [ax, ay, aw, ah] = a.rect,
+          [bx, by, bw, bh] = b.rect;
+        assert.ok(
+          !(ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah),
+          "átfedő feliratok: " + a.text + " / " + b.text,
+        );
+      }
+    // A rámpa nyila lejtőirányba mutat (a nyíl vége alacsonyabb), és a
+    // kisebb koordinátájú végén alacsony `from` esetén visszafelé fordul.
+    for (const [tail, tip] of mapped.arrows) assert.ok(tip < tail);
+    assert.deepEqual(mapped.flip, [-1, 0, 0, 1]);
+    for (const [x, y, w, h] of mapped.new.rects)
+      assert.ok(
+        x >= 0 && x + w <= 800 && y >= 0 && y + h <= 600,
+        "vásznon kívül",
+      );
+    // Járókelő nem megy lépcsőre és nem lép át támfalon.
+    const walkers = await mapPage.evaluate(() => {
+      fresh(20);
+      G.view = "play";
+      Object.assign(G, { me: { x: 2.4, y: 13.0 }, ride: false });
+      const bad = { stairs: 0, wall: 0, moved: 0 },
+        T = terrainModule;
+      let last = G.people.map((o) => ({ x: o.x, y: o.y }));
+      walk(0);
+      last = G.people.map((o) => ({ x: o.x, y: o.y }));
+      for (let i = 0; i < 60 * 20; i++) {
+        walk(1 / 20);
+        G.people.forEach((o, k) => {
+          if (T.rampAt(o.x, o.y)?.stairs) bad.stairs++;
+          if (!T.canMove(last[k], o, false)) bad.wall++;
+          if (o.moving) bad.moved++;
+          last[k] = { x: o.x, y: o.y };
+        });
+      }
+      return { ...bad, count: G.people.length };
+    });
+    assert.ok(walkers.count >= 4, "járókelők: " + walkers.count);
+    assert.equal(walkers.stairs, 0);
+    assert.equal(walkers.wall, 0);
+    assert.ok(walkers.moved > 0);
+    assert.deepEqual(mapErrors, []);
+    await mapPage.close();
+  }
   // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
   // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
   await page.goto(server.url + "__keret");

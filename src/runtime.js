@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { G } from "./state.js";
 import { $, ui } from "./state.js";
 import { trace } from "./network.js";
+import { LAYOUT } from "./layout.js";
+import { isNewTown } from "./terrain.js";
 
 export const world3 = new THREE.Scene(),
   fps = new THREE.PerspectiveCamera(73, 1, 0.014, 60),
@@ -76,8 +78,14 @@ export function init() {
   G.wheelSpin = 0;
   G.vehicleSpeed = 0;
   resetCamera();
-  G.me = { x: -4.38, y: 0.12 };
-  G.van = { x: -4.35, y: -0.39, a: 0 };
+  // Az új településen a kezdőhely az alaprajzból jön (úton, épületen kívül).
+  if (isNewTown()) {
+    G.me = { ...LAYOUT.spawn.me };
+    G.van = { ...LAYOUT.spawn.van };
+  } else {
+    G.me = { x: -4.38, y: 0.12 };
+    G.van = { x: -4.35, y: -0.39, a: 0 };
+  }
   G.angle = 0;
   G.hand = "";
   G.ride = false;

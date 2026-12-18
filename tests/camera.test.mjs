@@ -97,7 +97,7 @@ test("zoomStep és zoomReset: 0,95–4 között, alap 2,05", () => {
 
 test("resetCamera: újrakezdéskor sarok nézet, körülnézés nélkül", () => {
   fresh();
-  town.fresh(8);
+  town.freshClassic(8);
   rotateBy(57);
   panBy(40, 30);
   zoomStep(1);

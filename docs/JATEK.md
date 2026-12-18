@@ -2,13 +2,13 @@
 
 A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejléc az aktív házak számát mutatja. Az összes ház bekötése után folytatható a karbantartás. Nincs időkorlát vagy külön győzelmi képernyő.
 
-Az új településeken egyszintes családi házak és lapostetős, több szintes társasházak állnak. A társasházakban szintenként két lakás található: két-, három- vagy négyszintesek, így 4, 6 vagy 8 lakásosak. A ház azonosítója mellett zárójelben olvasható a lakásszám. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A korábbi mentések házainak lakásszáma megmarad.
+Az új játék háromszintes településen indul (lásd „Település és szintek”); a korábbi mentések a régi, sík településükön folytatódnak. Egyszintes családi házak és lapostetős, több szintes társasházak állnak. A társasházakban szintenként két lakás található: két-, három- vagy négyszintesek, így 4, 6 vagy 8 lakásosak. A ház azonosítója mellett zárójelben olvasható a lakásszám. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia, és a ház csak akkor lesz aktív, ha legalább ennyi különböző bekötőszálon megérkezik a jel. A ház vizsgálatakor látható, hány szükséges szálon van jel. Egy családi házhoz továbbra is egy szál elegendő. A korábbi mentések házainak lakásszáma megmarad.
 
 ## Tapasztalati pontok
 
 Egy ház első sikeres bekötésekor XP jár, és az eredmény a fejlécben látható. A hosszabb és nagyobb kapacitású kábel, a kötődoboz és az osztó növeli az útvonal költségét, így csökkenti a jutalmat. A ténylegesen jelet szállító közös eszközök költsége az adott pillanatban ezeket használó aktív házak között oszlik meg; társasháznál az összes élő bekötőszál útja számít. A jutalom `max(1, kerekítve(1000 / (1 + megosztott költség)))` XP; a kábel költsége a hossza szorozva az 1×1, 1×4, 2×6 és 4×6 típushoz rendelt 1, 1,3, 1,8 és 2,4 értékkel. Egy használt doboz költsége 0,8, az osztóé `0,6 + 0,2 × kimenetszám`.
 
-Az új települések utcái enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb járdák mentén fák és gyalogosok is megjelennek; az autó megáll a közvetlenül előtte álló szereplőnél, de a járdán álló mellett elhaladhat. A korábbi mentések utcái nem rendeződnek át.
+Az utcák enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb járdák mentén fák és gyalogosok is megjelennek; az autó megáll a közvetlenül előtte álló szereplőnél, de a járdán álló mellett elhaladhat. A korábbi mentések utcái nem rendeződnek át.
 
 A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, illetve a hibajavítás nem ad újabb XP-t. A már kiosztott pont nem változik, ha később több ház osztozik a hálózaton. Korábbi mentés betöltésekor a már aktív házak jutalmazottnak számítanak, de nem kapnak visszamenőleg pontot.
 
@@ -72,6 +72,14 @@ A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat,
 Kötéstípusok: szál–szál kapcsolat „Átmenő”, szál–osztó vagy osztó–szál kapcsolat „Csatlakozó”. A még nem használt bal oldali szálon a „Vágott kötés” művelet „lezárt” állapotot hoz létre.
 
 A szál sorában a „Kötött” felirat és a kábelazonosítók mutatják az összeköttetést. A „Másik kábel” külön jelzi, ha a kapcsolat nem az éppen kiválasztott másik kábelhez vezet. Osztón keresztüli elágazásnál több kábelazonosító is megjelenhet. A foglalt végpontot új kötés előtt bontani kell.
+
+## Település és szintek
+
+Az új játék települése kézzel tervezett, három szintű terepen áll, 30 × 30 egységes pályán. A felső teraszon a kertváros családi házai állnak, a középső szinten a főtér (templom, szökőkút, padok) a belvárosi társasházakkal és a bevásárlóközpont parkolóval, az alsó szinten a lakótelep játszótérrel és a K központtal. A szintek 0,54 egységgel (kb. három méterrel) térnek el egymástól. A szinteket rámpák és lépcsők kötik össze: rajtuk W-vel kell felmenni vagy lejönni, külön gomb nincs. A támfal nem járható át, a szerelő megáll előtte, mint egy háznál. Az utak szélesek, járdával; az épületek a korábbinál nagyobbak.
+
+A panelházak 4–10 szintesek, 8–20 lakásosak (a társasházszabály ugyanaz: szintenként két lakás). Nem minden telek előfizető: a nem bekötendő házak és panelházak díszletként állnak, takarnak, de nem vizsgálhatók. Kevés előfizetőnél (1–5) egy panelház sem bekötendő, mégis megáll a helyén.
+
+Az autóba csak azon a szinten lehet beszállni, ahol áll (rámpán a kocsi mellől is); másik szintről, támfalon át a játék üzenetet ír. A támfal fölötti házat alulról nem lehet elérni. Az autó a támfal mellett csak addig fordul, amíg az eleje vagy a hátulja nem kerülne át a falon. FPS-ben az új településen csak a közeli (12 egységen belüli) pontoknak van felirata. Kiszállni szabad helyre lehet, különben szintén üzenet jelzi, hogy miért nem. Az autó a rámpán felmegy, a lépcsőn és a támfalon nem. A kábelek a terepet követik: a föld alatti kábel a talaj alatt halad, támfalnál védőcsőben vált szintet, a légkábel a talaj fölött marad. A kábelnek nincs új hosszkorlátja vagy szabálya. A térkép (M) a szinteket árnyalattal, a támfalakat vonallal, a rámpákat nyíllal jelzi. Az M és a többi vezérlés változatlan.
 
 ## Térkép, javítás és bontás
 
