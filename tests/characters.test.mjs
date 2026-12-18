@@ -26,6 +26,16 @@ test("placeFigure: talp a talajon, a modell előre-iránya a játékbeli heading
   }
 });
 
+test("placeFigure: a z argumentum a talp magassága (terasz)", () => {
+  const h = new THREE.Object3D();
+  placeFigure(h, 1, 2, 0, 0.54);
+  assert.equal(h.position.z, 0.54);
+  close(h.position.x, 1);
+  close(h.position.y, -2);
+  placeFigure(h, 1, 2, 0);
+  assert.equal(h.position.z, 0);
+});
+
 test("METER: a figurák a régi kockás figurák méretében (az autóhoz, oszlopokhoz, állatokhoz illően)", () => {
   assert.equal(METER, 0.18);
   // a régi kockás szerelő sisakteteje 0,34

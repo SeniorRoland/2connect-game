@@ -185,7 +185,11 @@ export function drawPit(n) {
 // Izometrikus nézetben a szerelő (szemmagasságban vett) képe körüli feliratok
 // rejtve maradnak, hogy ne takarják; körülnézéskor is hozzá igazodik.
 export function hidesLabel(x, y, d, w) {
-  const [mx, my, , mw] = G.project(G.me.x, G.me.y, G.eye ?? 0.29);
+  const [mx, my, , mw] = G.project(
+    G.me.x,
+    G.me.y,
+    (G.eye ?? 0.29) + groundH(G.me.x, G.me.y),
+  );
   return (
     Math.abs((x / w - mx / mw) * G.W) < 90 &&
     Math.abs((y / w - my / mw) * G.H) < (G.H * 0.55) / G.scale + 32
@@ -261,6 +265,11 @@ export function scene() {
     driverY = G.look.y;
   }
   if (G.ride && !iso) eye = 0.38;
+  // A szem a terep fölött: FPS-ben a vezető (szerelő) talpánál mért
+  // groundH, izometrikusan a követett pont csillapított talajmagassága
+  // (G.camH), hogy a támfalon átnézve ne ugorjon a kép.
+  eye +=
+    iso && G.camH != null ? G.camH : groundH(driverX, driverY);
   cam.position.set(
     driverX - u * r * back,
     -driverY + v * r * back,
@@ -276,8 +285,12 @@ export function scene() {
   G.cursor = 0;
   G.ghostCount = 0;
   G.fading = false;
+  // A takarás magassága a szerelő talajához mérve: a magasabb teraszon álló
+  // tárgy annyival magasabb, az alacsonyabbon állót a szintkülönbség rövidíti.
+  const meH = groundH(G.me.x, G.me.y);
   function blocks(x, y, radius, h) {
     if (!iso) return false;
+    h += groundH(x, y) - meH;
     let dx = x - G.me.x,
       dy = y - G.me.y,
       front = -dx * u - dy * v;
@@ -443,9 +456,11 @@ export function scene() {
       );
   }
   updateVehicle(!G.ride && blocks(G.van.x, G.van.y, 0.43, 0.48));
-  if (!G.ride) tag(G.van, 0.57, "2Connect", "#123450");
+  if (!G.ride)
+    tag(G.van, groundH(G.van.x, G.van.y) + 0.57, "2Connect", "#123450");
   G.fading = false;
   if (!G.ride && G.mode != 1 && G.figuresFailed) {
+    G.lift = groundH(G.me.x, G.me.y);
     let m = model(G.me, G.facing ?? G.angle);
     for (let i of [-1, 1]) {
       m(i * sin(G.phase) * 0.034, i * 0.033, 0, 0.029, 0.026, 0.13, 0x203654);
@@ -463,6 +478,7 @@ export function scene() {
     m(0, 0, 0.18, 0.048, 0.068, 0.025, 0xf4ffbf);
     m(0, 0, 0.25, 0.041, 0.045, 0.064, 0xe5ab82);
     m(0.01, 0, 0.305, 0.059, 0.055, 0.035, 0xffcc34);
+    G.lift = 0;
   }
   for (let e of [
     ...G.g.edges,

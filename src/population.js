@@ -1,5 +1,7 @@
 import { G } from "./state.js";
-import { roadHalf, roads, shoulderHalf } from "./town.js";
+import { roadHalf, roads, shoulderHalf, solidDistance } from "./town.js";
+import { canMove, groundH, isNewTown } from "./terrain.js";
+import { LEVEL_H } from "./layout.js";
 import { cos, dist, sin } from "./runtime.js";
 import { modelAt } from "./scenery.js";
 
@@ -21,8 +23,12 @@ export function sidewalkPoint(road, t, side) {
     heading: Math.atan2(dy, dx),
   };
 }
+// Szabad-e a pont a járókelőnek (állatnak): más szereplőtől, fától,
+// csomóponttól, épülettől távol, és az előző helyéről támfal nélkül elérhető.
 export function clearPath(p, self) {
   return (
+    (!self || canMove(self, p)) &&
+    solidDistance(p.x, p.y) > 0.08 &&
     dist(p, G.van) > 0.58 &&
     dist(p, G.me) > (G.ride ? 0.58 : 0.29) &&
     !G.people.some((o) => o !== self && dist(o, p) < 0.36) &&
@@ -85,6 +91,7 @@ export function life(t) {
     let { x, y, kind } = o,
       m = modelAt(x, y, (o.heading || 0) + (o.dir < 0 ? Math.PI : 0)),
       step = o.moving ? 0.03 * sin(t * 7 + i) : 0;
+    G.lift = groundH(x, y);
     let k = kind == 1 ? 0xdf8734 : 0x935335;
     m(0, 0, 0.005, 0.111, 0.063, 0.003, 0x4b6068);
     if (!kind) {
@@ -146,6 +153,8 @@ export function life(t) {
       );
     }
   }
+  // A madarak a főtér (1-es szint) fölött köröznek.
+  G.lift = isNewTown() ? LEVEL_H : 0;
   for (let i = 0; i < 3; i++) {
     let a = t * 0.25 + i * 2.39,
       m = modelAt(3.9 * cos(a), 3.7 * sin(a), a + Math.PI / 2),
@@ -165,4 +174,5 @@ export function life(t) {
       );
     }
   }
+  G.lift = 0;
 }

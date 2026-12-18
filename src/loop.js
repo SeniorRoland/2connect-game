@@ -10,7 +10,8 @@ import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
 import { map } from "./map.js";
-import { mapHalf } from "./town.js";
+import { mapHalf, solidDistance } from "./town.js";
+import { canMove, rampAt } from "./terrain.js";
 import { nearRear } from "./equipment.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
@@ -29,6 +30,24 @@ export function personBlocksMovement(person, from, to, driving, heading) {
     ? (point) => vehiclePersonDistance(person, point, heading)
     : (point) => dist(person, point);
   return distance(to) < Math.min(distance(from), driving ? 0.07 : 0.25);
+}
+// Az új település terepe és épületei: a szerelő középpontja, az autó
+// középpontja és eleje/hátulja (±0,4) nem léphet át támfalon, az autó lépcsőre
+// nem hajthat, és egyik sem megy (ráhagyással) épületbe vagy nagy díszletbe.
+// Ami már bent van (pl. lépcsőn áll), az a helyzetén nem ronthat, de kijöhet.
+export function terrainAllows(from, to, driving, heading) {
+  const reach = driving ? [0, 0.4, -0.4] : [0],
+    margin = driving ? [0.24, 0.06, 0.06] : [0.1],
+    at = (q, d) => ({ x: q.x + d * cos(heading), y: q.y + d * sin(heading) });
+  return reach.every((d, i) => {
+    const f = at(from, d),
+      t = at(to, d),
+      solid = solidDistance(t.x, t.y);
+    return (
+      canMove(f, t, driving && !rampAt(f.x, f.y)?.stairs) &&
+      !(solid < margin[i] && solid < solidDistance(f.x, f.y))
+    );
+  });
 }
 export function frame(time) {
   if (
@@ -101,6 +120,7 @@ export function frame(time) {
       ) &&
       Math.abs(p.x) < mapHalf &&
       Math.abs(p.y) < mapHalf &&
+      terrainAllows(G.me, p, G.ride, G.angle) &&
       !G.g.nodes.some(
         (n) =>
           "HK".includes(n.t) &&

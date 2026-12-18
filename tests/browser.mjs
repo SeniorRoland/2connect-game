@@ -1449,6 +1449,132 @@ try {
   assert.ok(figs.idleWork);
   assert.deepEqual(figs.hidden, [false, false, true]);
   assert.ok(figs.fresh.every((d) => d < 1e-6), String(figs.fresh));
+  // Terep: a szerelő rámpán fel, falnál megáll; az autó lépcsőn nem, rámpán
+  // dől; a járókelők a talajon; a régi pálya sík marad.
+  const terrainMoves = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+      key = (k, down) =>
+        dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key: k })),
+      T = terrainModule,
+      out = {},
+      feet = () => {
+        const holder = figures.worker.root.parent;
+        holder.updateMatrixWorld(true);
+        return new THREE.Box3().setFromObject(figures.worker.root, true).min.z;
+      },
+      // W adott irányban: a szabad forgatás szöge úgy, hogy isoView = heading.
+      walkFor = async (heading, ms) => {
+        turn = camTurn = (heading - Math.PI / 4) / (Math.PI / 2);
+        key("w", true);
+        await wait(ms);
+        key("w", false);
+        await wait(250);
+      },
+      stage = (at, extra = {}) => {
+        hide();
+        Object.assign(G, {
+          view: "play",
+          mode: 2,
+          ride: false,
+          vehicleSpeed: 0,
+          walkSpeed: 0,
+          me: { ...at },
+          camAt: null,
+          populationMap: g,
+          people: [],
+          ...extra,
+        });
+      };
+    fresh(8);
+    // A rámpa alsó vége (1-es szint) felől észak felé fel a 2-esre.
+    const ramp = layoutModule.LAYOUT.ramps.find((r) => !r.stairs && r.from == 2);
+    stage({ x: 1.6, y: ramp.rect[3] + 0.3 });
+    Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
+    await walkFor(-Math.PI / 2, 12000);
+    out.ramp = { h: T.groundH(me.x, me.y), feet: feet(), me: { ...me } };
+    // Támfal: a 1-es szinten a fal (y = −5) tövében észak felé.
+    stage({ x: 13.5, y: -4.6 });
+    const before = T.levelAt(me.x, me.y);
+    await walkFor(-Math.PI / 2, 2000);
+    out.wall = {
+      before,
+      after: T.levelAt(me.x, me.y),
+      gap: Math.abs(me.y + 5),
+    };
+    // Autó a lépcső alján, a lépcső felé fordítva, 3 s gáz.
+    const stairs = layoutModule.LAYOUT.ramps.find(
+        (r) => r.stairs && r.from == 1,
+      ),
+      sx = (stairs.rect[0] + stairs.rect[2]) / 2,
+      at = { x: sx, y: stairs.rect[3] + 0.6 };
+    stage(at, { ride: true, angle: -Math.PI / 2 });
+    Object.assign(van, at, { a: -Math.PI / 2 });
+    const vanBefore = T.levelAt(van.x, van.y);
+    key("w", true);
+    await wait(3000);
+    key("w", false);
+    await wait(300);
+    out.stairs = { before: vanBefore, after: T.levelAt(van.x, van.y), y: van.y };
+    // Autó a rámpán: magasság és bólintás.
+    const onRamp = { x: 2, y: (ramp.rect[1] + ramp.rect[3]) / 2 };
+    stage(onRamp, { ride: true, angle: -Math.PI / 2 });
+    Object.assign(van, onRamp, { a: -Math.PI / 2 });
+    await wait(150);
+    out.vanRamp = {
+      z: vehicle.position.z,
+      h: T.groundH(van.x, van.y),
+      pitch: vehicle.rotation.y,
+    };
+    // Járókelők az új településen: a figura talpa a talajon.
+    stage({ x: 2.4, y: 13 });
+    Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
+    populationMap = null;
+    walk(0);
+    updateCharacters(0.016);
+    out.people = people
+      .filter((p) => !p.kind)
+      .map(
+        (p, i) =>
+          figures.people[i].root.parent.position.z - T.groundH(p.x, p.y),
+      );
+    out.levels = people.map((p) => T.groundH(p.x, p.y));
+    // Régi pálya: sík, a ±5,65-ös határ marad.
+    freshClassic(8);
+    stage({ x: 5.6, y: 0 });
+    await wait(100);
+    out.classicVan = vehicle.position.z;
+    await walkFor(0, 1000);
+    out.classicX = me.x;
+    turn = camTurn = 0;
+    return out;
+  });
+  assert.ok(terrainMoves.ramp.h >= 0.5, "rámpán fel: " + JSON.stringify(terrainMoves.ramp));
+  assert.ok(
+    Math.abs(terrainMoves.ramp.feet - terrainMoves.ramp.h) < 0.03,
+    "talp a rámpán: " + JSON.stringify(terrainMoves.ramp),
+  );
+  assert.equal(terrainMoves.wall.before, 1);
+  assert.equal(terrainMoves.wall.after, 1, "fal megállít");
+  assert.ok(terrainMoves.wall.gap < 0.3, "a fal tövéig: " + terrainMoves.wall.gap);
+  assert.equal(terrainMoves.stairs.before, 0);
+  assert.equal(
+    terrainMoves.stairs.after,
+    0,
+    "autó lépcsőn nem: " + JSON.stringify(terrainMoves.stairs),
+  );
+  close(terrainMoves.vanRamp.z, terrainMoves.vanRamp.h, 0.01);
+  assert.ok(terrainMoves.vanRamp.pitch != 0, "autó bólint a rámpán");
+  assert.ok(terrainMoves.people.length > 0);
+  assert.ok(
+    terrainMoves.people.every((d) => Math.abs(d) < 0.02),
+    "járókelő a terepen: " + terrainMoves.people,
+  );
+  assert.ok(
+    terrainMoves.levels.some((h) => h > 0),
+    "járókelő magasabb szinten: " + terrainMoves.levels,
+  );
+  assert.equal(terrainMoves.classicVan, 0);
+  assert.ok(terrainMoves.classicX < 5.65, "régi határ: " + terrainMoves.classicX);
   // Betöltés közben nem villan fel a régi kockás figura: a modellek késleltetve érkeznek.
   const slowPage = await newPage({ viewport: { width: 800, height: 600 } });
   await slowPage.route("**/models/**", async (r) => {

@@ -147,6 +147,42 @@ export function facingSize(i) {
     k = Math.round((lotFacing(i) - lot.a) / (Math.PI / 2));
   return k % 2 ? [hv, hu] : [hu, hv];
 }
+// Az új településen mozgást gátló alapterületek: minden telek épülete
+// (előfizetői és díszlet) és a nagyobb díszletek, [x, y, a, hu, hv] alakban.
+// A burkolt tér, a parkoló és a játszótér járható.
+const SOLID_PROPS = ["church", "fountain", "mall", "bench", "car"];
+let solids;
+export function solidBoxes() {
+  if (!isNewTown()) return [];
+  return (solids ??= [
+    ...LAYOUT.lots.map((lot, i) => [
+      lot.x,
+      lot.y,
+      lotFacing(i),
+      ...BUILDING_FOOTPRINT[lot.kind],
+    ]),
+    ...LAYOUT.props
+      .filter((p) => SOLID_PROPS.includes(p.type))
+      .map((p) => [p.x, p.y, p.a, ...PROP_FOOTPRINT[p.type]]),
+  ]);
+}
+// A pont távolsága a legközelebbi szilárd alapterülettől; belül negatív (a
+// legkisebb behatolás), így a bennrekedt szereplő kifelé mindig mozdulhat.
+export function solidDistance(x, y) {
+  let best = Infinity;
+  for (const [cx, cy, a, hu, hv] of solidBoxes()) {
+    const dx = x - cx,
+      dy = y - cy,
+      u = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - hu,
+      v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) - hv,
+      d =
+        u > 0 || v > 0
+          ? Math.hypot(Math.max(u, 0), Math.max(v, 0))
+          : Math.max(u, v);
+    if (d < best) best = d;
+  }
+  return best;
+}
 export function cleanTrees() {
   let old = G.g.trees || [];
   G.g.trees = [];
