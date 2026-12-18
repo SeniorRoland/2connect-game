@@ -44,3 +44,9 @@ test("a felhők a széllel sodródnak, és a túloldalon visszatérnek", () => {
   assert.ok(c[1].x > 0 && c[1].x < 1, "lassan sodródik: " + c[1].x);
   assert.equal(c[1].y, 0);
 });
+
+test("a felhő FPS-ben az égen látszik, felülnézetben nem takarja a pályát", async () => {
+  const { cloudFade } = await import("../src/sky.js");
+  assert.equal(cloudFade(false), 0.9);
+  assert.equal(cloudFade(true), 0);
+});

@@ -94,6 +94,10 @@ H alatt szimulálj hibát egy működő hálózaton. M-mel térj vissza. Üres k
 
 Kábelt levélponttól kezdve bonthatsz. A szakasz visszakerül a készletbe, a hozzá tartozó szálkötések törlődnek. Az új játék felülírja az aktuális állást.
 
+## Grafika
+
+A nap árnyékot vet, az égen felhők sodródnak (FPS-ben látszanak). Lassú gépen a játék magától egyszerűbb grafikára vált (kisebb, majd kikapcsolt árnyék), és ezt egy rövid üzenet jelzi. A szint a címben rögzíthető: `?quality=high` (teljes), `?quality=mobile` (kisebb árnyék), `?quality=low` (árnyék nélkül).
+
 ## Egér és mentés
 
 FPS-ben kattints középre. Ha a böngésző engedi a Pointer Lock használatát, a kurzor eltűnik és korlátlanul forgathatod a kamerát. Korlátozott előnézetben egy kör jelenik meg. A középtől kis távolságra folyamatos a fordulás, új kattintással megáll. A kurzor ilyenkor fizikailag elhagyhatja a játékot. A nyílbillentyűk is működnek. A megbízhatóbb rögzítéshez használd a helyi fejlesztői címet külön lapon.

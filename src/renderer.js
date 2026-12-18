@@ -101,7 +101,7 @@ export function cube(x, y, h, a, b, l, col, r = 0) {
   obj.rotation.set(0, 0, -r);
   obj.scale.set(2 * a, 2 * b, l);
   obj.updateMatrix();
-  if (l > FLAT && G.casters < CASTERS)
+  if (G.shadows && l > FLAT && G.casters < CASTERS)
     caster.setMatrixAt(G.casters++, obj.matrix);
   if (G.fading) {
     ghost.setMatrixAt(G.ghostCount, obj.matrix);

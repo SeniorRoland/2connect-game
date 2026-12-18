@@ -48,6 +48,7 @@ import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
 import * as propsModule from "./props.js";
 import * as skyModule from "./sky.js";
+import * as qualityModule from "./quality.js";
 import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 
@@ -154,6 +155,7 @@ window.__game = Object.assign(
   pointerModule,
   occlusionModule,
   skyModule,
+  qualityModule,
   loopModule,
   actionsModule,
   cameraModule,

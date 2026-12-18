@@ -1,10 +1,14 @@
-// Ég: a napfény árnyéka és a sodródó voxelfelhők.
-// A számolás (shadowFrame, cloudPuffs, driftClouds) mellékhatás nélküli; a
-// renderer-beállítás a setupSky-ban, a képkockánkénti frissítés az updateSky-ban.
+// Ég: a napfény árnyéka és a sodródó voxelfelhők, a petike-a-parkban mintájára.
+// A számolás (shadowFrame, cloudPuffs, driftClouds, cloudFade) mellékhatás
+// nélküli; a renderer-beállítás a setupSky-ban, a képkockánkénti frissítés az
+// updateSky-ban. A napárnyék a minőségi szinttől függ (quality.js): 0-s
+// szinten nincs, lassú gépen a játék magától visszavált.
 import * as THREE from "three";
-import { fps, mesh, sun, world3 } from "./runtime.js";
+import { G } from "./state.js";
+import { mesh, sun, world3 } from "./runtime.js";
+import { onQualityChange, shadowSize } from "./quality.js";
 
-// Az árnyéktérkép felbontása (a petike mintájára) és a fény iránya (három
+// Az árnyéktérkép legnagyobb felbontása és a fény iránya (három
 // koordinátában, mint eddig a sun.position).
 export const SHADOW_MAP = 2048;
 const SUN_DIR = new THREE.Vector3(-4, 6, 9).normalize(),
@@ -13,10 +17,10 @@ const SUN_DIR = new THREE.Vector3(-4, 6, 9).normalize(),
 export const CLOUD_H = 6,
   WIND = 0.25,
   CLOUD_SPAN = 25;
-// Rétegek: lásd layers.js. A talaj, az út és a fű nagy, lapos kockái nem
+// Réteg: lásd layers.js. A talaj, az út és a fű nagy, lapos kockái nem
 // vetnek árnyékot, így a térkép rajzolása olcsó marad.
-export { CLOUD_LAYER, SHADOW_LAYER } from "./layers.js";
-import { CLOUD_LAYER, SHADOW_LAYER } from "./layers.js";
+export { SHADOW_LAYER } from "./layers.js";
+import { SHADOW_LAYER } from "./layers.js";
 // Az árnyéktérkép minden második képkockán frissül (integrált GPU-n is gyors).
 export const SHADOW_EVERY = 2;
 
@@ -61,11 +65,31 @@ export function driftClouds(clouds, dt) {
   }
 }
 
+// A felhő átlátszatlansága. FPS-ben fent az égen látszik (mint a petikében).
+// Felülnézetben a petike a kép közepén halványítja; itt a látott terület csak
+// néhány egység, egy felhő az egész képet beborítaná, ezért ott nem látszik.
+export const cloudFade = (iso) => (iso ? 0 : 0.9);
+
 let clouds,
-  cloudMeshRef,
+  cloudMeshes = [],
   shadows,
   frameNo = 0;
 const box = new THREE.Object3D();
+
+// A minőségi szint alkalmazása: napárnyék be/ki, térképméret.
+export function applyQuality(level) {
+  const size = shadowSize(level);
+  sun.castShadow = size > 0;
+  G.shadows = size > 0;
+  if (size && sun.shadow.mapSize.x !== size) {
+    sun.shadow.mapSize.set(size, size);
+    if (sun.shadow.map) {
+      sun.shadow.map.dispose();
+      sun.shadow.map = null;
+    }
+  }
+  if (shadows) shadows.needsUpdate = true;
+}
 
 export function setupSky(renderer) {
   renderer.shadowMap.enabled = true;
@@ -75,25 +99,33 @@ export function setupSky(renderer) {
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.003;
   Object.assign(sun.shadow.camera, { near: 1, far: SUN_DIST + 12 });
-  // az árnyékkamera csak a felhő- és az árnyékvető réteget rajzolja
-  sun.shadow.camera.layers.set(CLOUD_LAYER);
-  sun.shadow.camera.layers.enable(SHADOW_LAYER);
+  // az árnyékkamera csak az árnyékvető réteget rajzolja
+  sun.shadow.camera.layers.set(SHADOW_LAYER);
   renderer.shadowMap.autoUpdate = false;
   shadows = renderer.shadowMap;
   world3.add(sun.target);
   mesh.receiveShadow = true;
-  fps.layers.enable(CLOUD_LAYER);
+  onQualityChange(applyQuality);
+  // felhőnként egy példánylista saját anyaggal (külön halványul); árnyékot
+  // nem vetnek (a petikében sem: villódzna)
   clouds = cloudPuffs();
-  const count = clouds.reduce((s, c) => s + c.puffs.length, 0);
-  cloudMeshRef = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(),
-    new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    count,
-  );
-  cloudMeshRef.layers.set(CLOUD_LAYER);
-  cloudMeshRef.castShadow = true;
-  cloudMeshRef.frustumCulled = false;
-  world3.add(cloudMeshRef);
+  const geometry = new THREE.BoxGeometry();
+  cloudMeshes = clouds.map((c) => {
+    const m = new THREE.InstancedMesh(
+      geometry,
+      new THREE.MeshLambertMaterial({
+        color: 0xffffff,
+        emissive: 0xa9b6c0,
+        transparent: true,
+        opacity: 0.85,
+      }),
+      c.puffs.length,
+    );
+    m.frustumCulled = false;
+    m.renderOrder = 5;
+    world3.add(m);
+    return m;
+  });
 }
 
 // Képkockánként: a napfény és az árnyékkeret a fókuszt követi, a felhők
@@ -119,15 +151,20 @@ export function updateSky(now, focus, iso, scale) {
     cam.updateProjectionMatrix();
   }
   driftClouds(clouds, dt);
-  let i = 0;
-  for (const c of clouds)
-    for (const p of c.puffs) {
+  clouds.forEach((c, k) => {
+    const m = cloudMeshes[k];
+    c.puffs.forEach((p, i) => {
       box.position.set(c.x + p.dx, -(c.y + p.dy), p.h + p.l / 2);
       box.scale.set(2 * p.a, 2 * p.b, p.l);
       box.updateMatrix();
-      cloudMeshRef.setMatrixAt(i++, box.matrix);
-    }
-  cloudMeshRef.instanceMatrix.needsUpdate = true;
+      m.setMatrixAt(i, box.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    const want = cloudFade(iso);
+    c.op = c.op == null ? want : c.op + (want - c.op) * Math.min(1, dt * 3);
+    m.material.opacity = c.op;
+    m.visible = c.op > 0.02;
+  });
 }
-// A felhők példánylistája (a böngészőteszt réteget ellenőriz rajta).
-export const cloudMesh = () => cloudMeshRef;
+// A felhők példánylistái (a böngészőteszt ellenőrzi őket).
+export const cloudMeshList = () => cloudMeshes;

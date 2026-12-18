@@ -2,7 +2,8 @@ import { damp, updateCamera } from "./camera.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
 import { $, c, cv } from "./state.js";
-import { cos, dist, hypot, sin } from "./runtime.js";
+import { cos, dist, hypot, say, sin } from "./runtime.js";
+import { watchFrame } from "./quality.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
 import { isoHeading, turnToward, walkTarget } from "./movement.js";
@@ -106,8 +107,17 @@ export function frame(time) {
     (G.soft || G.pending || document.pointerLockElement === cv)
   )
     release();
-  let dt = Math.min(0.05, (time - G.last) / 1000);
+  const raw = (time - G.last) / 1000;
+  let dt = Math.min(0.05, raw);
   G.last = time;
+  // lassú gépen egyszerűbb grafika (quality.js, a petike mintájára)
+  if (
+    watchFrame(
+      Math.min(Math.max(raw, 0), 0.25),
+      G.view == "play" && !document.hidden,
+    )
+  )
+    say("Egyszerűbb grafika – hogy gördülékenyebb legyen a játék.");
   if (playingFPS()) {
     G.angle +=
       dt *
