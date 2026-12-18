@@ -5,18 +5,27 @@
 // kiválogatás, a `blocks(x, y, sugár, magasság)` a takarás próbája.
 import { G } from "./state.js";
 import {
-  BUILD_SCALE,
+  BUILDING_FOOTPRINT,
   LAYOUT,
   LEVEL_H,
-  LOT_FOOTPRINT,
   PROP_FOOTPRINT,
+  lotSize,
 } from "./layout.js";
 import { groundH, rampAt, wallSegments } from "./terrain.js";
-import { lotFacing, roadDistance, roadHalf, shoulderHalf } from "./town.js";
+import {
+  facingSize,
+  lotFacing,
+  roadDistance,
+  roadHalf,
+  shoulderHalf,
+} from "./town.js";
 import { houseFloors } from "./network.js";
 import { cube } from "./renderer.js";
-import { cottage, garden, modelAt } from "./scenery.js";
+import { garden, modelAt } from "./scenery.js";
 
+// FPS-ben a nagy tárgyak (épületek, díszletek, utak, támfalak) kiválogatási
+// sugara; a kicsiké (kert, fa, fű) a near alapértéke.
+export const FAR = 30;
 const GRASS = 0x91c972,
   STONES = [0x9a948a, 0x8c867c, 0xa7a196],
   COPING = 0xc2bcb0,
@@ -299,11 +308,12 @@ function staticCubes() {
   roadCubes();
   return statics;
 }
-// Teraszok, támfalak, rámpák, lépcsők és utak a kamera közelében.
+// Teraszok, támfalak, rámpák, lépcsők és utak a kamera közelében (FPS-ben a
+// messzi sugárral, mint az épületek).
 export function drawTerrain(near) {
   G.lift = 0;
   for (const c of staticCubes())
-    if (c[8] == Infinity || near(c[0], c[1], c[8]))
+    if (c[8] == Infinity || near(c[0], c[1], c[8], FAR))
       cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
 }
 
@@ -335,28 +345,118 @@ export function sceneryLot(i) {
 }
 // Az épület magassága a talajtól (takaráshoz, kiválogatáshoz, felirathoz).
 export function buildingHeight(n) {
-  const kind = n.kind ?? LAYOUT.lots[n.lot]?.kind;
+  const kind = LAYOUT.lots[n.lot].kind;
   if (kind == "panel") return houseFloors(n) * FLOOR + 0.25;
-  if ((n.apartments || 1) > 1) return houseFloors(n) * FLOOR + 0.09;
-  return 0.87 * BUILD_SCALE * (n.houseSize || 1);
+  if (kind == "flat") return houseFloors(n) * FLOOR + 0.32;
+  return 1.3 * (n.houseSize || 1);
 }
 // Takarja-e az épület a szerelőt; a hosszú panelházat több ponton próbálja.
 export function buildingBlocks(n, blocks) {
   const lot = LAYOUT.lots[n.lot],
     h = buildingHeight(n);
-  if (lot.kind != "panel") return blocks(n.x, n.y, 0.6, h);
+  if (lot.kind != "panel") return blocks(n.x, n.y, 1, h);
   const a = lotFacing(n.lot);
   return [-1.8, -0.6, 0.6, 1.8].some((u) =>
     blocks(n.x - u * Math.sin(a), n.y + u * Math.cos(a), 0.75, h),
   );
 }
-// A telek épülete a telek szintjén: családi ház és társasház a cottage-dzsel,
-// panelház a panelHouse-zal.
+// A telek épülete a telek szintjén, a telek fajtája szerint.
 export function building(n) {
   G.lift = groundH(n.x, n.y);
-  if (LAYOUT.lots[n.lot].kind == "panel") panelHouse(n);
-  else cottage(n);
+  const kind = LAYOUT.lots[n.lot].kind;
+  if (kind == "panel") panelHouse(n);
+  else if (kind == "flat") flatHouse(n);
+  else familyHouse(n);
   G.lift = 0;
+}
+// Ablak egy homlokzaton: keret és üveg. `side` a homlokzat normálja (u vagy v
+// tengely, előjellel), `at` a homlokzat síkja, `t` a homlokzat menti hely.
+function windowOn(m, axis, at, t, h, half, high, sill = 0xfffaf0) {
+  const s = Math.sign(at),
+    put = (d, w, z, l, k) =>
+      axis == "u"
+        ? m(at + s * d, t, z, 0.004, w, l, k)
+        : m(t, at + s * d, z, w, 0.004, l, k);
+  put(0.004, half + 0.025, h - 0.025, high + 0.05, sill);
+  put(0.009, half, h, high, 0x5796ae);
+}
+// Családi ház (≈ 1,6 × 1,4): földszint 0,54 magas, 0,40-es ajtó az út
+// felől, nyeregtető a hosszanti gerinccel, kémény, virágláda.
+export function familyHouse(n) {
+  const i = +n.id.slice(1),
+    s = n.houseSize || 1,
+    D = 0.7 * s,
+    W = 0.8 * s,
+    m = modelAt(n.x, n.y, lotFacing(n.lot)),
+    wall = [0xffe6be, 0xf5c895, 0xfdf6df, 0xbddbd4][i % 4],
+    tile = parseInt(n.roof.slice(1), 16),
+    eave = 0.06 + FLOOR;
+  m(0, 0, 0, D + 0.03, W + 0.03, 0.06, 0x907f70);
+  m(0, 0, 0.06, D, W, FLOOR, wall);
+  // Nyeregtető: a gerinc v mentén, lépcsőzetes cserépsorokkal; a végfalak
+  // oromzata falszínű.
+  for (let j = 0; j < 8; j++) {
+    const z = eave + j * 0.07,
+      half = D + 0.08 - j * 0.1;
+    m(0, 0, z, half, W + 0.05, 0.07, tile + (j % 2) * 0x090503);
+    if (half > 0.12) m(0, 0, z, half - 0.1, W + 0.005, 0.07, wall);
+  }
+  m(-0.3 * s, 0.45 * s, eave + 0.2, 0.06, 0.06, 0.5, 0xae6147);
+  m(-0.3 * s, 0.45 * s, eave + 0.7, 0.075, 0.075, 0.035, 0x554e50);
+  // Bejárat: ajtó, lépcső, előtető.
+  m(D + 0.004, 0, 0.06, 0.006, 0.11, 0.4, 0x754533);
+  m(D + 0.05, 0, 0, 0.05, 0.17, 0.06, 0xc3b9ab);
+  m(D + 0.07, 0, 0.5, 0.07, 0.17, 0.02, tile);
+  for (const t of [-0.45 * s, 0.45 * s]) {
+    windowOn(m, "u", D, t, 0.24, 0.12, 0.24);
+    m(D + 0.03, t, 0.19, 0.025, 0.12, 0.035, 0x754533);
+  }
+  for (const t of [-0.45 * s, 0, 0.45 * s])
+    windowOn(m, "u", -D, t, 0.24, 0.12, 0.24);
+  for (const side of [-W, W])
+    for (const t of [-0.3 * s, 0.3 * s])
+      windowOn(m, "v", side, t, 0.24, 0.11, 0.24);
+}
+// Belvárosi társasház (≈ 2 × 1,5): 2–4 szint, szintenként két lakás; az utca
+// felől bejárat előtetővel, hátul erkélyek, alacsony sátortető.
+export function flatHouse(n) {
+  const i = +n.id.slice(1),
+    floors = houseFloors(n),
+    top = floors * FLOOR,
+    D = 0.75,
+    W = 1.0,
+    m = modelAt(n.x, n.y, lotFacing(n.lot)),
+    wall = [0xe7d2ab, 0xd9c4a0, 0xe8ddd0, 0xcfd8d2][i % 4],
+    tile = parseInt(n.roof.slice(1), 16);
+  m(0, 0, 0, D + 0.02, W + 0.02, 0.08, 0x9b958c);
+  m(0, 0, 0, D, W, top, wall);
+  for (let f = 0; f < floors; f++) {
+    const z = f * FLOOR;
+    if (f) m(0, 0, z - 0.015, D + 0.01, W + 0.01, 0.03, 0xc3b29a);
+    for (const t of [-0.72, -0.27, 0.27, 0.72]) {
+      windowOn(m, "u", D, t, z + 0.17, 0.11, 0.24);
+      windowOn(m, "u", -D, t, z + 0.17, 0.11, 0.24);
+    }
+    for (const side of [-W, W]) windowOn(m, "v", side, 0, z + 0.17, 0.11, 0.24);
+    if (!f) continue;
+    for (const t of [-0.5, 0.5]) {
+      m(-(D + 0.08), t, z + 0.02, 0.08, 0.25, 0.03, 0xd0c8bb);
+      m(-(D + 0.155), t, z + 0.05, 0.005, 0.25, 0.14, tile);
+    }
+  }
+  m(D + 0.004, 0, 0.08, 0.006, 0.11, 0.4, 0x5b3f2f);
+  m(D + 0.05, 0, 0, 0.05, 0.17, 0.08, 0xc3b9ab);
+  m(D + 0.07, 0, 0.55, 0.08, 0.2, 0.025, 0x6f6a64);
+  for (let j = 0; j < 4; j++)
+    m(
+      0,
+      0,
+      top + j * 0.08,
+      D + 0.06 - j * 0.17,
+      W + 0.06 - j * 0.17,
+      0.08,
+      tile + (j % 2) * 0x090503,
+    );
 }
 // Panelház: a hossztengely a telek v tengelye mentén; az utca felől
 // lépcsőház bejárattal, hátul erkélysor, a tetőn gépház.
@@ -404,10 +504,11 @@ export function panelHouse(n) {
 function yard(i) {
   const lot = LAYOUT.lots[i],
     m = modelAt(lot.x, lot.y, lotFacing(i)),
-    [hu, hv] = LOT_FOOTPRINT[lot.kind];
+    [hu, hv] = facingSize(i),
+    door = BUILDING_FOOTPRINT[lot.kind][0] - 0.05;
   if (lot.kind == "panel") return;
   m(0, 0, -0.009, hu - 0.02, hv - 0.02, 0.006, 0x86c26a);
-  m((hu + 0.3) / 2, 0, -0.008, (hu - 0.3) / 2, 0.08, 0.007, 0xcfc6b4);
+  m((hu + door) / 2, 0, -0.008, (hu - door) / 2, 0.08, 0.007, 0xcfc6b4);
   if (lot.kind != "house") return;
   for (const s of [-1, 1]) {
     m(0, s * (hv - 0.03), 0, hu - 0.03, 0.03, 0.13, 0x4f8a3c);
@@ -423,7 +524,8 @@ function yard(i) {
   }
   m(-(hu - 0.03), 0, 0, 0.03, hv - 0.06, 0.13, 0x4f8a3c);
 }
-// A telkek a kamera közelében: kert és (a nem előfizető telken) díszletház.
+// A telkek a kamera közelében: kert és (a nem előfizető telken) díszletház;
+// az épület FPS-ben a messzi sugárig látszik.
 // Az előfizető épületét a scene() csomópont-ciklusa rajzolja a felirattal.
 export function drawLots(near, blocks) {
   const taken = new Set(
@@ -431,12 +533,14 @@ export function drawLots(near, blocks) {
   );
   LAYOUT.lots.forEach((lot, i) => {
     const n = sceneryLot(i),
-      size = Math.max(...LOT_FOOTPRINT[lot.kind]);
-    if (!near(lot.x, lot.y, size + buildingHeight(n))) return;
-    G.lift = groundH(lot.x, lot.y);
-    yard(i);
-    G.lift = 0;
-    if (taken.has(i)) return;
+      size = Math.max(...lotSize(lot));
+    if (near(lot.x, lot.y, size)) {
+      G.lift = groundH(lot.x, lot.y);
+      yard(i);
+      G.lift = 0;
+    }
+    if (taken.has(i) || !near(lot.x, lot.y, size + buildingHeight(n), FAR))
+      return;
     G.fading = buildingBlocks(n, blocks);
     building(n);
     G.fading = false;
@@ -632,13 +736,15 @@ const models = {
       m(0.4 + s * 0.3, 0.5, 0.095, 0.008, 0.02, 0.06, metal);
   },
 };
-// A díszletek a kamera közelében, a takarásban részt véve. A talajszintű
+// A díszletek a kamera közelében (FPS-ben a nagyok a messzi sugárig), a
+// takarásban részt véve. A talajszintű
 // burkolat (tér, parkoló) nem válik áttetszővé.
 export function drawProps(near, blocks = () => false) {
   LAYOUT.props.forEach((p, i) => {
     const [hu, hv] = PROP_FOOTPRINT[p.type],
       h = propHeight[p.type];
-    if (!near(p.x, p.y, Math.max(hu, hv) + h)) return;
+    if (!near(p.x, p.y, Math.max(hu, hv) + h, h > 0.3 ? FAR : undefined))
+      return;
     G.lift = groundH(p.x, p.y);
     G.fading =
       p.type != "plaza" &&

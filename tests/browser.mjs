@@ -157,7 +157,7 @@ try {
     const original = cube,
       L = layoutModule.LAYOUT,
       saved = G.people;
-    function frame(at) {
+    function frame(at, extra = {}) {
       const calls = [];
       Object.assign(G, {
         me: { ...at },
@@ -170,6 +170,7 @@ try {
         ride: false,
         start: null,
         people: [],
+        ...extra,
       });
       cube = (...args) => calls.push([...args, G.fading]);
       try {
@@ -216,6 +217,42 @@ try {
           (sum, l) => sum + within(calls, l.x, l.y, 0.9, 0.9).length,
           0,
         );
+      // Kockaszám a legnagyobb izometrikus nagyításnál és FPS-ben, négy
+      // irányban, a település több pontján.
+      const counts = [];
+      for (const at of [
+        { x: -4, y: 1 },
+        { x: 2, y: -1.4 },
+        { x: -6, y: 9 },
+        { x: 2, y: -8 },
+      ]) {
+        counts.push(frame(at, { scale: CAM.ZOOM_MAX }).length);
+        for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
+          counts.push(frame(at, { mode: 1, angle, pitch: 0 }).length);
+      }
+      // FPS-ben a távoli (9-nél messzebbi) előfizetői épület is látszik, és
+      // csak a kirajzolt épületnek van felirata.
+      const tags = [],
+        originalTag = tag;
+      tag = (n) => tags.push(n.id);
+      let fpsCalls;
+      try {
+        fpsCalls = frame(L.spawn.me, { mode: 1, angle: -Math.PI / 2, pitch: 0 });
+      } finally {
+        tag = originalTag;
+      }
+      const fpsHouses = G.g.nodes
+        .filter((n) => n.t == "H")
+        .map((n) => {
+          const h = terrainModule.groundH(n.x, n.y);
+          return {
+            far: Math.hypot(n.x - L.spawn.me.x, n.y - L.spawn.me.y) > 9,
+            drawn: within(fpsCalls, n.x, n.y, 0.5, 0.5).some(
+              (c) => c[2] >= h - 1e-6 && c[2] < h + 0.2 && c[5] >= 0.4,
+            ),
+            tagged: tags.includes(n.id),
+          };
+        });
       // Panelház: 20 előfizetőnél a panel H fölött a legmagasabb kocka
       // eléri a szintszám × 0,54-et.
       fresh(20);
@@ -245,6 +282,8 @@ try {
           }),
       };
       return {
+        maxCount: Math.max(...counts),
+        fpsHouses,
         smallTown,
         terrace,
         ghosts,
@@ -274,6 +313,16 @@ try {
   assert.ok(townDrawing.far > 5, "kiválogatás: távoli telkek");
   assert.equal(townDrawing.farCubes, 0, "kiválogatás: távoli telek kockái");
   assert.ok(townDrawing.count < 16000, "kiválogatás: " + townDrawing.count);
+  assert.ok(
+    townDrawing.maxCount < 16000,
+    "kockaszám nagyításnál és FPS-ben: " + townDrawing.maxCount,
+  );
+  assert.ok(
+    townDrawing.fpsHouses.some((h) => h.far && h.drawn),
+    "FPS: távoli épület látszik",
+  );
+  for (const h of townDrawing.fpsHouses)
+    assert.equal(h.tagged, h.drawn, "FPS: felirat csak kirajzolt épületen");
   // A további esetek a régi rács koordinátáira épülnek.
   await page.evaluate(() => freshClassic(8));
   const npcCollision = await page.evaluate(() => ({

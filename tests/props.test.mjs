@@ -4,7 +4,7 @@ import { installDom } from "./dom-shim.mjs";
 
 installDom();
 const { G } = await import("../src/state.js");
-const { LAYOUT, LOT_FOOTPRINT, PROP_FOOTPRINT, BUILD_SCALE } = await import(
+const { LAYOUT, BUILDING_FOOTPRINT, PROP_FOOTPRINT, lotSize } = await import(
   "../src/layout.js"
 );
 const { levelAt, rampAt } = await import("../src/terrain.js");
@@ -27,7 +27,7 @@ const items = [
   ...LAYOUT.lots.map((l, i) => ({
     name: `${l.kind} telek #${i}`,
     at: l,
-    size: LOT_FOOTPRINT[l.kind],
+    size: lotSize(l),
   })),
   ...LAYOUT.props.map((p, i) => ({
     name: `${p.type} díszlet #${i}`,
@@ -36,13 +36,39 @@ const items = [
   })),
 ];
 
-test("az épületek ×1,5-esek, minden telekhez és díszlethez van alapterület", () => {
-  assert.equal(BUILD_SCALE, 1.5);
+test("minden telekhez és díszlethez van alapterület", () => {
   for (const { name, size } of items)
     assert.ok(
       Array.isArray(size) && size.length == 2 && size.every((v) => v > 0),
       name,
     );
+});
+
+test("arányos épületek nagy kertben: családi ház ≈ 1,6 × 1,4, társasház ≥ 2 × 1,5", () => {
+  const [hu, hv] = BUILDING_FOOTPRINT.house,
+    [fu, fv] = BUILDING_FOOTPRINT.flat;
+  assert.ok(hu * 2 >= 1.4 && hv * 2 >= 1.6, "családi ház");
+  assert.ok(
+    Math.min(fu, fv) * 2 >= 1.5 && Math.max(fu, fv) * 2 >= 2,
+    "társasház",
+  );
+  const houses = LAYOUT.lots.filter((l) => l.kind == "house");
+  assert.ok(houses.length >= 16, `családi ház telek: ${houses.length}`);
+  for (const a of houses)
+    for (const b of houses)
+      if (a != b)
+        assert.ok(
+          Math.hypot(a.x - b.x, a.y - b.y) >= 3.0 - 1e-9,
+          `(${a.x}, ${a.y}) és (${b.x}, ${b.y}) túl közel`,
+        );
+  // Az épület a telkén belül áll, körülötte kerttel.
+  for (const [i, lot] of LAYOUT.lots.entries()) {
+    const [su, sv] = town.facingSize(i),
+      [bu, bv] = BUILDING_FOOTPRINT[lot.kind];
+    assert.ok(bu <= su && bv <= sv, `${i}. telek: az épület kilóg`);
+    if (lot.kind == "house")
+      assert.ok(su * sv >= 2 * bu * bv, `${i}. telek: kicsi a kert`);
+  }
 });
 
 test("telek és díszlet egy szinten áll, nem rámpán, lépcsőn vagy támfalon", () => {
@@ -91,18 +117,26 @@ test("a díszletek nem lógnak telekre, a pálya szélén belül maradnak", () =
   }
 });
 
-test("a fák nem lógnak épületbe vagy díszletbe (lombkorona 0,19)", () => {
+test("a fák nem lógnak épületbe vagy díszletbe (lombkorona 0,19); a kertekben is van fa", () => {
   town.fresh(8);
+  assert.ok(
+    G.g.trees.some(([x, y]) =>
+      LAYOUT.lots.some(
+        (l) =>
+          l.kind == "house" &&
+          Math.abs(x - l.x) < lotSize(l)[0] &&
+          Math.abs(y - l.y) < lotSize(l)[1],
+      ),
+    ),
+    "kerti fa",
+  );
   const crown = 0.19,
-    // Épület a telken: családi ház / társasház / panelház rajzolt mérete.
-    building = { house: [0.36, 0.36], flat: [0.45, 0.45], panel: [2.32, 0.72] };
+    // Épület a telken a rajzolási irányban (u az út felé).
+    building = BUILDING_FOOTPRINT;
   for (const [x, y] of G.g.trees) {
     for (const [i, lot] of LAYOUT.lots.entries()) {
-      const a = lot.kind == "panel" ? town.lotFacing(i) : 0,
-        [hu, hv] =
-          lot.kind == "panel"
-            ? [building.panel[1], building.panel[0]]
-            : building[lot.kind],
+      const a = town.lotFacing(i),
+        [hu, hv] = building[lot.kind],
         dx = x - lot.x,
         dy = y - lot.y,
         u = dx * Math.cos(a) + dy * Math.sin(a),

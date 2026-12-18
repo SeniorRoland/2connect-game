@@ -4,7 +4,14 @@ import { installDom } from "./dom-shim.mjs";
 
 installDom();
 const { G } = await import("../src/state.js");
-const { LAYOUT, LEVEL_H, MAP_HALF } = await import("../src/layout.js");
+const { LAYOUT, LEVEL_H, MAP_HALF, lotSize } = await import("../src/layout.js");
+// A telek tengelyirányú (a a negyedfordulat többszöröse) félkiterjedése x és y mentén.
+const extent = (lot) => {
+  const [hu, hv] = lotSize(lot),
+    c = Math.abs(Math.cos(lot.a)),
+    s = Math.abs(Math.sin(lot.a));
+  return [hu * c + hv * s, hu * s + hv * c];
+};
 const { groundH, levelAt, canMove, wallSegments, isNewTown } = await import(
   "../src/terrain.js"
 );
@@ -75,7 +82,7 @@ test("alaprajz: méretek és darabszámok", () => {
   assert.equal(LEVEL_H, 0.54);
   assert.equal(MAP_HALF, 15);
   const count = (kind) => LAYOUT.lots.filter((l) => l.kind == kind).length;
-  assert.ok(count("house") >= 20, `house: ${count("house")}`);
+  assert.ok(count("house") >= 16, `house: ${count("house")}`);
   assert.ok(count("flat") >= 6, `flat: ${count("flat")}`);
   assert.ok(count("panel") >= 5, `panel: ${count("panel")}`);
   // A teraszok átfedés nélkül lefedik a ±15-ös területet.
@@ -176,12 +183,13 @@ test("lépcsőn csak gyalog", () => {
 test("telkek egy szinten", () => {
   newTown();
   for (const lot of LAYOUT.lots) {
-    const levels = [
-      [-0.9, -0.9],
-      [0.9, -0.9],
-      [-0.9, 0.9],
-      [0.9, 0.9],
-    ].map(([dx, dy]) => levelAt(lot.x + dx, lot.y + dy));
+    const [ex, ey] = extent(lot),
+      levels = [
+        [-ex, -ey],
+        [ex, -ey],
+        [-ex, ey],
+        [ex, ey],
+      ].map(([dx, dy]) => levelAt(lot.x + dx * 0.999, lot.y + dy * 0.999));
     assert.notEqual(levels[0], null, `telek (${lot.x}, ${lot.y})`);
     assert.ok(
       levels.every((l) => l === levels[0]),
@@ -193,26 +201,29 @@ test("telkek egy szinten", () => {
 test("telkek az úttól és egymástól távol", () => {
   newTown();
   for (const lot of LAYOUT.lots) {
+    const [ex, ey] = extent(lot);
     for (const road of LAYOUT.roads)
       for (const [x, y] of roadSamples(road, 0.05))
         assert.ok(
           Math.hypot(
-            Math.max(0, Math.abs(x - lot.x) - 0.9),
-            Math.max(0, Math.abs(y - lot.y) - 0.9),
+            Math.max(0, Math.abs(x - lot.x) - ex),
+            Math.max(0, Math.abs(y - lot.y) - ey),
           ) >=
             0.91 - 1e-9,
           `telek (${lot.x}, ${lot.y}) a járdán: (${x}, ${y})`,
         );
     assert.ok(
-      Math.abs(lot.x) + 0.9 <= MAP_HALF && Math.abs(lot.y) + 0.9 <= MAP_HALF,
+      Math.abs(lot.x) + ex <= MAP_HALF && Math.abs(lot.y) + ey <= MAP_HALF,
     );
     for (const other of LAYOUT.lots)
-      if (other != lot)
+      if (other != lot) {
+        const [ox, oy] = extent(other);
         assert.ok(
-          Math.abs(other.x - lot.x) >= 1.8 - 1e-9 ||
-            Math.abs(other.y - lot.y) >= 1.8 - 1e-9,
+          Math.abs(other.x - lot.x) >= ex + ox - 1e-9 ||
+            Math.abs(other.y - lot.y) >= ey + oy - 1e-9,
           `átfedő telkek (${lot.x}, ${lot.y}) és (${other.x}, ${other.y})`,
         );
+      }
   }
 });
 

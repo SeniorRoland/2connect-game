@@ -6,18 +6,24 @@
 // (x < 2) és bevásárlóközpont (x ≥ 2); alsó (0) y ≥ 4 lakótelep a központtal.
 
 export const LEVEL_H = 0.54,
-  MAP_HALF = 15,
-  // Az épületek a régi rajzhoz képest ennyiszer nagyobbak.
-  BUILD_SCALE = 1.5;
+  MAP_HALF = 15;
 
-// A rajzolt telkek és díszletek alapterülete: félméretek a saját, `a`-val
-// forgatott tengelyeik (u, v) mentén. A családi ház telke a kerttel együtt
-// értendő. A fák (town.js) és a fű ezeket kerüli, a props.test ellenőrzi,
-// hogy egy szinten és az úttól távol állnak.
+// A telkek alapterülete (kerttel együtt): félméretek a telek saját, `a`-val
+// forgatott tengelyei (u, v) mentén; a telek `size` mezője felülírhatja
+// (lotSize). Az épületek rajzolt alapterülete a rajzolási irányban (u az út
+// felé, lásd town.js lotFacing) a BUILDING_FOOTPRINT. A fák és a fű az
+// épületeket és a díszleteket kerüli, a props.test ellenőrzi, hogy a telkek és
+// a díszletek egy szinten és az úttól távol állnak.
 export const LOT_FOOTPRINT = {
-    house: [0.9, 0.9],
-    flat: [0.85, 0.85],
+    house: [1.35, 1.35],
+    flat: [1.1, 1.3],
     panel: [2.4, 0.72],
+  },
+  // Családi ház ≈ 1,6 × 1,4, társasház ≈ 2 × 1,5, panelház ≈ 4,6 × 1 (erkéllyel).
+  BUILDING_FOOTPRINT = {
+    house: [0.82, 0.88],
+    flat: [0.92, 1.08],
+    panel: [0.72, 2.32],
   },
   PROP_FOOTPRINT = {
     church: [0.75, 1.05],
@@ -29,6 +35,7 @@ export const LOT_FOOTPRINT = {
     playground: [1.25, 0.95],
     plaza: [3.6, 1.25],
   };
+export const lotSize = (lot) => lot.size ?? LOT_FOOTPRINT[lot.kind];
 
 // Egy vonallánc sűrítése legfeljebb `step` hosszú szakaszokra.
 function dense(points, step = 0.25) {
@@ -107,31 +114,31 @@ const U1 = [
     [2, 12],
   ];
 
-// Kertvárosi telkek: a fő utca déli oldalán, a zsákutcák két oldalán és a
-// főút északi szakasza mentén. A telek közepe 1,95-re van az út tengelyétől
-// (a ferde zsákutcáknál 2,1-re, hogy a járda szabadon maradjon).
+// Kertvárosi telkek (≈ 2,7 × 2,7, nagy kerttel). A fő utca és a pálya északi
+// széle közötti tömbökben két sor, az út felőli kerítéssel; a fő utca és a
+// támfal közötti keskeny sávban sekélyebb, de szélesebb telkek.
 const houses = [
-  ...[
-    -13.4, -11.3, -9.3, -6.7, -4.6, -2.5, -0.4, 4.4, 6.5, 8.6, 10.7, 12.8,
-  ].map((x) => ({ x, y: +(yAt(U1, x) + 1.95).toFixed(3), a: Math.PI / 2 })),
-  ...[W1, E1, MAIN].flatMap((street) =>
-    [-10.2, -12.1, -14.0].flatMap((y) =>
-      [-1, 1].map((side) => ({
-        x: +(xAt(street, y) + side * (street == MAIN ? 1.95 : 2.1)).toFixed(3),
-        y,
-        a: side < 0 ? 0 : Math.PI,
-      })),
-    ),
-  ),
-].map((lot) => ({ ...lot, kind: "house" }));
+  ...[-12.0, -6.3, -3.28, -0.28, 5.2].map((x) => [x, -10.55]),
+  [12.35, -10.62],
+  ...[-12.0, -6.3, -0.28, 5.2].map((x) => [x, -13.55]),
+  [12.35, -13.62],
+].map(([x, y]) => ({ x, y, a: Math.PI / 2, kind: "house" }));
+// A sáv telkei a fő utca felé néznek; a lépcső és a rámpa helye szabad marad.
+const stripHouses = [-13.2, -10.0, -6.0, -1.45, 4.6, 8.5, 12.4].map((x) => ({
+  x,
+  y: -6.01,
+  a: Math.PI / 2,
+  size: [0.98, 1.55],
+  kind: "house",
+}));
 
-// Belvárosi társasházak a főtér körül.
+// Belvárosi társasházak a sugárút északi oldalán és a mellékutcánál.
 const flats = [
-  [-12.6, -3.35, -Math.PI / 2],
-  [-10.2, -3.35, -Math.PI / 2],
-  [-5.8, -3.35, -Math.PI / 2],
-  [-3.4, -3.35, -Math.PI / 2],
-  [-1.0, -3.35, -Math.PI / 2],
+  [-13.4, -3.6, Math.PI / 2],
+  [-10.3, -3.6, Math.PI / 2],
+  [-6.3, -3.6, Math.PI / 2],
+  [-3.4, -3.6, Math.PI / 2],
+  [-0.25, -3.6, Math.PI / 2],
   [-12.6, 1.4, 0],
 ].map(([x, y, a]) => ({ x, y, a, kind: "flat" }));
 
@@ -212,7 +219,7 @@ export const LAYOUT = {
   ),
   // A mentés a telkeket sorszámmal hivatkozza (H csomópont `lot`): a lista csak
   // bővülhet a végén, a meglévő elemek sorrendje és helye nem változhat.
-  lots: [...houses, ...flats, ...panels],
+  lots: [...houses, ...stripHouses, ...flats, ...panels],
   poles,
   pits,
   hub: [3.9, 13.6],

@@ -1,6 +1,6 @@
 import { G } from "./state.js";
 import { lotFacing, roadDistance, roads, shoulderHalf } from "./town.js";
-import { BUILD_SCALE, LAYOUT, PROP_FOOTPRINT } from "./layout.js";
+import { BUILDING_FOOTPRINT, LAYOUT, PROP_FOOTPRINT } from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 import { apartmentCount, houseFloors } from "./network.js";
 import { cos, sin } from "./runtime.js";
@@ -47,14 +47,11 @@ export function garden(x, y, k, index) {
     );
   }
 }
-// Családi ház vagy kisebb társasház. Az új településen a telek iránya szerint
-// (ajtóval az út felé) és BUILD_SCALE-szer nagyobban.
 export function cottage(n) {
   let { x, y } = n,
     i = +n.id.slice(1),
-    onLot = isNewTown() && n.lot != null,
-    base = modelAt(x, y, onLot ? lotFacing(n.lot) : ((i % 4) * Math.PI) / 2),
-    size = (n.houseSize || 1) * (onLot ? BUILD_SCALE : 1),
+    base = modelAt(x, y, ((i % 4) * Math.PI) / 2),
+    size = n.houseSize || 1,
     m = (u, v, h, w, d, l, k) =>
       base(
         u * size * (apartmentCount(n) > 1 ? 0.68 : 0.54),
@@ -227,18 +224,7 @@ function newTownGrass() {
         walls.some((w) => roadDistance(x, y, w) < 0.18) ||
         G.g.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.24) ||
         LAYOUT.lots.some((l, i) =>
-          inBox(
-            x,
-            y,
-            l.x,
-            l.y,
-            l.kind == "panel" ? lotFacing(i) : 0,
-            l.kind == "house"
-              ? [0.45, 0.45]
-              : l.kind == "flat"
-                ? [0.5, 0.5]
-                : [0.85, 2.45],
-          ),
+          inBox(x, y, l.x, l.y, lotFacing(i), BUILDING_FOOTPRINT[l.kind], 0.04),
         ) ||
         LAYOUT.props.some((p) =>
           inBox(x, y, p.x, p.y, p.a, PROP_FOOTPRINT[p.type], 0.05),

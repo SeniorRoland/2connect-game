@@ -1,7 +1,12 @@
 import { G } from "./state.js";
 import { pick } from "./state.js";
 import { init } from "./runtime.js";
-import { LAYOUT, LOT_FOOTPRINT, PROP_FOOTPRINT } from "./layout.js";
+import {
+  BUILDING_FOOTPRINT,
+  LAYOUT,
+  PROP_FOOTPRINT,
+  lotSize,
+} from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 
 // Az út és a járda félszélessége, valamint a mozgáshatár a település
@@ -39,31 +44,46 @@ export function roadDistance(x, y, road) {
   }
   return best;
 }
-// Az új településen a fák a telkek és a díszletek rajzolt alapterületét
-// (layout.js), a támfalat és a lépcsőt kerülik. A ráhagyás a lombkorona sugara
-// (0,19) és egy kis rés; a talajszintű burkolat és a kert mellett elég a
-// korona széle.
-const grow = ([u, v], d) => [u + d, v + d],
-  lotHalf = Object.fromEntries(
-    Object.entries(LOT_FOOTPRINT).map(([k, s]) => [
-      k,
-      grow(s, k == "panel" ? 0.25 : 0.05),
-    ]),
-  ),
-  propHalf = Object.fromEntries(
-    Object.entries(PROP_FOOTPRINT).map(([k, s]) => [k, grow(s, 0.25)]),
-  );
-function inBox(x, y, cx, cy, a, [hu, hv]) {
+// Az új településen a fák a díszleteket, a támfalat, a lépcsőt és a telkeket
+// kerülik. Családi ház kertjében a ház mögötti félen (u < 0) állhat fa, ha az
+// épülettől a lombkorona (0,19) és egy kis rés távolságra van; a panelháznál
+// csak az épületet kerüli. A ráhagyás 0,25.
+const CROWN = 0.25;
+function inBox(x, y, cx, cy, a, [hu, hv], grow = 0) {
   let dx = x - cx,
     dy = y - cy,
     u = dx * Math.cos(a) + dy * Math.sin(a),
     v = -dx * Math.sin(a) + dy * Math.cos(a);
-  return Math.abs(u) < hu && Math.abs(v) < hv;
+  return Math.abs(u) < hu + grow && Math.abs(v) < hv + grow;
+}
+// A pont a telek rajzolási keretében (u az út felé): [u, v].
+function lotLocal(i, x, y) {
+  let a = lotFacing(i),
+    lot = LAYOUT.lots[i],
+    dx = x - lot.x,
+    dy = y - lot.y;
+  return [
+    dx * Math.cos(a) + dy * Math.sin(a),
+    -dx * Math.sin(a) + dy * Math.cos(a),
+  ];
+}
+function lotBlocksTree(i, x, y) {
+  let lot = LAYOUT.lots[i],
+    [u, v] = lotLocal(i, x, y),
+    [hu, hv] = facingSize(i),
+    [bu, bv] = BUILDING_FOOTPRINT[lot.kind],
+    inBuilding = Math.abs(u) < bu + CROWN && Math.abs(v) < bv + CROWN;
+  if (lot.kind == "panel") return inBuilding;
+  let inLot = Math.abs(u) < hu + 0.05 && Math.abs(v) < hv + 0.05;
+  if (!inLot) return false;
+  return lot.kind != "house" || inBuilding || u >= 0;
 }
 function layoutBlocks(x, y) {
   return (
-    LAYOUT.lots.some((l) => inBox(x, y, l.x, l.y, l.a, lotHalf[l.kind])) ||
-    LAYOUT.props.some((p) => inBox(x, y, p.x, p.y, p.a, propHalf[p.type])) ||
+    LAYOUT.lots.some((_, i) => lotBlocksTree(i, x, y)) ||
+    LAYOUT.props.some((p) =>
+      inBox(x, y, p.x, p.y, p.a, PROP_FOOTPRINT[p.type], CROWN),
+    ) ||
     [0, 0.3, -0.3].some((dx) =>
       [0, 0.3, -0.3].some((dy) => rampAt(x + dx, y + dy)),
     ) ||
@@ -103,11 +123,13 @@ export function treeAllowed(x, y, existing = G.g.trees) {
 const facing = [];
 // Az új település telkének rajzolási iránya: a telek `a`-jától negyedfordulatnyi
 // lépésekben az, amelyben a helyi u tengely a legközelebbi út felé néz. A
-// panelháznál csak a hosszanti oldalak jönnek szóba (az alapterület így marad).
+// panelháznál csak a hosszanti oldalak, a nem négyzetes telken csak a
+// félfordulatok jönnek szóba (az alapterület így marad).
 export function lotFacing(i) {
   if (facing[i] != null) return facing[i];
   const lot = LAYOUT.lots[i],
-    turns = lot.kind == "panel" ? [1, 3] : [0, 1, 2, 3];
+    [hu, hv] = lotSize(lot),
+    turns = lot.kind == "panel" ? [1, 3] : hu == hv ? [0, 1, 2, 3] : [0, 2];
   let best = Infinity;
   for (const k of turns) {
     const a = lot.a + (k * Math.PI) / 2,
@@ -117,6 +139,13 @@ export function lotFacing(i) {
     if (d < best - 1e-9) [best, facing[i]] = [d, a];
   }
   return facing[i];
+}
+// A telek félméretei a rajzolási irány (lotFacing) tengelyei mentén.
+export function facingSize(i) {
+  const lot = LAYOUT.lots[i],
+    [hu, hv] = lotSize(lot),
+    k = Math.round((lotFacing(i) - lot.a) / (Math.PI / 2));
+  return k % 2 ? [hv, hu] : [hu, hv];
 }
 export function cleanTrees() {
   let old = G.g.trees || [];
@@ -148,10 +177,28 @@ function plantRows() {
     }
   }
 }
+// Családi házak kertjében egy-két fa a ház mögött, az oldalkerítés mellett.
+function plantGardens() {
+  LAYOUT.lots.forEach((lot, i) => {
+    if (lot.kind != "house") return;
+    let [hu, hv] = facingSize(i),
+      a = lotFacing(i),
+      u = -Math.min(0.85, hu - 0.5),
+      v = hv - 0.2;
+    for (let side of [-1, 1]) {
+      if (Math.random() < 0.35) continue;
+      let x = lot.x + u * Math.cos(a) - side * v * Math.sin(a),
+        y = lot.y + u * Math.sin(a) + side * v * Math.cos(a);
+      if (treeAllowed(x, y))
+        G.g.trees.push([x, y, 0.75 + Math.random() * 0.25]);
+    }
+  });
+}
 export function plantTrees() {
   cleanTrees();
   if (isNewTown()) {
     plantRows();
+    plantGardens();
     G.g.treeLayout = 1;
     return;
   }

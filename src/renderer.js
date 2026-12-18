@@ -32,6 +32,7 @@ import {
   drawLots,
   drawProps,
   drawTerrain,
+  FAR,
 } from "./props.js";
 import { life } from "./population.js";
 import { isoView } from "./movement.js";
@@ -206,15 +207,24 @@ export function tag(n, h, s, bg, showNear = false) {
   c.fillText(s, x, y + 5);
 }
 // A kiválogatás sugara a kamera fókuszától: izometrikusan a nagyítással nő,
-// FPS-ben állandó. A régi településen minden kirajzolódik.
-export function cullRadius() {
+// FPS-ben a tárgy méretétől függ (`fps`: kicsiknél 9, nagyoknál FAR). A régi
+// településen minden kirajzolódik.
+export function cullRadius(fps = 9) {
   if (!isNewTown()) return Infinity;
-  return G.mode == 2 ? G.scale * 1.6 + 2 : 9;
+  return G.mode == 2 ? G.scale * 1.6 + 2 : fps;
 }
-// A pont (r ráhagyással) a kamera fókuszának közelében van-e.
-export function near(x, y, r = 0) {
-  const f = (G.mode == 2 && (G.look ?? G.camAt)) || G.me;
-  return Math.hypot(x - f.x, y - f.y) <= cullRadius() + r;
+// A pont (r ráhagyással) a kamera fókuszának közelében van-e. FPS-ben a szem
+// mögött levő (r + 1-nél távolabbi) pont kimarad.
+export function near(x, y, r = 0, fps = 9) {
+  if (G.mode == 2) {
+    const f = G.look ?? G.camAt ?? G.me;
+    return Math.hypot(x - f.x, y - f.y) <= cullRadius() + r;
+  }
+  const dx = x - G.me.x,
+    dy = y - G.me.y;
+  if (isNewTown() && dx * cos(G.angle) + dy * sin(G.angle) < -(r + 1))
+    return false;
+  return Math.hypot(dx, dy) <= cullRadius(fps) + r;
 }
 export function scene() {
   let iso = G.mode == 2,
@@ -336,7 +346,7 @@ export function scene() {
   G.lift = 0;
   G.g.trees.forEach(([x, y, k], i) => {
     if (newTown) {
-      if (!near(x, y, 0.4 + k)) return;
+      if (!near(x, y, 0.4 + k, 16)) return;
       G.lift = groundH(x, y);
     }
     G.fading =
@@ -357,7 +367,9 @@ export function scene() {
     // Az új település épülete a telek szintjén; a távoli csomópontnak csak
     // a felirata marad.
     let onLot = newTown && t == "H" && n.lot != null,
-      show = !newTown || near(x, y, onLot ? 2.5 + buildingHeight(n) : 1.5);
+      show =
+        !newTown ||
+        near(x, y, onLot ? 1.5 + buildingHeight(n) : 1.5, t == "A" ? 9 : FAR);
     G.fading = onLot
       ? buildingBlocks(n, blocks)
       : blocks(
@@ -399,20 +411,22 @@ export function scene() {
     if (show && t == "A") drawPit(n);
     if (show && n.box && t == "O")
       cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
-    tag(
-      n,
-      onLot
-        ? groundH(x, y) + buildingHeight(n) + 0.1
-        : {
-            K: 1,
-            H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
-            O: 1.12,
-            A: 0.27,
-          }[t],
-      houseLabel(n),
-      color(n),
-      t == "H" && apartmentCount(n) > 1,
-    );
+    // Az elrejtett előfizetői épület felirata sem látszik.
+    if (!onLot || show)
+      tag(
+        n,
+        onLot
+          ? groundH(x, y) + buildingHeight(n) + 0.1
+          : {
+              K: 1,
+              H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
+              O: 1.12,
+              A: 0.27,
+            }[t],
+        houseLabel(n),
+        color(n),
+        t == "H" && apartmentCount(n) > 1,
+      );
     G.fading = false;
   }
   function model(p, a) {
