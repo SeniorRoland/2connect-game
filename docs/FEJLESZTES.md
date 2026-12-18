@@ -23,6 +23,8 @@ A tests/figures.test.mjs a tools/model-pipeline/figures.py által generált GLB-
 | H, új játék 1, majd 20 házzal | A számláló pontos, egy központ, kilenc oszlop és legalább egy akna |
 | V, kattintás, egér, A/D, Esc | A nézési irány oldalazáskor nem változik. Esc visszaadja a kurzort |
 | Váltás izometrikus nézetbe, négy jobbra forgatás | A kiinduló kamera visszatér, takaró ház áttetsző, távolodva újra fed |
+| Egy ház ajtaja előtt állva négy jobbra forgatás | A ház csak akkor áttetsző, amikor a kamera felől a szerelő mögött van |
+| Shift + W izometrikusan és FPS-ben | A szerelő kétszeres tempóval fut, hosszabbakat lép; elengedve újra sétál |
 | F, vezetés FPS-ben és izometrikusan, F, B az autó mögött | A kerekek forognak és kormányoznak; a műszerfal látszik; az ajtó nyílik és a raktér elérhető |
 | B-vel több kábel, kötődoboz, PLC és FBT osztó felvétele; I | A teljes inventori látható, az eszköz és az osztó típusa kiválasztható |
 | Első vég, X, visszatétel | Nincs új él, a készlet visszaáll |

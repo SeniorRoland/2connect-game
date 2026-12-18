@@ -18,10 +18,19 @@ test("a figurák GLB-i 27 csontos, színezett, skinnelt modellek", () => {
     assert.equal(json.skins.length, 1);
     assert.equal(json.skins[0].joints.length, 27);
     const names = json.skins[0].joints.map((i) => json.nodes[i].name);
-    for (const b of ["Hips", "Head", "LeftUpLeg", "RightLeg", "LeftArm", "RightForeArm", "LeftFoot"])
+    for (const b of [
+      "Hips",
+      "Head",
+      "LeftUpLeg",
+      "RightLeg",
+      "LeftArm",
+      "RightForeArm",
+      "LeftFoot",
+    ])
       assert.ok(names.includes("mixamorig:" + b), name + ": " + b);
     const attrs = json.meshes[0].primitives[0].attributes;
-    for (const a of ["POSITION", "NORMAL", "COLOR_0", "JOINTS_0", "WEIGHTS_0"]) assert.ok(a in attrs, name + ": " + a);
+    for (const a of ["POSITION", "NORMAL", "COLOR_0", "JOINTS_0", "WEIGHTS_0"])
+      assert.ok(a in attrs, name + ": " + a);
     const pos = json.accessors[attrs.POSITION];
     assert.ok(Math.abs(pos.min[1]) < 0.001, name + " talpa y=0: " + pos.min[1]);
   }
@@ -30,7 +39,8 @@ test("a figurák GLB-i 27 csontos, színezett, skinnelt modellek", () => {
 test("a figurák magassága eltér, a szerelő 1,80 m", () => {
   const h = NAMES.map((n) => {
     const { json } = readGlb(`public/models/${n}.glb`);
-    return json.accessors[json.meshes[0].primitives[0].attributes.POSITION].max[1];
+    return json.accessors[json.meshes[0].primitives[0].attributes.POSITION]
+      .max[1];
   });
   assert.ok(Math.abs(h[0] - 1.8) < 0.05, "szerelő: " + h[0]);
   assert.equal(new Set(h.slice(1).map((v) => v.toFixed(2))).size, 4);
@@ -38,6 +48,34 @@ test("a figurák magassága eltér, a szerelő 1,80 m", () => {
 });
 
 test("a GLB-k együtt 1 MB alatt maradnak", () => {
-  const total = NAMES.reduce((s, n) => s + statSync(`public/models/${n}.glb`).size, 0);
+  const total = NAMES.reduce(
+    (s, n) => s + statSync(`public/models/${n}.glb`).size,
+    0,
+  );
   assert.ok(total < 1_000_000, total + " bájt");
+});
+
+// A csúcsok helyzete (POSITION) a GLB bináris részéből.
+function positions(name) {
+  const b = readFileSync(`public/models/${name}.glb`);
+  const len = b.readUInt32LE(12),
+    json = JSON.parse(b.toString("utf8", 20, 20 + len)),
+    bin = 20 + len + 8,
+    acc = json.accessors[json.meshes[0].primitives[0].attributes.POSITION],
+    view = json.bufferViews[acc.bufferView],
+    start = bin + (view.byteOffset || 0) + (acc.byteOffset || 0),
+    stride = view.byteStride || 12,
+    out = [];
+  for (let i = 0; i < acc.count; i++)
+    out.push([0, 4, 8].map((o) => b.readFloatLE(start + i * stride + o)));
+  return out;
+}
+
+test("a szerelő törzse nem vékony: legalább 0,34 m széles, 0,26 m mély", () => {
+  // derékmagasság (1,00–1,25 m): itt csak a törzs van, a kar T-pózban fent.
+  const torso = positions("szerelo").filter(([, y]) => y > 1.0 && y < 1.25),
+    span = (i) =>
+      Math.max(...torso.map((p) => p[i])) - Math.min(...torso.map((p) => p[i]));
+  assert.ok(span(0) >= 0.34, "szélesség " + span(0).toFixed(3));
+  assert.ok(span(2) >= 0.26, "mélység " + span(2).toFixed(3));
 });

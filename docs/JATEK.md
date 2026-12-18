@@ -17,6 +17,7 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 | Billentyű | Funkció |
 |---|---|
 | W / A / S / D | Izometrikus nézetben gyalog mozgás a képernyőhöz képest felfelé, balra, lefelé, jobbra; a szerelő a haladás irányába fordul |
+| Shift + mozgás | Gyalog futás (a séta kétszeres tempójával), mindkét nézetben |
 | W / S | FPS-ben és járműben előre / hátra |
 | A / D | Gyalogos FPS-ben oldalazás, járműben kormányzás |
 | V | Izometrikus és belső nézet váltása |
