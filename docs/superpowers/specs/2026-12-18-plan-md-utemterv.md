@@ -56,6 +56,13 @@ Forrás: a gyökérben levő `plan.md` (javítási jegyzet). Állapot: develop, 
 24. **Kötésbontás** egyszerűen, magán a kötés vonalán.
 25. **Kompaktabb megjelenítés** a mostani széles szállisták helyett.
 
+### H) Későbbi észrevételek (2026-12-18, a 3. szakasz után)
+26. **Elakadás tárgyon séta közben.** Ha a szerelő nekimegy egy tárgynak, csak a tárgyra merőlegesen elmozdulva indul újra. Az ütközés csúsztasson a tárgy mentén: a mozgás tárgyirányú részét kell elhagyni, a tárgy menti részét megtartani (src/loop.js, `canMove`).
+27. **Igénytelen autók a településen.** A parkoló autók mérete és formája nem megfelelő. A petike-a-parkban autómegoldását kell átvenni.
+28. **Több élet a településen.** Több madár, csobogó víz a szökőkútban, hangok, közlekedő autók stb. A madarakat a petike-a-parkban megoldása szerint kell átvenni.
+29. **Kisebb szerelőautó.** Ne legyen szélesebb az út egy sávjánál. Ez a vezetést, az ütközést és a raktér közelségét is érinti, a böngészőtesztek méreteit is igazítani kell.
+30. **Vibráló geometriai illesztések**, például a rámpáknál: egymásra eső felületek (z-fighting). Az érintett kockákat kissé el kell tolni vagy át kell fedetlenné tenni.
+
 ## 3. Javaslatok a nyitott pontokra
 
 - **Kábeltípus választása (15.):** az E az utoljára használt kábeltípust veszi elő. Ha abból nincs, vagy ez az első kábel, megnyílik egy gyors választó a kábeltípusokkal (számbillentyűvel vagy dupla kattintással). Egy billentyűvel (pl. Q vagy görgő a kézben) a típus lehelyezés közben is váltható. Így a gyakori eset egy gombnyomás marad.
@@ -75,6 +82,13 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 | 5 | `feature/inventori` | grafikus inventori, slotok, dupla kattintás, húzás (E11–13) | nagy | 4 (panelkeret) |
 | 6 | `feature/kabel-lehelyezes` | helyzetfüggő E (F14), kábelválasztás (F15), akna–ház cső és doboz (F16), irányjel az aknán (F17) | közepes | 5 |
 | 7 | `feature/szalkotes` | a tálca grafikus átalakítása, egyszerű osztó, spline kötések, bontás, új azonosítók és mentés-átalakítás (G18–25) | nagy | 4, 5 (azonosítók és tárgyrajzok közösek) |
+| 8 | `feature/csuszas` | csúszás a tárgyak mentén (H26), vibráló illesztések (H30) | kicsi | – |
+| 9 | `feature/jarmuvek` | autók a petike mintájára (H27), kisebb szerelőautó a sávszélességhez (H29) | közepes | – |
+| 10 | `feature/elet` | madarak a petike mintájára, szökőkút vize, hangok, közlekedő autók (H28) | közepes–nagy | 9 (az autómodellek) |
+
+**Állapot:** az 1–3. szakasz kész és a develop-ba olvadt. A 3. szakasz a petike minőségi szintjeit is átvette (quality.js); a felhők izometrikusan nem látszanak.
+
+**Az új szakaszok helye:** a 8. kicsi és bosszantó hibákat javít, ezért a 4. elé javasolt. A 9–10. a 4–7.-től független, bármikor jöhet; a 10. a 9. autómodelljeire épül.
 
 **Miért ebben a sorrendben?**
 - Az 1–2. szakasz gyors, látható javulás, és nem függ semmitől.
@@ -89,3 +103,4 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 2. **G22:** milyen azonosítót kapjon a központ, ha a kábel K-betűs lesz?
 3. **B5:** az árnyék csak a szereplőkre, járművekre és épületekre kell, vagy a fákra és a kábelekre is? Ez a teljesítményen múlik.
 4. **C8:** a petike súgójának mely jellemzőit szeretnéd átvenni: lapokat, billentyűképeket, kereshetőséget?
+5. **H28:** milyen hangok legyenek (madár, víz, autók, lépések), és legyen-e hangerő vagy némítás? A böngésző csak az első kattintás után enged hangot.
