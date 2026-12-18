@@ -75,7 +75,10 @@ try {
   const page = await newPage({ viewport: { width: 800, height: 600 } });
   let errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(server.url);
+  // A tesztek alacsony minőségen (napárnyék nélkül) futnak, hogy az
+  // időzítéses mérések a géptől függetlenek legyenek; az árnyékot külön lap
+  // ellenőrzi teljes minőségen.
+  await page.goto(server.url + "?quality=low");
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
   // Mentés nélkül az új (3-as) település indul, és hiba nélkül kirajzolódik.
   const newTown = await page.evaluate(() => ({
@@ -218,6 +221,88 @@ try {
       !d.front,
       "ajtó előtti takarás: " + JSON.stringify(doorFade),
     );
+  // Árnyék és felhők (petike mintájára): teljes minőségen a napfény árnyékot
+  // vet, csak a nem lapos kockák (és a szereplők, az autó) vetnek árnyékot; a
+  // felhők FPS-ben az égen látszanak (izometrikusan átlátszók), árnyékot nem
+  // vetnek; a lapos álárnyék
+  // megszűnt. Alacsony minőségen (?quality=low, a többi teszt így fut) nincs
+  // napárnyék, és árnyékvető másolat sem készül.
+  const skyState = (target) =>
+    target.evaluate(() => {
+      const L = layoutModule.LAYOUT,
+        at = L.spawn.me,
+        original = cube,
+        calls = [];
+      fresh(8);
+      Object.assign(G, {
+        me: { ...at },
+        look: { ...at },
+        camAt: { ...at },
+        mode: 2,
+        ride: false,
+      });
+      scene();
+      const casters = G.casters,
+        cubes = G.cursor,
+        frame = { ...sun.target.position };
+      cube = (...args) => calls.push(args);
+      try {
+        scene();
+      } finally {
+        cube = original;
+      }
+      const clouds = cloudMeshList();
+      return {
+        quality: { ...G.quality },
+        enabled: renderer.shadowMap.enabled,
+        sun: sun.castShadow,
+        mapSize: sun.shadow.mapSize.x,
+        casters,
+        cubes,
+        frame,
+        at,
+        plates: calls.filter((c) => c[6] == 0x4b6068).length,
+        clouds: clouds.length,
+        cloudSeen: clouds.every(
+          (m) => ortho.layers.test(m.layers) && fps.layers.test(m.layers),
+        ),
+        cloudShadow: clouds.some(
+          (m) => m.castShadow || sun.shadow.camera.layers.test(m.layers),
+        ),
+        groundShadow: sun.shadow.camera.layers.test(mesh.layers),
+      };
+    });
+  const low = await skyState(page);
+  assert.deepEqual(low.quality, { level: 0, forced: true });
+  assert.deepEqual(
+    [low.sun, low.casters, low.plates, low.cloudSeen, low.cloudShadow],
+    [false, 0, 0, true, false],
+    "alacsony minőség: " + JSON.stringify(low),
+  );
+  const skyPage = await newPage({ viewport: { width: 800, height: 600 } });
+  await skyPage.goto(server.url + "?quality=high");
+  await skyPage.waitForFunction(
+    () => typeof cursor !== "undefined" && cursor > 0,
+  );
+  const sky = await skyState(skyPage);
+  await skyPage.close();
+  assert.deepEqual(sky.quality, { level: 2, forced: true });
+  assert.ok(sky.enabled && sky.sun && sky.mapSize == 2048, "árnyéktérkép");
+  assert.ok(
+    sky.casters > 0 && sky.casters < sky.cubes,
+    "árnyékvetők: " + sky.casters + " / " + sky.cubes,
+  );
+  assert.ok(
+    Math.abs(sky.frame.x - sky.at.x) < 0.01 &&
+      Math.abs(sky.frame.y + sky.at.y) < 0.01,
+    "az árnyékkeret a szerelőt követi",
+  );
+  assert.equal(sky.plates, 0, "nincs lapos álárnyék");
+  assert.ok(sky.clouds >= 6, "felhők");
+  assert.deepEqual(
+    [sky.cloudSeen, sky.cloudShadow, sky.groundShadow],
+    [true, false, false],
+  );
   // Oszlop és passzív doboz: vékony oszlop, a doboz kicsi, az oszlop
   // oldalán, a régi helyénél magasabban áll (nem öleli körbe az oszlopot).
   const poleParts = await page.evaluate(() => {
@@ -719,7 +804,7 @@ try {
   const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },
   });
-  await drivingPage.goto(server.url);
+  await drivingPage.goto(server.url + "?quality=low");
   await drivingPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
