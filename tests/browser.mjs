@@ -544,7 +544,8 @@ try {
         await wait(60);
         let before = { ...me };
         dispatchEvent(new KeyboardEvent("keydown", { key }));
-        await wait(200);
+        // gyorsulással 400 ms alatt kb. 0,1 (a küszöb 0,05), lassú képkockán is
+        await wait(400);
         dispatchEvent(new KeyboardEvent("keyup", { key }));
         await wait(60);
         let a = project(before.x, before.y),
