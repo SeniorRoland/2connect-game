@@ -1976,6 +1976,93 @@ try {
   assert.deepEqual(plain, { figures: null, vest: true });
   assert.deepEqual(plainErrors, []);
   await plainPage.close();
+  // Térkép és járókelők az új településen (rögzített telkek, nincs véletlen).
+  {
+    const mapPage = await newPage({ viewport: { width: 800, height: 600 } }),
+      mapErrors = [];
+    mapPage.on("pageerror", (e) => mapErrors.push(e.message));
+    await mapPage.goto(server.url);
+    await mapPage.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    // Térkép a teljes pályát mutatja: minden H csomópont címkéje a vásznon belül.
+    const mapped = await mapPage.evaluate(() => {
+      const out = {};
+      const rects = [];
+      function shoot(label) {
+        const saved = c.fillRect;
+        c.fillRect = (x, y, w, h) => rects.push([x, y, w, h]);
+        try {
+          Object.assign(G, { W: 800, H: 600, view: "map" });
+          map();
+        } finally {
+          c.fillRect = saved;
+        }
+        out[label] = {
+          s: mapScale(),
+          rects: rects.splice(0).filter(([, , w, h]) => w < 200 && h == 22),
+        };
+      }
+      fresh(20);
+      out.half = mapHalf;
+      out.houses = g.nodes
+        .filter((n) => n.t == "H")
+        .map((n) => ({ x: n.x, y: n.y }));
+      shoot("new");
+      freshClassic(8);
+      shoot("classic");
+      G.view = "play";
+      return out;
+    });
+    const expected = Math.min(
+      800 / (2 * mapped.half + 1),
+      (600 - 160) / (2 * mapped.half),
+    );
+    close(mapped.new.s, expected);
+    close(mapped.classic.s, Math.min(800 / 12, (600 - 160) / 11));
+    assert.equal(mapped.houses.length, 20);
+    for (const h of mapped.houses) {
+      const px = 400 + h.x * mapped.new.s,
+        py = 300 + h.y * mapped.new.s;
+      assert.ok(
+        px > 0 && px < 800 && py > 0 && py < 600,
+        "pályán kívül: " + px + "," + py,
+      );
+    }
+    assert.ok(mapped.new.rects.length >= 22);
+    for (const [x, y, w, h] of mapped.new.rects)
+      assert.ok(
+        x >= 0 && x + w <= 800 && y >= 0 && y + h <= 600,
+        "vásznon kívül",
+      );
+    // Járókelő nem megy lépcsőre és nem lép át támfalon.
+    const walkers = await mapPage.evaluate(() => {
+      fresh(20);
+      G.view = "play";
+      Object.assign(G, { me: { x: 2.4, y: 13.0 }, ride: false });
+      const bad = { stairs: 0, wall: 0, moved: 0 },
+        T = terrainModule;
+      let last = G.people.map((o) => ({ x: o.x, y: o.y }));
+      walk(0);
+      last = G.people.map((o) => ({ x: o.x, y: o.y }));
+      for (let i = 0; i < 60 * 20; i++) {
+        walk(1 / 20);
+        G.people.forEach((o, k) => {
+          if (T.rampAt(o.x, o.y)?.stairs) bad.stairs++;
+          if (!T.canMove(last[k], o, false)) bad.wall++;
+          if (o.moving) bad.moved++;
+          last[k] = { x: o.x, y: o.y };
+        });
+      }
+      return { ...bad, count: G.people.length };
+    });
+    assert.ok(walkers.count >= 4, "járókelők: " + walkers.count);
+    assert.equal(walkers.stairs, 0);
+    assert.equal(walkers.wall, 0);
+    assert.ok(walkers.moved > 0);
+    assert.deepEqual(mapErrors, []);
+    await mapPage.close();
+  }
   // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
   // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
   await page.goto(server.url + "__keret");

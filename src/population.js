@@ -1,6 +1,6 @@
 import { G } from "./state.js";
 import { roadHalf, roads, shoulderHalf, solidDistance } from "./town.js";
-import { canMove, groundH, isNewTown } from "./terrain.js";
+import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { LEVEL_H } from "./layout.js";
 import { cos, dist, sin } from "./runtime.js";
 import { modelAt } from "./scenery.js";
@@ -25,9 +25,11 @@ export function sidewalkPoint(road, t, side) {
 }
 // Szabad-e a pont a járókelőnek (állatnak): más szereplőtől, fától,
 // csomóponttól, épülettől távol, és az előző helyéről támfal nélkül elérhető.
+// Lépcsőre nem lép (az nem járda); rámpán átmegy.
 export function clearPath(p, self) {
   return (
-    (!self || canMove(self, p)) &&
+    (!self || canMove(self, p, false)) &&
+    !(isNewTown() && rampAt(p.x, p.y)?.stairs) &&
     solidDistance(p.x, p.y) > 0.08 &&
     dist(p, G.van) > 0.58 &&
     dist(p, G.me) > (G.ride ? 0.58 : 0.29) &&

@@ -164,6 +164,48 @@ test("Társasház csak elegendő külön szál jelével aktív és egyszer ad XP
   trace();
   assert.equal(activeAt("H4"), true);
 });
+// 20 lakásos panelház (az új település legnagyobb háza): a szabály változatlan,
+// ez a három eset rögzíti.
+function panelSetup(cableK, fibers) {
+  let { g, node, trace, activeAt } = setup(),
+    house = node("H4"),
+    box = node("O1");
+  house.apartments = 20;
+  g.edges = [
+    { id: 1, a: "K", b: "O1", k: 3 },
+    { id: 2, a: "O1", b: house.id, k: cableK },
+  ];
+  box.links = fibers.map((f) => [
+    "C1·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+    "C2·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+  ]);
+  trace();
+  return { g, house, activeAt, trace, box };
+}
+test("20 lakásos panelház 20 szállal aktív", () => {
+  let { house, activeAt } = panelSetup(
+    3,
+    Array.from({ length: 20 }, (_, i) => i + 1),
+  );
+  assert.equal(house.apartments, 20);
+  assert.equal(network.houseFloors(house), 10);
+  assert.equal(activeAt("H4"), true);
+});
+test("20 lakásos panelház 19 szállal nem aktív", () => {
+  let { activeAt } = panelSetup(
+    3,
+    Array.from({ length: 19 }, (_, i) => i + 1),
+  );
+  assert.equal(activeAt("H4"), false);
+});
+test("20 lakásos panelház 4 szálas bekötéssel nem aktív", () => {
+  let { house, activeAt } = panelSetup(1, [1, 2, 3, 4]);
+  assert.equal(activeAt("H4"), false);
+  assert.equal(
+    network.receivedFibers(house).length + "/" + network.apartmentCount(house),
+    "4/20",
+  );
+});
 test("A társasház XP-je minden élő szálán használt osztót elszámolja", () => {
   function score(splitters) {
     let { g, node, trace } = setup(),
