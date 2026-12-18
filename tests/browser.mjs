@@ -1990,15 +1990,21 @@ try {
       const out = {};
       const rects = [];
       function shoot(label) {
-        const saved = c.fillRect;
+        const saved = c.fillRect,
+          savedText = c.fillText,
+          texts = [];
         c.fillRect = (x, y, w, h) => rects.push([x, y, w, h]);
+        c.fillText = (text) =>
+          texts.push({ text, rect: rects.findLast(([, , w, h]) => h == 22) });
         try {
           Object.assign(G, { W: 800, H: 600, view: "map" });
           map();
         } finally {
           c.fillRect = saved;
+          c.fillText = savedText;
         }
         out[label] = {
+          texts,
           s: mapScale(),
           rects: rects.splice(0).filter(([, , w, h]) => w < 200 && h == 22),
         };
@@ -2007,7 +2013,21 @@ try {
       out.half = mapHalf;
       out.houses = g.nodes
         .filter((n) => n.t == "H")
-        .map((n) => ({ x: n.x, y: n.y }));
+        .map((n) => ({ id: n.id, x: n.x, y: n.y }));
+      out.arrows = layoutModule.LAYOUT.ramps.map((r) => {
+        const { ux, uy } = rampArrow(r),
+          [x0, y0, x1, y1] = r.rect,
+          mx = (x0 + x1) / 2,
+          my = (y0 + y1) / 2,
+          q = 0.4;
+        return [
+          terrainModule.groundH(mx - ux * q, my - uy * q),
+          terrainModule.groundH(mx + ux * q, my + uy * q),
+        ];
+      });
+      const flipped = rampArrow({ axis: "x", from: 0, to: 1 }),
+        down = rampArrow({ axis: "y", from: 2, to: 1 });
+      out.flip = [flipped.ux, flipped.uy, down.ux, down.uy];
       shoot("new");
       freshClassic(8);
       shoot("classic");
@@ -2030,6 +2050,29 @@ try {
       );
     }
     assert.ok(mapped.new.rects.length >= 22);
+    // Minden H csomópontnak van felirata, a H és K feliratok nem fedik egymást.
+    const keyLabels = mapped.new.texts.filter(
+      (t) => t.rect && /^[HK]/.test(t.text),
+    );
+    for (const h of mapped.houses)
+      assert.ok(
+        keyLabels.some((t) => t.text.split(" ")[0] == h.id),
+        "hiányzó felirat: " + h.id,
+      );
+    assert.ok(keyLabels.some((t) => t.text == "K"));
+    for (const [i, a] of keyLabels.entries())
+      for (const b of keyLabels.slice(i + 1)) {
+        const [ax, ay, aw, ah] = a.rect,
+          [bx, by, bw, bh] = b.rect;
+        assert.ok(
+          !(ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah),
+          "átfedő feliratok: " + a.text + " / " + b.text,
+        );
+      }
+    // A rámpa nyila lejtőirányba mutat (a nyíl vége alacsonyabb), és a
+    // kisebb koordinátájú végén alacsony `from` esetén visszafelé fordul.
+    for (const [tail, tip] of mapped.arrows) assert.ok(tip < tail);
+    assert.deepEqual(mapped.flip, [-1, 0, 0, 1]);
     for (const [x, y, w, h] of mapped.new.rects)
       assert.ok(
         x >= 0 && x + w <= 800 && y >= 0 && y + h <= 600,

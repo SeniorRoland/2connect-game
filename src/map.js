@@ -18,6 +18,71 @@ export const mapScale = () =>
   isNewTown()
     ? Math.min(G.W / (2 * mapHalf + 1), (G.H - 160) / (2 * mapHalf))
     : Math.min(G.W / 12, (G.H - 160) / 11);
+// Az új településen rövid házfelirat: "H6" vagy "H6 · 20" (a lakásszám a házpanelen).
+const shortLabel = (n) =>
+  n.t == "H" && n.apartments > 1 ? n.id + " · " + n.apartments : n.id;
+const OFFSETS = [
+  [0, 0],
+  [0, -1],
+  [0, 1],
+  [-1, 0],
+  [1, 0],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+  [0, -2],
+  [0, 2],
+  [-2, 0],
+  [2, 0],
+];
+const hit = (a, b) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+// Az új térkép feliratai prioritási sorrendben (K, H, A, O, autó), mohó
+// ütközéskerüléssel: több eltolást próbál; az O/A felirat kimarad, ha sehol
+// sem fér el, a K és H sosem. Elemek: {n, text, x, y, w, h} (bal felső sarok).
+export function mapLabels() {
+  let s = mapScale(),
+    X = (x) => G.W / 2 + x * s,
+    Y = (y) => G.H / 2 + y * s,
+    rank = { K: 0, H: 1, A: 2, O: 3 },
+    items = [...G.g.nodes, { ...G.van, id: "Autó" }].sort(
+      (a, b) => (rank[a.t] ?? 4) - (rank[b.t] ?? 4),
+    ),
+    placed = [];
+  for (let n of items) {
+    let text = shortLabel(n),
+      w = Math.max(32, c.measureText(text).width + 10),
+      h = 22,
+      must = n.t == "K" || n.t == "H",
+      best,
+      bestScore = Infinity;
+    for (let [i, j] of OFFSETS) {
+      let r = {
+        n,
+        text,
+        w,
+        h,
+        x: X(n.x) - w / 2 + i * (w + 3),
+        y: Y(n.y) - h / 2 + j * (h + 2),
+      };
+      let score = placed.filter((o) => hit(o, r)).length;
+      if (!score) {
+        best = r;
+        break;
+      }
+      if (must && score < bestScore) [best, bestScore] = [r, score];
+    }
+    if (best) placed.push(best);
+  }
+  return placed;
+}
+// Rámpa nyila: egységvektor a lejtő irányában. A `from` szint mindig a
+// téglalap kisebb koordinátájú végén van, a lejtő az alacsonyabb szint felé.
+export function rampArrow(r) {
+  let d = r.to < r.from ? 1 : -1;
+  return r.axis == "x" ? { ux: d, uy: 0 } : { ux: 0, uy: d };
+}
 const TERRACE_FILL = ["#cee2c8", "#bcd6b3", "#a9c99e"];
 // A szintek, a támfalak, a rámpák és a díszletházak (az út alatt, ill. fölött).
 function terrain(X, Y, s, over) {
@@ -27,6 +92,16 @@ function terrain(X, Y, s, over) {
       c.fillStyle = TERRACE_FILL[t.level];
       c.fillRect(X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
     }
+    // Vékony, sötétebb körvonal a magasabb teraszok körül.
+    c.save();
+    c.strokeStyle = "#7f9e76";
+    c.lineWidth = 1;
+    for (let t of LAYOUT.terraces)
+      if (t.level) {
+        let [x0, y0, x1, y1] = t.rect;
+        c.strokeRect(X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
+      }
+    c.restore();
     return;
   }
   c.save();
@@ -61,12 +136,10 @@ function terrain(X, Y, s, over) {
       }
     } else {
       // Nyíl a lejtő irányában (a magasabb szinttől az alacsonyabb felé).
-      let d = r.to < r.from ? 1 : -1,
+      let { ux, uy } = rampArrow(r),
         cx = X((x0 + x1) / 2),
         cy = Y((y0 + y1) / 2),
         len = ((r.axis == "x" ? x1 - x0 : y1 - y0) * s) / 2 - 3,
-        ux = r.axis == "x" ? d : 0,
-        uy = r.axis == "x" ? 0 : d,
         tx = cx + ux * len,
         ty = cy + uy * len,
         w = 5;
@@ -135,14 +208,22 @@ export function map() {
     c.lineWidth = 5;
     c.stroke();
   }
-  for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
-    let label = n.t == "H" ? houseLabel(n) : n.id,
-      width = Math.max(32, c.measureText(label).width + 10);
-    c.fillStyle = n.t ? color(n) : "#93552c";
-    c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
-    c.fillStyle = "white";
-    c.fillText(label, X(n.x), Y(n.y) + 5);
-  }
+  if (fresh)
+    for (let { n, text, x, y, w, h } of mapLabels()) {
+      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillRect(x, y, w, h);
+      c.fillStyle = "white";
+      c.fillText(text, x + w / 2, y + 16);
+    }
+  else
+    for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
+      let label = n.t == "H" ? houseLabel(n) : n.id,
+        width = Math.max(32, c.measureText(label).width + 10);
+      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
+      c.fillStyle = "white";
+      c.fillText(label, X(n.x), Y(n.y) + 5);
+    }
   c.translate(X(G.me.x), Y(G.me.y));
   c.rotate(G.angle);
   c.fillStyle = "#066aff";
