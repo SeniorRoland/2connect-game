@@ -70,6 +70,9 @@ export const testHooks = {};
 // A rajzolt objektum talajmagassága: a cube a `h`-hoz adja. A rajzoló egy
 // objektum előtt groundH-ra állítja, utána vissza 0-ra.
 G.lift = 0;
+// Az oszlop félszélessége; a levezetett kábel az oszlop felszínén fut le.
+export const POLE_HALF = 0.025,
+  DROP_OFFSET = POLE_HALF + 0.007;
 export function cube(x, y, h, a, b, l, col, r = 0) {
   if (G.lift) h += G.lift;
   if (testHooks.cube)
@@ -99,11 +102,7 @@ export function cableSegment(a, b, color) {
   if (!length) return;
   // Új településen a kamerától távoli, rövid kábelszakasz kimarad (a hosszú,
   // összevont föld alatti szakaszt a cableNear már eldöntötte).
-  if (
-    length < 1 &&
-    isNewTown() &&
-    !near((a.x + b.x) / 2, (a.y + b.y) / 2, 0.5)
-  )
+  if (length < 1 && isNewTown() && !near((a.x + b.x) / 2, (a.y + b.y) / 2, 0.5))
     return;
   obj.position.copy(from.add(to).multiplyScalar(0.5));
   obj.quaternion.setFromUnitVectors(
@@ -202,8 +201,10 @@ export function drawCable(a, b, color, temporary = false) {
       dy = pit.y - pole.y,
       x =
         pole.x +
-        (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx || 1) * 0.044 : 0),
-      y = pole.y + (Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) * 0.044 : 0),
+        (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx || 1) * DROP_OFFSET : 0),
+      y =
+        pole.y +
+        (Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) * DROP_OFFSET : 0),
       ground = groundH(pole.x, pole.y),
       top = { x, y, h: ground + 0.96 },
       bottom = { x, y, h: ground - 0.06 };
@@ -329,11 +330,7 @@ export function cableNear(A, B) {
   const parts = Math.max(1, Math.ceil(dist(A, B) / 2));
   for (let i = 0; i <= parts; i++)
     if (
-      near(
-        A.x + ((B.x - A.x) * i) / parts,
-        A.y + ((B.y - A.y) * i) / parts,
-        1,
-      )
+      near(A.x + ((B.x - A.x) * i) / parts, A.y + ((B.y - A.y) * i) / parts, 1)
     )
       return true;
   return false;
@@ -529,12 +526,13 @@ export function scene() {
       }
     }
     if (show && t == "O") {
-      cube(x, y, 0, 0.037, 0.037, 1, 0x976541);
+      cube(x, y, 0, POLE_HALF, POLE_HALF, 1, 0x976541);
       cube(x, y, 0.9, 0.19, 0.04, 0.055, 0x344354);
     }
     if (show && t == "A") drawPit(n);
+    // A passzív doboz kicsi, az oszlop oldalán kiálló, a keresztkar alatt.
     if (show && n.box && t == "O")
-      cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
+      cube(x, y + POLE_HALF + 0.03, 0.66, 0.045, 0.03, 0.12, 0x14b8ac);
     G.lift = 0;
     // Az elrejtett előfizetői épület felirata sem látszik; az új településen
     // FPS-ben csak a kirajzolt, LABEL_FPS-en belüli csomópontnak van felirata.

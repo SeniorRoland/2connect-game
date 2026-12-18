@@ -4,3 +4,8 @@ dist/
 .idea/
 .vscode/
 .claude/settings.local.json
+__pycache__/
+*.pyc
+tools/model-pipeline/preview.png
+.DS_Store
+Thumbs.db

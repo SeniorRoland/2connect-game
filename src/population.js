@@ -32,8 +32,8 @@ export function clearPath(p, self) {
     !(isNewTown() && rampAt(p.x, p.y)?.stairs) &&
     solidDistance(p.x, p.y) > 0.08 &&
     dist(p, G.van) > 0.58 &&
-    dist(p, G.me) > (G.ride ? 0.58 : 0.29) &&
-    !G.people.some((o) => o !== self && dist(o, p) < 0.36) &&
+    dist(p, G.me) > (G.ride ? 0.58 : 0.16) &&
+    !G.people.some((o) => o !== self && dist(o, p) < 0.2) &&
     !G.g.trees.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.43) &&
     !G.g.nodes.some((n) =>
       "HK".includes(n.t)

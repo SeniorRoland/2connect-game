@@ -159,6 +159,51 @@ try {
     assert.deepEqual(sample.first, fixture.first, "régi rajz: első 50 kocka");
     assert.equal(sample.hash, fixture.hash, "régi rajz: összes kocka");
   }
+  // Oszlop és passzív doboz: vékony oszlop, a doboz kicsi, az oszlop
+  // oldalán, a régi helyénél magasabban áll (nem öleli körbe az oszlopot).
+  const poleParts = await page.evaluate(() => {
+    const original = cube,
+      calls = [];
+    try {
+      freshClassic(8);
+      const pole = G.g.nodes.find((n) => n.t == "O");
+      pole.box = true;
+      Object.assign(G, {
+        me: { x: pole.x + 0.5, y: pole.y },
+        look: { x: pole.x, y: pole.y },
+        camAt: { x: pole.x, y: pole.y },
+        mode: 2,
+        ride: false,
+        people: [],
+      });
+      cube = (...args) => calls.push(args);
+      scene();
+      const near = (c) => Math.hypot(c[0] - pole.x, c[1] - pole.y) < 0.2;
+      return {
+        pole: calls.filter((c) => c[6] == 0x976541 && near(c)),
+        box: calls.filter((c) => c[6] == 0x14b8ac && near(c)),
+        at: { x: pole.x, y: pole.y },
+      };
+    } finally {
+      cube = original;
+    }
+  });
+  assert.equal(poleParts.pole.length, 1, "egy oszloptörzs");
+  assert.ok(
+    poleParts.pole[0][3] <= 0.026 && poleParts.pole[0][4] <= 0.026,
+    "vékony oszlop",
+  );
+  assert.equal(poleParts.box.length, 1, "egy doboz");
+  {
+    const [bx, by, bh, ba, bb, bl] = poleParts.box[0],
+      off = Math.hypot(bx - poleParts.at.x, by - poleParts.at.y);
+    assert.ok(Math.max(ba, bb) <= 0.05 && bl <= 0.13, "kisebb doboz");
+    assert.ok(bh >= 0.6 && bh + bl <= 0.85, "magasabban, a keresztkar alatt");
+    assert.ok(
+      off >= 0.025 + Math.min(ba, bb) - 1e-6,
+      "az oszlop oldalán, kiállva",
+    );
+  }
   // Új település rajza: a hívásokat a testHooks.cube gyűjti (az áttetszőséggel).
   const townDrawing = await page.evaluate(() => {
     const original = cube,
@@ -375,7 +420,7 @@ try {
       0,
     ),
     walking: personBlocksMovement(
-      { x: 0.24, y: 0 },
+      { x: 0.1, y: 0 },
       { x: 0, y: 0 },
       { x: 0.02, y: 0 },
       false,
@@ -818,7 +863,7 @@ try {
     };
   });
   let [top, drop, underground] = cableGeometry.forward;
-  assert.equal(top[1].x, 0.044);
+  assert.equal(top[1].x, 0.032);
   assert.equal(top[1].y, 0);
   assert.deepEqual(drop[0], top[1]);
   assert.equal(drop[0].h, 0.96);
@@ -831,7 +876,7 @@ try {
     cableGeometry.forward.map((part) => part.slice(0, 2)),
   );
   assert.ok(cableGeometry.reverse.every((part) => part[2] === 0xff2929));
-  assert.equal(cableGeometry.otherSide[0][1].y, -0.044);
+  assert.equal(cableGeometry.otherSide[0][1].y, -0.032);
   assert.deepEqual(cableGeometry.pits[0].slice(0, 2), [
     { x: 0, y: 0, h: -0.06 },
     { x: 2, y: 1, h: -0.06 },
@@ -978,7 +1023,7 @@ try {
     }
   });
   assert.equal(
-    sceneEquipment.filter((p) => p[0] === 1.234 && p[5] === 0.17).length,
+    sceneEquipment.filter((p) => p[0] === 1.234 && p[5] === 0.12).length,
     1,
   );
   assert.equal(
@@ -1531,9 +1576,7 @@ try {
       };
     fresh(8);
     // Az alsó rámpa alja (0-s szint) felől észak felé fel az 1-esre.
-    const low = layoutModule.LAYOUT.ramps.find(
-      (r) => !r.stairs && r.from == 1,
-    );
+    const low = layoutModule.LAYOUT.ramps.find((r) => !r.stairs && r.from == 1);
     stage({ x: 1.6, y: low.rect[3] + 0.3 });
     Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
     const rampStart = T.levelAt(me.x, me.y);
@@ -1837,17 +1880,25 @@ try {
     while (left.length) {
       const l = chain[chain.length - 1];
       left.sort(
-        (a, b) => Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y),
+        (a, b) =>
+          Math.hypot(a.x - l.x, a.y - l.y) - Math.hypot(b.x - l.x, b.y - l.y),
       );
       chain.push(left.shift());
     }
     const zigzag = G.g.nodes.slice().sort((a, b) => a.x - b.x || a.y - b.y);
     out.chains = [];
     for (const list of [chain, zigzag]) {
-      G.g.edges = list.slice(1).map((n, i) => ({ id: i + 1, a: list[i].id, b: n.id, k: 1 }));
+      G.g.edges = list
+        .slice(1)
+        .map((n, i) => ({ id: i + 1, a: list[i].id, b: n.id, k: 1 }));
       let worst = 0;
       for (const mode of [2, 1])
-        for (const at of [[0, 0], [-6, 5], [7, -5], [-10, -8]]) {
+        for (const at of [
+          [0, 0],
+          [-6, 5],
+          [7, -5],
+          [-10, -8],
+        ]) {
           view(...at);
           G.mode = mode;
           G.angle = 0.7;
@@ -1942,7 +1993,8 @@ try {
       }
       return {
         cubes: calls.filter(
-          ([x, y]) => Math.abs(x - n.x) < 1e-9 && Math.abs(y - n.y) < 1e-9,
+          // A passzív doboz az oszlop oldalán, kis eltolással áll.
+          ([x, y]) => Math.hypot(x - n.x, y - n.y) < 0.06,
         ),
         tag: tags.find(([id]) => id == n.id)?.[1],
       };
@@ -2038,7 +2090,7 @@ try {
   );
   assert.ok(
     terrainCables.pole.cubes.some(
-      ([h, , c]) => Math.abs(h - 1.55) < 1e-6 && c == 0x14b8ac,
+      ([h, , c]) => Math.abs(h - (1.08 + 0.66)) < 1e-6 && c == 0x14b8ac,
     ),
     "doboz az oszlopon",
   );
