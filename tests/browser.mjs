@@ -159,6 +159,65 @@ try {
     assert.deepEqual(sample.first, fixture.first, "régi rajz: első 50 kocka");
     assert.equal(sample.hash, fixture.hash, "régi rajz: összes kocka");
   }
+  // Takarás: az ajtó előtt álló szerelőnél a mögötte levő ház nem halványul;
+  // amelyik kameraállásból a ház a szerelő elé kerül, onnan igen.
+  const doorFade = await page.evaluate(() => {
+    const original = cube,
+      L = layoutModule.LAYOUT;
+    try {
+      fresh(8);
+      const i = L.lots.findIndex((l) => l.kind == "house"),
+        lot = L.lots[i],
+        a = lotFacing(i),
+        hu = layoutModule.BUILDING_FOOTPRINT.house[0],
+        at = {
+          x: lot.x + Math.cos(a) * (hu + 0.2),
+          y: lot.y + Math.sin(a) * (hu + 0.2),
+        };
+      return [0, 1, 2, 3].map((turn) => {
+        const calls = [];
+        Object.assign(G, {
+          me: { ...at },
+          look: { ...at },
+          camAt: { ...at },
+          mode: 2,
+          turn,
+          camTurn: turn,
+          scale: 2.05,
+          ride: false,
+          start: null,
+          people: [],
+        });
+        cube = (...args) => calls.push([...args, G.fading]);
+        try {
+          scene();
+        } finally {
+          cube = original;
+        }
+        const view = Math.PI / 4 + (turn * Math.PI) / 2;
+        return {
+          // a kamera az ajtó felőli oldalon (a szerelő a ház előtt)
+          front:
+            -Math.cos(view) * Math.cos(a) - Math.sin(view) * Math.sin(a) > 0,
+          faded: calls.filter(
+            (c) =>
+              c.at(-1) &&
+              Math.abs(c[0] - lot.x) < 0.9 &&
+              Math.abs(c[1] - lot.y) < 0.9 &&
+              c[2] + c[5] > groundH(lot.x, lot.y) + 0.3,
+          ).length,
+        };
+      });
+    } finally {
+      cube = original;
+    }
+  });
+  for (const d of doorFade)
+    assert.equal(
+      d.faded > 0,
+      !d.front,
+      "ajtó előtti takarás: " + JSON.stringify(doorFade),
+    );
   // Oszlop és passzív doboz: vékony oszlop, a doboz kicsi, az oszlop
   // oldalán, a régi helyénél magasabban áll (nem öleli körbe az oszlopot).
   const poleParts = await page.evaluate(() => {
@@ -653,6 +712,8 @@ try {
   assert.match(help, /középső egérgomb/i);
   assert.match(help, /húzással körülnézhetsz/i);
   assert.match(help, /\+ \/ − \/ 0/);
+  assert.match(help, /Shift lenyomva tartásával futsz/);
+  assert.match(await page.locator("footer").innerText(), /Shift\s*Futás/);
   await page.keyboard.press("Escape");
   const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },

@@ -5,7 +5,7 @@ import { $, c, cv } from "./state.js";
 import { cos, dist, hypot, sin } from "./runtime.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
-import { WALK_SPEED, isoHeading, turnToward } from "./movement.js";
+import { isoHeading, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
@@ -37,7 +37,13 @@ export function personBlocksMovement(person, from, to, driving, heading) {
 // Ami már bent van (pl. lépcsőn áll), az a helyzetén nem ronthat, de kijöhet.
 // A kiinduló szondák a régi irány (`fromHeading`) szerint állnak, így a
 // fordulás is csak úgy szabad, hogy egyik szonda sem kerül át a falon.
-export function terrainAllows(from, to, driving, heading, fromHeading = heading) {
+export function terrainAllows(
+  from,
+  to,
+  driving,
+  heading,
+  fromHeading = heading,
+) {
   const probe = driving ? [0, 0.4, -0.4] : [0],
     margin = driving ? [0.24, 0.06, 0.06] : [0.1],
     at = (q, d, a) => ({ x: q.x + d * cos(a), y: q.y + d * sin(a) });
@@ -132,7 +138,8 @@ export function frame(time) {
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
-  let rate = WALK_SPEED;
+  // Shift: futás (gyalog, mindkét nézetben)
+  let rate = walkTarget(G.keys);
   if (G.view != "play" || G.ride || G.mode == 1) G.walkSpeed = 0;
   if (G.view == "play") {
     let forward = +!!G.keys.w - +!!G.keys.s,
@@ -145,7 +152,7 @@ export function frame(time) {
     } else if (G.mode != 1) {
       let heading = isoHeading(forward, side, G.camTurn);
       if (heading !== null) G.angle = heading;
-      G.walkSpeed = damp(G.walkSpeed, heading === null ? 0 : WALK_SPEED, 10, dt);
+      G.walkSpeed = damp(G.walkSpeed, heading === null ? 0 : rate, 10, dt);
       if (G.walkSpeed < 0.002) G.walkSpeed = 0;
       rate = G.walkSpeed;
       forward = G.walkSpeed ? 1 : 0;
@@ -241,7 +248,7 @@ export function frame(time) {
               : "")) +
         "</b><br>" +
         (G.mode == 1 && !G.ride
-          ? "W S　Mozgás　 A D　Oldalazás　 " +
+          ? "W S　Mozgás　 A D　Oldalazás　 Shift　Futás　 " +
             (G.soft
               ? "Kattintás • megállítás"
               : document.pointerLockElement === cv
@@ -249,7 +256,7 @@ export function frame(time) {
                 : "Kattints középre")
           : G.ride
             ? "W S　Mozgás　 A D　Kormányzás"
-            : "W A S D　Mozgás a képernyő irányában　 ← → Forgatás　 Húzás　Körülnézés") +
+            : "W A S D　Mozgás a képernyő irányában　 Shift　Futás　 ← → Forgatás　 Húzás　Körülnézés") +
         "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
   requestAnimationFrame(frame);
 }

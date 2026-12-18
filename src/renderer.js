@@ -25,6 +25,7 @@ import {
 } from "./runtime.js";
 import { cottage, garden, grass, grassPoints } from "./scenery.js";
 import { groundH, isNewTown } from "./terrain.js";
+import { sightBlocked, sightBlockedRound } from "./occlusion.js";
 import {
   building,
   buildingBlocks,
@@ -392,21 +393,23 @@ export function scene() {
   // A takarás magassága a szerelő talajához mérve: a magasabb teraszon álló
   // tárgy annyival magasabb, az alacsonyabbon állót a szintkülönbség rövidíti.
   const meH = groundH(G.me.x, G.me.y);
+  // Csak a szerelő előtt (a kamera felé) álló, a látósugárba nyúló tárgy
+  // takar; a mögötte levő nem (occlusion.js). Kerek és téglalap alapú tárgy.
+  const sight = { u, v, t, r },
+    margin = G.ride ? 0.38 : 0.13;
   function blocks(x, y, radius, h) {
     if (!iso) return false;
     h += groundH(x, y) - meH;
-    let dx = x - G.me.x,
-      dy = y - G.me.y,
-      front = -dx * u - dy * v;
-    return (
-      front >= -radius &&
-      Math.abs(dx * v - dy * u) < radius + (G.ride ? 0.38 : 0.13) &&
-      (front - radius) * t < (h + 0.04) * r
-    );
+    return sightBlockedRound(G.me, sight, x, y, radius, h, margin);
+  }
+  function blocksBox(box, h) {
+    if (!iso) return false;
+    h += groundH(box[0], box[1]) - meH;
+    return sightBlocked(G.me, sight, box, h, margin);
   }
   G.lift = 0;
   const newTown = isNewTown();
-  if (newTown) drawTerrain(near, blocks);
+  if (newTown) drawTerrain(near, blocksBox);
   else {
     cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
     for (let [half, h, color] of [
@@ -466,15 +469,14 @@ export function scene() {
       if (!near(x, y, 0.4 + k, 16)) return;
       G.lift = groundH(x, y);
     }
-    G.fading =
-      blocks(x, y, 0.4, k * 1.1) || hypot(x - G.me.x, y - G.me.y) < 0.29;
+    G.fading = blocks(x, y, 0.4, k * 1.1);
     garden(x, y, k, i);
     G.fading = false;
     G.lift = 0;
   });
   if (newTown) {
-    drawLots(near, blocks);
-    drawProps(near, blocks);
+    drawLots(near, blocksBox);
+    drawProps(near, blocksBox);
   }
   life(G.last / 1000);
   for (let n of G.g.nodes) {
@@ -488,7 +490,7 @@ export function scene() {
         !newTown ||
         near(x, y, onLot ? 1.5 + buildingHeight(n) : 1.5, t == "A" ? 9 : FAR);
     G.fading = onLot
-      ? buildingBlocks(n, blocks)
+      ? buildingBlocks(n, blocksBox)
       : blocks(
           x,
           y,

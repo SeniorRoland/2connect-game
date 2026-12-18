@@ -18,14 +18,15 @@ from voxel import S, box, bone_at, center, greedy, srgb  # noqa: E402
 OUT = os.path.join(HERE, '..', '..', 'public', 'models')
 DARK = 0x2b2b2b
 
-# n: magasság kockában (a fejtető / sisak teteje); tw: a törzs fél szélessége; zd: a törzs fél mélysége; lw: egy láb szélessége
+# n: magasság kockában (a fejtető / sisak teteje); tw: a törzs fél szélessége; zd: a törzs fél mélysége; lw: egy láb szélessége;
+# aw: a kar vastagsága (T-pózban a kockarétegek száma)
 FIGURES = {
-    'szerelo': dict(n=45, tw=3, zd=2, lw=3, skin=0xe5ab82, shirt=0x5b6470, vest=0xff8126, stripe=0xf4ffbf, pants=0x203654,
+    'szerelo': dict(n=45, tw=4, zd=3, lw=4, aw=4, skin=0xe5ab82, shirt=0x5b6470, vest=0xff8126, stripe=0xf4ffbf, pants=0x203654,
                     shoes=DARK, helmet=0xffcc34, sleeve=99),
-    'jarokelo1': dict(n=40, tw=3, zd=2, lw=3, skin=0xf4bf91, shirt=0xd84350, pants=0x3d405b, shoes=0x5e503f, hair=0x543b32, long=True, sleeve=4),
-    'jarokelo2': dict(n=42, tw=3, zd=2, lw=3, skin=0xc98d68, shirt=0x697ada, pants=0x6b705c, shoes=DARK, hair=0x292c33, sleeve=5),
-    'jarokelo3': dict(n=44, tw=4, zd=3, lw=4, skin=0x9c6a4d, shirt=0xffb536, pants=0x264653, shoes=DARK, hair=0x71533c, sleeve=6),
-    'jarokelo4': dict(n=47, tw=3, zd=2, lw=3, skin=0xe7b08c, shirt=0x07a695, pants=0x22223b, shoes=0x1d3557, hair=0x342b28, sleeve=99),
+    'jarokelo1': dict(n=40, tw=4, zd=3, lw=3, aw=3, skin=0xf4bf91, shirt=0xd84350, pants=0x3d405b, shoes=0x5e503f, hair=0x543b32, long=True, sleeve=4),
+    'jarokelo2': dict(n=42, tw=4, zd=3, lw=4, aw=4, skin=0xc98d68, shirt=0x697ada, pants=0x6b705c, shoes=DARK, hair=0x292c33, sleeve=5),
+    'jarokelo3': dict(n=44, tw=5, zd=3, lw=4, aw=4, skin=0x9c6a4d, shirt=0xffb536, pants=0x264653, shoes=DARK, hair=0x71533c, sleeve=6),
+    'jarokelo4': dict(n=47, tw=4, zd=3, lw=4, aw=3, skin=0xe7b08c, shirt=0x07a695, pants=0x22223b, shoes=0x1d3557, hair=0x342b28, sleeve=99),
 }
 
 
@@ -33,14 +34,14 @@ def landmarks(f):
     """a csonthatárok kockaindexben (y: a határ alatti utolsó réteg + 1 = a határ indexe)"""
     n = f['n']
     L = dict(ankle=2, knee=round(0.28 * n), hip=round(0.47 * n), spineTop=round(0.62 * n), spine1Top=round(0.70 * n), neck=round(0.815 * n))
-    L['hipsTop'] = L['hip'] + 2; L['head'] = L['neck'] + 1; L['armTop'] = L['neck']; L['armBot'] = L['neck'] - 3
+    L['hipsTop'] = L['hip'] + 2; L['head'] = L['neck'] + 1; L['armTop'] = L['neck']; L['armBot'] = L['neck'] - f.get('aw', 3)
     L['arm'] = round(0.36 * n)            # a kar hossza kockában, ujjhegyig
     return L
 
 
 def body(f):
     L = landmarks(f); n, tw, zd, lw = f['n'], f['tw'], f['zd'], f['lw']
-    col = {k: srgb(v) for k, v in f.items() if isinstance(v, int) and k not in ('n', 'tw', 'zd', 'lw', 'sleeve')}
+    col = {k: srgb(v) for k, v in f.items() if isinstance(v, int) and k not in ('n', 'tw', 'zd', 'lw', 'aw', 'sleeve')}
     vox = {}
     top = n - 1                                                         # a legfelső kockaréteg
     # lábak és cipő (a cipő orra előre, +Z)
@@ -76,7 +77,7 @@ def body(f):
     # a csonthatárok méterben (a petike rig.skeleton / bone_at kulcsai)
     c = dict(ankle=L['ankle'] * S, knee=L['knee'] * S, hip=L['hip'] * S, hipsTop=L['hipsTop'] * S, spineTop=L['spineTop'] * S,
              spine1Top=L['spine1Top'] * S, neck=L['neck'] * S, head=L['head'] * S, top=n * S,
-             armTop=L['armTop'] * S, armBot=L['armBot'] * S, armW=3 * S, armY=(L['armTop'] + L['armBot']) / 2 * S,
+             armTop=L['armTop'] * S, armBot=L['armBot'] * S, armW=f.get('aw', 3) * S, armY=(L['armTop'] + L['armBot']) / 2 * S,
              shoulderX=(tw + 0.5) * S, tip=(tw + L['arm'] + 0.5) * S, legInner=0.5 * S, legX=(1 + lw) / 2 * S, toeZ=3.5 * S)
     c['wrist'] = c['tip'] - 2 * S
     c['elbow'] = (tw + 0.5 + round((L['arm'] - 2) / 2)) * S

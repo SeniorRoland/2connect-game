@@ -47,6 +47,7 @@ import * as rigModule from "./rig.js";
 import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
 import * as propsModule from "./props.js";
+import * as occlusionModule from "./occlusion.js";
 
 startRenderer();
 try {
@@ -148,6 +149,7 @@ window.__game = Object.assign(
   menuModule,
   keyboardModule,
   pointerModule,
+  occlusionModule,
   loopModule,
   actionsModule,
   cameraModule,

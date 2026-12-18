@@ -16,3 +16,7 @@ export function turnToward(a, b, dt, k = FACE_TURN) {
 
 // gyalogos sebesség (világegység/s): a figurák léptékében (METER 0,18) kb. 2,2 m/s, élénk séta
 export const WALK_SPEED = 0.4;
+// futás (Shift + mozgás): a gyaloglás kétszerese; a lépésütem és a lépéshossz
+// a sebességből adódik (characters.js stepRate, stride)
+export const RUN_FACTOR = 2;
+export const walkTarget = (keys) => WALK_SPEED * (keys.shift ? RUN_FACTOR : 1);

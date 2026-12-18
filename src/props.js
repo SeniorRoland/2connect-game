@@ -297,13 +297,18 @@ const cells = (a, b) => [
 // összevonva.
 function plateCubes([x0, y0, x1, y1, level]) {
   const height = level * LEVEL_H + 0.14,
-    edges = [
-      ...wallSegments(),
-      ...LAYOUT.ramps.map((r) => r.rect),
-    ],
+    edges = [...wallSegments(), ...LAYOUT.ramps.map((r) => r.rect)],
     slab = (a, b, c, d, far = Math.hypot(b - a, d - c) / 2) => {
       reach = far;
-      put((a + b) / 2, (c + d) / 2, -0.15, (b - a) / 2, (d - c) / 2, height, GRASS);
+      put(
+        (a + b) / 2,
+        (c + d) / 2,
+        -0.15,
+        (b - a) / 2,
+        (d - c) / 2,
+        height,
+        GRASS,
+      );
     };
   if (!level) return slab(x0, x1, y0, y1, Infinity);
   const xs = cells(x0, x1),
@@ -349,6 +354,8 @@ function staticCubes() {
 // messzi sugárral, mint az épületek). A szerelő talajánál 0,1-gyel magasabb
 // kis kocka (a felső terasz peremcellái, támfal, rámpa, út) áttetsző, ha
 // takarja őt; a nagy, összevont teraszlapok a faltól messze vannak.
+// A `blocks([x, y, a, hu, hv], h)` a téglalap alapú tárgy takarásának próbája
+// (renderer.js, occlusion.js sightBlocked).
 export function drawTerrain(near, blocks = () => false) {
   G.lift = 0;
   const meH = groundH(G.me.x, G.me.y);
@@ -358,7 +365,7 @@ export function drawTerrain(near, blocks = () => false) {
       G.fading =
         c[8] <= 1 &&
         top - meH > 0.1 &&
-        blocks(c[0], c[1], Math.hypot(c[3], c[4]), top - groundH(c[0], c[1]));
+        blocks([c[0], c[1], 0, c[3], c[4]], top - groundH(c[0], c[1]));
       cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
     }
   G.fading = false;
@@ -397,14 +404,12 @@ export function buildingHeight(n) {
   if (kind == "flat") return houseFloors(n) * FLOOR + 0.32;
   return 1.3 * (n.houseSize || 1);
 }
-// Takarja-e az épület a szerelőt; a hosszú panelházat több ponton próbálja.
+// Takarja-e az épület a szerelőt: a valódi (elforgatott) alapterülete szerint.
 export function buildingBlocks(n, blocks) {
-  const lot = LAYOUT.lots[n.lot],
-    h = buildingHeight(n);
-  if (lot.kind != "panel") return blocks(n.x, n.y, 1, h);
-  const a = lotFacing(n.lot);
-  return [-1.8, -0.6, 0.6, 1.8].some((u) =>
-    blocks(n.x - u * Math.sin(a), n.y + u * Math.cos(a), 0.75, h),
+  const lot = LAYOUT.lots[n.lot];
+  return blocks(
+    [lot.x, lot.y, lotFacing(n.lot), ...BUILDING_FOOTPRINT[lot.kind]],
+    buildingHeight(n),
   );
 }
 // A telek épülete a telek szintjén, a telek fajtája szerint.
@@ -586,7 +591,7 @@ export function drawLots(near, blocks) {
       // A magasabb teraszon álló kert (gyep, sövény) a szerelőt takarva áttetsző.
       G.fading =
         G.lift - groundH(G.me.x, G.me.y) > 0.1 &&
-        blocks(lot.x, lot.y, size, 0.13);
+        blocks([lot.x, lot.y, lot.a, ...lotSize(lot)], 0.13);
       yard(i);
       G.fading = false;
       G.lift = 0;
@@ -801,16 +806,7 @@ export function drawProps(near, blocks = () => false) {
     G.fading =
       p.type != "plaza" &&
       p.type != "parking" &&
-      (hu > 2 * hv
-        ? [-0.6, -0.2, 0.2, 0.6].some((t) =>
-            blocks(
-              p.x + t * 2 * hu * Math.cos(p.a),
-              p.y + t * 2 * hu * Math.sin(p.a),
-              hv,
-              h,
-            ),
-          )
-        : blocks(p.x, p.y, Math.max(hu, hv), h));
+      blocks([p.x, p.y, p.a, hu, hv], h);
     models[p.type](modelAt(p.x, p.y, p.a), p, i);
     G.fading = false;
   });
