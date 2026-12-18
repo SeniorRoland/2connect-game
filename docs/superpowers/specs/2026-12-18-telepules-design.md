@@ -24,7 +24,7 @@ A bekötési munka is változatosabb legyen: családi ház, kisebb társasház �
 1. **Új alaprajz négy városrésszel, három szinten.**
    - Felső terasz: kertváros, kanyargó utcák, családi házak nagy kertekkel, fasorok.
    - Középső szint: főtér (templom, szökőkút, padok, fák, burkolt tér), mellette a bevásárlóközpont parkolóval. A főtér környékén néhány kisebb (4–8 lakásos) belvárosi társasház.
-   - Alsó szint: lakótelep 3–5 panelházzal, parkkal és játszótérrel. A központ (K) a főút mellett.
+   - Alsó szint: lakótelep 3–5 panelházzal, parkkal és játszótérrel. A központ (K) a település szélén, a főút mellett, a lakott résztől 2–3 oszlopköz (kb. 30–45 m) távolságra, oszlopsorral a lakótelep felé (a felhasználó jegyzetéből, jóváhagyva).
 2. **Egységes lépték.** A szereplők, az autó és az oszlopok mérete marad (a szereplőknél `METER` = 0,18). Ehhez nőnek a házak és a járdák.
    - Egy szint 0,54 egység (≈ 3 m), az ajtó ≈ 0,40.
    - A családi ház alapterülete kb. 1,6×1,4 egység (≈ 9×8 m).
