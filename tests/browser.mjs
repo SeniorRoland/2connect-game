@@ -218,6 +218,61 @@ try {
       !d.front,
       "ajtó előtti takarás: " + JSON.stringify(doorFade),
     );
+  // Árnyék és felhők: a napfény árnyékot vet; csak a nem lapos kockák (és a
+  // szereplők, az autó) vetnek árnyékot; a felhő izometrikusan nem látszik,
+  // FPS-ben igen; a lapos álárnyék megszűnt.
+  const sky = await page.evaluate(() => {
+    const L = layoutModule.LAYOUT,
+      at = L.spawn.me,
+      original = cube,
+      calls = [];
+    fresh(8);
+    Object.assign(G, {
+      me: { ...at },
+      look: { ...at },
+      camAt: { ...at },
+      mode: 2,
+      ride: false,
+    });
+    scene();
+    const casters = G.casters,
+      cubes = G.cursor,
+      frame = { ...sun.target.position };
+    cube = (...args) => calls.push(args);
+    try {
+      scene();
+    } finally {
+      cube = original;
+    }
+    return {
+      enabled: renderer.shadowMap.enabled,
+      sun: sun.castShadow,
+      casters,
+      cubes,
+      frame,
+      at,
+      plates: calls.filter((c) => c[6] == 0x4b6068).length,
+      cloudIso: ortho.layers.test(cloudMesh().layers),
+      cloudFps: fps.layers.test(cloudMesh().layers),
+      cloudShadow: sun.shadow.camera.layers.test(cloudMesh().layers),
+      groundShadow: sun.shadow.camera.layers.test(mesh.layers),
+    };
+  });
+  assert.ok(sky.enabled && sky.sun, "árnyéktérkép");
+  assert.ok(
+    sky.casters > 0 && sky.casters < sky.cubes,
+    "árnyékvetők: " + sky.casters + " / " + sky.cubes,
+  );
+  assert.ok(
+    Math.abs(sky.frame.x - sky.at.x) < 0.01 &&
+      Math.abs(sky.frame.y + sky.at.y) < 0.01,
+    "az árnyékkeret a szerelőt követi",
+  );
+  assert.equal(sky.plates, 0, "nincs lapos álárnyék");
+  assert.deepEqual(
+    [sky.cloudIso, sky.cloudFps, sky.cloudShadow, sky.groundShadow],
+    [false, true, true, false],
+  );
   // Oszlop és passzív doboz: vékony oszlop, a doboz kicsi, az oszlop
   // oldalán, a régi helyénél magasabban áll (nem öleli körbe az oszlopot).
   const poleParts = await page.evaluate(() => {

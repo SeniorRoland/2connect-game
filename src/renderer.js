@@ -39,7 +39,23 @@ import { life } from "./population.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
 import { color } from "./map.js";
+import { updateSky } from "./sky.js";
+import { SHADOW_LAYER } from "./layers.js";
 
+// Árnyékvető másolat: a nem lapos kockák (a halványítottak is) ide is
+// bekerülnek; csak az árnyéktérkép rajzolja (sky.js SHADOW_LAYER).
+const CASTERS = 16000;
+export const caster = new THREE.InstancedMesh(
+  mesh.geometry,
+  new THREE.MeshBasicMaterial(),
+  CASTERS,
+);
+caster.layers.set(SHADOW_LAYER);
+caster.castShadow = true;
+caster.frustumCulled = false;
+world3.add(caster);
+// a lapos (talaj, út, fű, burkolat) kocka nem vet árnyékot
+const FLAT = 0.03;
 export const ghost = new THREE.InstancedMesh(
   mesh.geometry,
   new THREE.MeshLambertMaterial({
@@ -59,6 +75,7 @@ export const mask = new THREE.InstancedMesh(
   16000,
 );
 mask.instanceMatrix = ghost.instanceMatrix;
+
 mask.frustumCulled = ghost.frustumCulled = false;
 mask.renderOrder = 1;
 ghost.renderOrder = 2;
@@ -84,6 +101,8 @@ export function cube(x, y, h, a, b, l, col, r = 0) {
   obj.rotation.set(0, 0, -r);
   obj.scale.set(2 * a, 2 * b, l);
   obj.updateMatrix();
+  if (l > FLAT && G.casters < CASTERS)
+    caster.setMatrixAt(G.casters++, obj.matrix);
   if (G.fading) {
     ghost.setMatrixAt(G.ghostCount, obj.matrix);
     ghost.setColorAt(G.ghostCount++, paint.setHex(col));
@@ -389,6 +408,7 @@ export function scene() {
   };
   G.cursor = 0;
   G.ghostCount = 0;
+  G.casters = 0;
   G.fading = false;
   // A takarás magassága a szerelő talajához mérve: a magasabb teraszon álló
   // tárgy annyival magasabb, az alacsonyabbon állót a szintkülönbség rövidíti.
@@ -615,5 +635,8 @@ export function scene() {
   mesh.count = G.cursor;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.instanceColor.needsUpdate = true;
+  caster.count = G.casters;
+  caster.instanceMatrix.needsUpdate = true;
+  updateSky(G.last, { x: driverX, y: driverY }, iso, G.scale);
   renderer.render(world3, cam);
 }

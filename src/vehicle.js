@@ -3,6 +3,7 @@ import { G } from "./state.js";
 import { fps, world3 } from "./runtime.js";
 import { nearRear } from "./equipment.js";
 import { groundH } from "./terrain.js";
+import { SHADOW_LAYER } from "./layers.js";
 
 export const vehicle = new THREE.Group(),
   vehicleParts = new THREE.Group(),
@@ -33,6 +34,9 @@ export function vehicleBox(parent, x, y, z, w, d, h, color, opacity = 1) {
     vehicleMaterial(color, opacity),
   );
   part.position.set(x, y, z);
+  // a tömör elemek árnyékot vetnek és kapnak; az üveg nem
+  part.castShadow = part.receiveShadow = opacity == 1;
+  if (opacity == 1) part.layers.enable(SHADOW_LAYER);
   parent.add(part);
   return part;
 }
@@ -42,6 +46,8 @@ export function vehicleTorus(parent, x, y, z, radius, tube, color) {
     vehicleMaterial(color),
   );
   part.position.set(x, y, z);
+  part.castShadow = true;
+  part.layers.enable(SHADOW_LAYER);
   parent.add(part);
   return part;
 }

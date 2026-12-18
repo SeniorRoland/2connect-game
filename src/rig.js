@@ -1,6 +1,7 @@
 // Csontvázas (Mixamo-csontnevű, T-pózú) figurák mozgatása: a petike-a-parkban projekt rigs.js-éből átvéve.
 // A modelltér Y-felfelé áll, előre +Z; a világba illesztést a characters.js végzi.
 import * as THREE from "three";
+import { SHADOW_LAYER } from "./layers.js";
 
 // ---------------------------------------------------------------- character rigs
 // double-sided: where a joint opens up when a limb turns, the inside of the shell shows instead of a see-through hole
@@ -16,7 +17,7 @@ function makeRigShell(scale) {
 export function rigFromSkinned(gltf, cfg = { scale: 1 }) {
   const rig = makeRigShell(cfg.scale); const model = gltf.scene; rig.S.add(model);
   let sm = null;
-  model.traverse((o) => { if (o.isMesh) { o.material = charMat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh) sm = o; } });
+  model.traverse((o) => { if (o.isMesh) { o.material = charMat; o.castShadow = true; o.receiveShadow = true; o.layers.enable(SHADOW_LAYER); o.frustumCulled = false; if (o.isSkinnedMesh) sm = o; } });
   rigidArms(sm);
   const bone = (n) => { const b = sm.skeleton.bones.find((x) => x.name.replace(/^mixamorig:?/, '') === n); if (!b) throw new Error('Hiányzó csont: ' + n); return b; };
   rig.hip = [bone('RightUpLeg'), bone('LeftUpLeg')]; rig.knee = [bone('RightLeg'), bone('LeftLeg')]; rig.foot = [bone('RightFoot'), bone('LeftFoot')];

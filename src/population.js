@@ -95,7 +95,6 @@ export function life(t) {
       step = o.moving ? 0.03 * sin(t * 7 + i) : 0;
     G.lift = groundH(x, y);
     let k = kind == 1 ? 0xdf8734 : 0x935335;
-    m(0, 0, 0.005, 0.111, 0.063, 0.003, 0x4b6068);
     if (!kind) {
       if (!G.figuresFailed) continue;
       let shirt = [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],

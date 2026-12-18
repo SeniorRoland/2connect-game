@@ -47,9 +47,12 @@ import * as rigModule from "./rig.js";
 import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
 import * as propsModule from "./props.js";
+import * as skyModule from "./sky.js";
+import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 
 startRenderer();
+setupSky(scene3dModule.renderer);
 try {
   ({
     g: G.g,
@@ -150,6 +153,7 @@ window.__game = Object.assign(
   keyboardModule,
   pointerModule,
   occlusionModule,
+  skyModule,
   loopModule,
   actionsModule,
   cameraModule,
