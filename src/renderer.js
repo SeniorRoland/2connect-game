@@ -107,14 +107,81 @@ export function cableSegment(a, b, color) {
   mesh.setMatrixAt(G.cursor, obj.matrix);
   mesh.setColorAt(G.cursor++, paint.setHex(color));
 }
+// A támfalon át vezetett föld alatti kábel védőcsöve.
+export const pipeColor = 0x7d8790;
+// Föld alatti kábel `a`-tól `b`-ig: 0,1-enként mintavételezve 0,06-tal a
+// talaj alatt. Ahol a talaj két minta között 0,1-nél többet ugrik (támfal,
+// rámpa oldala), a kábel a fal síkjában függőlegesen vált szintet, védőcsőben.
+// Az azonos magasságú mintasorozat egy szakasszá vonódik össze, így sík
+// talajon (és a régi pályán) a kábel egyetlen szakasz.
+function underground(a, b, color) {
+  const steps = Math.max(1, Math.ceil(dist(a, b) / 0.1)),
+    at = (f) =>
+      f == 0
+        ? { x: a.x, y: a.y }
+        : f == 1
+          ? { x: b.x, y: b.y }
+          : { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f },
+    under = (p) => ({ x: p.x, y: p.y, h: groundH(p.x, p.y) - 0.06 }),
+    route = [under(at(0))];
+  let from = 0;
+  for (let i = 1; i <= steps; i++) {
+    const f = i / steps,
+      last = route[route.length - 1],
+      next = under(at(f));
+    if (Math.abs(next.h - last.h) > 0.1) {
+      // A fal helye felezéssel; a két végpont a fal két oldalán, 1e-4-en belül.
+      let lo = from,
+        hi = f;
+      while ((hi - lo) * dist(a, b) > 1e-4) {
+        const m = (lo + hi) / 2;
+        if (Math.abs(under(at(m)).h - last.h) > 0.1) hi = m;
+        else lo = m;
+      }
+      const top = under(at(lo)),
+        bottom = under(at(hi)),
+        high = Math.max(top.h, bottom.h) + 0.06,
+        low = Math.min(top.h, bottom.h);
+      route.push(top, bottom);
+      cube(
+        (top.x + bottom.x) / 2,
+        (top.y + bottom.y) / 2,
+        low,
+        0.02,
+        0.02,
+        high - low,
+        pipeColor,
+      );
+    }
+    route.push(next);
+    from = f;
+  }
+  // Sík szakaszok összevonása: a két azonos magasságú szomszéd közti pont elhagyható.
+  const kept = route.filter(
+    (p, i) =>
+      i == 0 ||
+      i == route.length - 1 ||
+      p.h != route[i - 1].h ||
+      p.h != route[i + 1].h,
+  );
+  for (let i = 1; i < kept.length; i++)
+    if (
+      kept[i - 1].x != kept[i].x ||
+      kept[i - 1].y != kept[i].y ||
+      kept[i - 1].h != kept[i].h
+    )
+      cableSegment(kept[i - 1], kept[i], color);
+}
+// A kábel végének magassága a talajtól. Az új település telkén álló épület
+// a régi házhoz képest másfélszeres (BUILD_SCALE), a kábel is ennyivel feljebb fut be.
+function endHeight(n) {
+  if (n.t == "H" && n.lot != null && isNewTown()) return 0.41 * 1.5;
+  return { O: 0.96, K: 0.8, A: 0.04, H: 0.41 }[n.t] || 0.17;
+}
 export function drawCable(a, b, color, temporary = false) {
   if (testHooks.drawCable) return testHooks.drawCable(...arguments);
   if (!temporary && a.t == "A" && b.t == "A") {
-    cableSegment(
-      { x: a.x, y: a.y, h: -0.06 },
-      { x: b.x, y: b.y, h: -0.06 },
-      color,
-    );
+    underground(a, b, color);
     return;
   }
   if (
@@ -129,26 +196,40 @@ export function drawCable(a, b, color, temporary = false) {
         pole.x +
         (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx || 1) * 0.044 : 0),
       y = pole.y + (Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) * 0.044 : 0),
-      top = { x, y, h: 0.96 },
-      bottom = { x, y, h: -0.06 };
-    cableSegment({ x: pole.x, y: pole.y, h: 0.96 }, top, color);
+      ground = groundH(pole.x, pole.y),
+      top = { x, y, h: ground + 0.96 },
+      bottom = { x, y, h: ground - 0.06 };
+    cableSegment({ x: pole.x, y: pole.y, h: ground + 0.96 }, top, color);
     cableSegment(top, bottom, color);
-    cableSegment(bottom, { x: pit.x, y: pit.y, h: -0.06 }, color);
+    // Az oszlop tövétől az aknáig a föld alatti szabály szerint.
+    underground(bottom, pit, color);
     return;
   }
-  let height = (n) => ({ O: 0.96, K: 0.8, A: 0.04, H: 0.41 })[n.t] || 0.17,
-    steps = Math.ceil(dist(a, b) * 20) + 12,
-    point = (f) => ({
-      x: a.x + (b.x - a.x) * f,
-      y: a.y + (b.y - a.y) * f,
-      h:
-        Math.max(
-          0.03,
-          height(a) * (1 - f) + height(b) * f - 0.44 * f * (1 - f),
-        ) + 0.0135,
-    });
+  // Légkábel és a többi: a végek a saját talajuk fölött, belógással. Alsó
+  // korlát a minta és a szomszéd minták talaja fölött 0,03, így a támfal
+  // pereménél sem vág a terasz földjébe.
+  let steps = Math.ceil(dist(a, b) * 20) + 12,
+    ends = [groundH(a.x, a.y) + endHeight(a), groundH(b.x, b.y) + endHeight(b)],
+    at = (i) => {
+      const f = Math.min(steps, Math.max(0, i)) / steps;
+      return { f, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    },
+    ground = (i) => groundH(at(i).x, at(i).y),
+    point = (i) => {
+      const { f, x, y } = at(i),
+        floor = Math.max(ground(i - 1), ground(i), ground(i + 1)) + 0.03;
+      return {
+        x,
+        y,
+        h:
+          Math.max(
+            floor,
+            ends[0] * (1 - f) + ends[1] * f - 0.44 * f * (1 - f),
+          ) + 0.0135,
+      };
+    };
   for (let i = 0; i < steps; i++) {
-    cableSegment(point(i / steps), point((i + 1) / steps), color);
+    cableSegment(point(i), point(i + 1), color);
   }
 }
 
@@ -268,8 +349,7 @@ export function scene() {
   // A szem a terep fölött: FPS-ben a vezető (szerelő) talpánál mért
   // groundH, izometrikusan a követett pont csillapított talajmagassága
   // (G.camH), hogy a támfalon átnézve ne ugorjon a kép.
-  eye +=
-    iso && G.camH != null ? G.camH : groundH(driverX, driverY);
+  eye += iso && G.camH != null ? G.camH : groundH(driverX, driverY);
   cam.position.set(
     driverX - u * r * back,
     -driverY + v * r * back,
@@ -396,7 +476,11 @@ export function scene() {
             A: 0.21,
           }[t],
         );
+    // Oszlop, akna, doboz, központ (és telek nélküli ház) a saját talaján.
+    const ground = groundH(x, y);
+    G.lift = ground;
     if (show && t == "H") onLot ? building(n) : cottage(n);
+    G.lift = ground;
     if (show && t == "K") {
       let k = t == "K";
       cube(x, y, 0, 0.34, 0.31, k ? 0.8 : 0.46, k ? 0x204465 : 0xffe6bc);
@@ -424,18 +508,20 @@ export function scene() {
     if (show && t == "A") drawPit(n);
     if (show && n.box && t == "O")
       cube(x, y, 0.47, 0.093, 0.092, 0.17, 0x14b8ac);
+    G.lift = 0;
     // Az elrejtett előfizetői épület felirata sem látszik.
     if (!onLot || show)
       tag(
         n,
         onLot
-          ? groundH(x, y) + buildingHeight(n) + 0.1
-          : {
-              K: 1,
-              H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
-              O: 1.12,
-              A: 0.27,
-            }[t],
+          ? ground + buildingHeight(n) + 0.1
+          : ground +
+              {
+                K: 1,
+                H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
+                O: 1.12,
+                A: 0.27,
+              }[t],
         houseLabel(n),
         color(n),
         t == "H" && apartmentCount(n) > 1,
