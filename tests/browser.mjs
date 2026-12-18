@@ -1525,6 +1525,95 @@ try {
       h: T.groundH(van.x, van.y),
       pitch: vehicle.rotation.y,
     };
+    const L = layoutModule.LAYOUT,
+      park = () => Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 }),
+      front = (i, d) => {
+        const a = lotFacing(i),
+          lot = L.lots[i];
+        return { x: lot.x + d * Math.cos(a), y: lot.y + d * Math.sin(a) };
+      };
+    // Előfizetői ház: az ajtó felől odasétálva elérhető (G.near), és E-vel
+    // a kábel vége rögzíthető rajta.
+    const house = g.nodes.find((n) => n.t == "H" && n.kind == "house"),
+      hu = layoutModule.BUILDING_FOOTPRINT.house[0];
+    stage(front(house.lot, hu + 0.6));
+    park();
+    await walkFor(lotFacing(house.lot) + Math.PI, 2000);
+    out.reach = {
+      near: G.near?.id,
+      want: house.id,
+      gap: lotDistance(house.lot, me.x, me.y),
+    };
+    const hub = g.nodes.find((n) => n.t == "O");
+    g.carried.cables[g.tool] = 1;
+    hand = "Kábel";
+    start = hub.id;
+    key("e", true);
+    key("e", false);
+    await wait(100);
+    out.reach.cable = g.edges.some((e) => e.a == hub.id && e.b == house.id);
+    hand = "";
+    start = null;
+    // Díszlet panelház: a szerelő a falánál megáll.
+    const taken = new Set(g.nodes.map((n) => n.lot)),
+      idle = L.lots.findIndex((l, i) => l.kind == "panel" && !taken.has(i)),
+      pu = layoutModule.BUILDING_FOOTPRINT.panel[0];
+    stage(front(idle, pu + 0.5));
+    park();
+    await walkFor(lotFacing(idle) + Math.PI, 2000);
+    out.scenery = lotDistance(idle, me.x, me.y);
+    // Autó a bevásárlóközpont felé: az eleje a homlokzat előtt áll meg.
+    const mall = L.props.find((p) => p.type == "mall");
+    stage({ x: mall.x, y: -1.4 }, { ride: true, angle: -Math.PI / 2 });
+    Object.assign(van, me, { a: -Math.PI / 2 });
+    key("w", true);
+    await wait(2000);
+    key("w", false);
+    await wait(300);
+    out.mall = { y: van.y, face: mall.y + layoutModule.PROP_FOOTPRINT.mall[1] };
+    // Kocsi a felső teraszon, a szerelő alatta a fal tövében: nem szállhat be.
+    stage({ x: 13.5, y: -4.75 });
+    Object.assign(van, { x: 13.5, y: -5.4, a: 0 });
+    key("f", true);
+    key("f", false);
+    await wait(50);
+    out.enter = ride;
+    // Kiszállás a fal mellett: a bal oldal a felső szinten lenne, ezért a
+    // jobb oldalon száll ki, az 1-es szinten.
+    stage({ x: 13.5, y: -4.75 }, { ride: true, angle: Math.PI });
+    Object.assign(van, me, { a: Math.PI });
+    key("f", true);
+    key("f", false);
+    await wait(50);
+    out.exit = { ride, level: T.levelAt(me.x, me.y) };
+    // Takarás: a szerelő a fal tövében, a kamera a felső terasz felől néz;
+    // a terasz pereme és a támfal áttetsző, távol a faltól nincs ilyen.
+    const terrainColors = new Set([
+        0x91c972, 0x9a948a, 0x8c867c, 0xa7a196, 0xc2bcb0,
+      ]),
+      faded = (at) => {
+        const calls = [],
+          original = cube;
+        Object.assign(G, {
+          me: { ...at },
+          look: { ...at },
+          camAt: { ...at },
+          mode: 2,
+          turn: 0,
+          camTurn: 0,
+          ride: false,
+        });
+        cube = (...args) => calls.push([args[6], G.fading]);
+        try {
+          scene();
+        } finally {
+          cube = original;
+        }
+        return calls.filter(([c, f]) => f && terrainColors.has(c)).length;
+      };
+    out.fade = { wall: faded({ x: 13.5, y: -4.8 }), open: faded({ x: 2.4, y: 13 }) };
+    stage({ x: 2.4, y: 13 });
+    park();
     // Járókelők az új településen: a figura talpa a talajon.
     stage({ x: 2.4, y: 13 });
     Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
@@ -1573,6 +1662,26 @@ try {
     terrainMoves.levels.some((h) => h > 0),
     "járókelő magasabb szinten: " + terrainMoves.levels,
   );
+  assert.equal(
+    terrainMoves.reach.near,
+    terrainMoves.reach.want,
+    "ház elérhető: " + JSON.stringify(terrainMoves.reach),
+  );
+  assert.ok(terrainMoves.reach.gap > 0.05, "a ház falánál áll");
+  assert.ok(terrainMoves.reach.cable, "kábel a házhoz");
+  assert.ok(
+    terrainMoves.scenery > 0.05 && terrainMoves.scenery < 0.2,
+    "díszletház fala megállít: " + terrainMoves.scenery,
+  );
+  assert.ok(
+    terrainMoves.mall.y - 0.4 > terrainMoves.mall.face &&
+      terrainMoves.mall.y - 0.4 < terrainMoves.mall.face + 0.3,
+    "autó a bevásárlóközpont előtt: " + JSON.stringify(terrainMoves.mall),
+  );
+  assert.equal(terrainMoves.enter, false, "más szinten álló kocsiba nem");
+  assert.deepEqual(terrainMoves.exit, { ride: false, level: 1 });
+  assert.ok(terrainMoves.fade.wall > 0, "terasz takarása: " + JSON.stringify(terrainMoves.fade));
+  assert.equal(terrainMoves.fade.open, 0, "nyílt terepen nincs áttetsző terep");
   assert.equal(terrainMoves.classicVan, 0);
   assert.ok(terrainMoves.classicX < 5.65, "régi határ: " + terrainMoves.classicX);
   // Betöltés közben nem villan fel a régi kockás figura: a modellek késleltetve érkeznek.

@@ -276,6 +276,51 @@ function roadCubes() {
       );
     }
 }
+// Két tengelyirányú téglalap távolsága.
+const rectGap = ([ax0, ay0, ax1, ay1], [bx0, by0, bx1, by1]) =>
+  Math.hypot(
+    Math.max(0, ax0 - bx1, bx0 - ax1),
+    Math.max(0, ay0 - by1, by0 - ay1),
+  );
+// Egy szakasz osztópontjai: a végek és a közbeeső egész koordináták.
+const cells = (a, b) => [
+  a,
+  ...Array.from(
+    { length: Math.max(0, Math.ceil(b) - Math.floor(a) - 1) },
+    (_, i) => Math.floor(a) + 1 + i,
+  ).filter((v) => v > a && v < b),
+  b,
+];
+// A teraszlap kockái. A legalsó szint egy darab; a magasabbak támfal és
+// rámpa közelében (1,6-on belül) egységnyi cellákra bomlanak, hogy a
+// szerelőt takaró perem külön áttetszővé válhasson; a többi cella soronként
+// összevonva.
+function plateCubes([x0, y0, x1, y1, level]) {
+  const height = level * LEVEL_H + 0.14,
+    edges = [
+      ...wallSegments(),
+      ...LAYOUT.ramps.map((r) => r.rect),
+    ],
+    slab = (a, b, c, d, far = Math.hypot(b - a, d - c) / 2) => {
+      reach = far;
+      put((a + b) / 2, (c + d) / 2, -0.15, (b - a) / 2, (d - c) / 2, height, GRASS);
+    };
+  if (!level) return slab(x0, x1, y0, y1, Infinity);
+  const xs = cells(x0, x1),
+    ys = cells(y0, y1);
+  for (let j = 1; j < ys.length; j++) {
+    let run = null;
+    for (let i = 1; i < xs.length; i++) {
+      const cell = [xs[i - 1], ys[j - 1], xs[i], ys[j]];
+      if (edges.some((e) => rectGap(cell, e) < 1.6)) {
+        if (run != null) slab(run, xs[i - 1], ys[j - 1], ys[j]);
+        run = null;
+        slab(cell[0], cell[2], cell[1], cell[3]);
+      } else run ??= xs[i - 1];
+    }
+    if (run != null) slab(run, xs.at(-1), ys[j - 1], ys[j]);
+  }
+}
 // A terep és az utak kockái abszolút magassággal; az alaprajz statikus, ezért
 // egyszer készülnek el, a rajzolás csak válogat közülük.
 let statics, reach;
@@ -288,16 +333,8 @@ function staticCubes() {
   reach = Infinity;
   // A pályán túli vidék kicsit sötétebb mezője, hogy a szélnél ne az ég látsszon.
   put(0, 0, -0.17, 60, 60, 0.15, 0x86bd66);
-  for (const [x0, y0, x1, y1, level] of terracePlates())
-    put(
-      (x0 + x1) / 2,
-      (y0 + y1) / 2,
-      -0.15,
-      (x1 - x0) / 2,
-      (y1 - y0) / 2,
-      level * LEVEL_H + 0.14,
-      GRASS,
-    );
+  for (const plate of terracePlates()) plateCubes(plate);
+  reach = Infinity;
   reach = 0.6;
   for (const wall of wallSegments()) terraceWall(wall);
   for (const r of LAYOUT.ramps) {
@@ -309,12 +346,22 @@ function staticCubes() {
   return statics;
 }
 // Teraszok, támfalak, rámpák, lépcsők és utak a kamera közelében (FPS-ben a
-// messzi sugárral, mint az épületek).
-export function drawTerrain(near) {
+// messzi sugárral, mint az épületek). A szerelő talajánál 0,1-gyel magasabb
+// kis kocka (a felső terasz peremcellái, támfal, rámpa, út) áttetsző, ha
+// takarja őt; a nagy, összevont teraszlapok a faltól messze vannak.
+export function drawTerrain(near, blocks = () => false) {
   G.lift = 0;
+  const meH = groundH(G.me.x, G.me.y);
   for (const c of staticCubes())
-    if (c[8] == Infinity || near(c[0], c[1], c[8], FAR))
+    if (c[8] == Infinity || near(c[0], c[1], c[8], FAR)) {
+      const top = c[2] + c[5];
+      G.fading =
+        c[8] <= 1 &&
+        top - meH > 0.1 &&
+        blocks(c[0], c[1], Math.hypot(c[3], c[4]), top - groundH(c[0], c[1]));
       cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
+    }
+  G.fading = false;
 }
 
 // ---- Telkek és épületek ----
@@ -536,7 +583,12 @@ export function drawLots(near, blocks) {
       size = Math.max(...lotSize(lot));
     if (near(lot.x, lot.y, size)) {
       G.lift = groundH(lot.x, lot.y);
+      // A magasabb teraszon álló kert (gyep, sövény) a szerelőt takarva áttetsző.
+      G.fading =
+        G.lift - groundH(G.me.x, G.me.y) > 0.1 &&
+        blocks(lot.x, lot.y, size, 0.13);
       yard(i);
+      G.fading = false;
       G.lift = 0;
     }
     if (taken.has(i) || !near(lot.x, lot.y, size + buildingHeight(n), FAR))

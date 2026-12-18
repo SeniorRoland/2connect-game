@@ -302,7 +302,7 @@ export function scene() {
   }
   G.lift = 0;
   const newTown = isNewTown();
-  if (newTown) drawTerrain(near);
+  if (newTown) drawTerrain(near, blocks);
   else {
     cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
     for (let [half, h, color] of [

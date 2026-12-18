@@ -168,20 +168,24 @@ export function solidBoxes() {
 }
 // A pont távolsága a legközelebbi szilárd alapterülettől; belül negatív (a
 // legkisebb behatolás), így a bennrekedt szereplő kifelé mindig mozdulhat.
+function boxDistance(x, y, [cx, cy, a, hu, hv]) {
+  const dx = x - cx,
+    dy = y - cy,
+    u = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - hu,
+    v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) - hv;
+  return u > 0 || v > 0
+    ? Math.hypot(Math.max(u, 0), Math.max(v, 0))
+    : Math.max(u, v);
+}
 export function solidDistance(x, y) {
   let best = Infinity;
-  for (const [cx, cy, a, hu, hv] of solidBoxes()) {
-    const dx = x - cx,
-      dy = y - cy,
-      u = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - hu,
-      v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) - hv,
-      d =
-        u > 0 || v > 0
-          ? Math.hypot(Math.max(u, 0), Math.max(v, 0))
-          : Math.max(u, v);
-    if (d < best) best = d;
-  }
+  for (const box of solidBoxes()) best = Math.min(best, boxDistance(x, y, box));
   return best;
+}
+// A pont távolsága az `i`-edik telek épületétől (a solidBoxes első elemei a
+// telkek, a LAYOUT.lots sorrendjében).
+export function lotDistance(i, x, y) {
+  return boxDistance(x, y, solidBoxes()[i]);
 }
 export function cleanTrees() {
   let old = G.g.trees || [];

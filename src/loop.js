@@ -10,8 +10,8 @@ import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
 import { map } from "./map.js";
-import { mapHalf, solidDistance } from "./town.js";
-import { canMove, rampAt } from "./terrain.js";
+import { lotDistance, mapHalf, solidDistance } from "./town.js";
+import { canMove, isNewTown, rampAt } from "./terrain.js";
 import { nearRear } from "./equipment.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
@@ -36,10 +36,10 @@ export function personBlocksMovement(person, from, to, driving, heading) {
 // nem hajthat, és egyik sem megy (ráhagyással) épületbe vagy nagy díszletbe.
 // Ami már bent van (pl. lépcsőn áll), az a helyzetén nem ronthat, de kijöhet.
 export function terrainAllows(from, to, driving, heading) {
-  const reach = driving ? [0, 0.4, -0.4] : [0],
+  const probe = driving ? [0, 0.4, -0.4] : [0],
     margin = driving ? [0.24, 0.06, 0.06] : [0.1],
     at = (q, d) => ({ x: q.x + d * cos(heading), y: q.y + d * sin(heading) });
-  return reach.every((d, i) => {
+  return probe.every((d, i) => {
     const f = at(from, d),
       t = at(to, d),
       solid = solidDistance(t.x, t.y);
@@ -48,6 +48,14 @@ export function terrainAllows(from, to, driving, heading) {
       !(solid < margin[i] && solid < solidDistance(f.x, f.y))
     );
   });
+}
+// A csomópont elérési távolsága a szerelőtől. Az új település telkén álló
+// épületet a homlokzatától mérjük: a falától 0,35-ön belül elérhető (a 0,42-es
+// eltolás a pontszerű csomópontok 0,77-es küszöbéhez igazít).
+export function reach(n) {
+  return n.lot != null && isNewTown()
+    ? Math.max(0, lotDistance(n.lot, G.me.x, G.me.y)) + 0.42
+    : dist(n, G.me);
 }
 export function frame(time) {
   if (
@@ -135,8 +143,8 @@ export function frame(time) {
     }
     G.phase = step ? G.phase + dt * 13 : 0;
     G.near = G.g.nodes
-      .filter((n) => dist(n, G.me) < 0.77)
-      .sort((a, b) => dist(a, G.me) - dist(b, G.me))[0];
+      .filter((n) => reach(n) < 0.77)
+      .sort((a, b) => reach(a) - reach(b))[0];
   }
   G.facing =
     G.facing == null || G.ride || G.mode == 1
