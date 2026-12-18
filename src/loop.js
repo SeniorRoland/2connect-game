@@ -29,7 +29,7 @@ export function personBlocksMovement(person, from, to, driving, heading) {
   let distance = driving
     ? (point) => vehiclePersonDistance(person, point, heading)
     : (point) => dist(person, point);
-  return distance(to) < Math.min(distance(from), driving ? 0.07 : 0.25);
+  return distance(to) < Math.min(distance(from), driving ? 0.07 : 0.12);
 }
 // Az új település terepe és épületei: a szerelő középpontja, az autó
 // középpontja és eleje/hátulja (±0,4) nem léphet át támfalon, az autó lépcsőre
