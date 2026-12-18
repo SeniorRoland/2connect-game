@@ -10,6 +10,7 @@ import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
 import { map } from "./map.js";
+import { mapHalf } from "./town.js";
 import { nearRear } from "./equipment.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
@@ -98,8 +99,8 @@ export function frame(time) {
       !G.people.some((o) =>
         personBlocksMovement(o, G.me, p, G.ride, G.angle),
       ) &&
-      Math.abs(p.x) < 5.65 &&
-      Math.abs(p.y) < 5.65 &&
+      Math.abs(p.x) < mapHalf &&
+      Math.abs(p.y) < mapHalf &&
       !G.g.nodes.some(
         (n) =>
           "HK".includes(n.t) &&

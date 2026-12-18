@@ -4,7 +4,14 @@ import "./style.css";
 import * as THREE from "three";
 import { G } from "./state.js";
 import { cv, ui } from "./state.js";
-import { cleanTrees, fresh, plantTrees, upgradeTown } from "./town.js";
+import {
+  applyGeometry,
+  cleanTrees,
+  fresh,
+  mapHalf,
+  plantTrees,
+  upgradeTown,
+} from "./town.js";
 import { trace } from "./network.js";
 import { hide, save } from "./runtime.js";
 import { ensureInventory } from "./equipment.js";
@@ -37,6 +44,8 @@ import * as cameraModule from "./camera.js";
 import * as charactersModule from "./characters.js";
 import { setupCharacters } from "./characters.js";
 import * as rigModule from "./rig.js";
+import * as layoutModule from "./layout.js";
+import * as terrainModule from "./terrain.js";
 
 startRenderer();
 try {
@@ -49,8 +58,10 @@ try {
     start: G.start,
     mode: G.mode,
   } = JSON.parse(localStorage.field3));
-  let oldGeometry = G.g.townGeometry != 2;
+  // Csak az 1-es (jelzés nélküli) mentés régi geometriájú; a 2-es és a 3-as nem.
+  let oldGeometry = (G.g.townGeometry || 1) < 2;
   upgradeTown();
+  applyGeometry();
   if (G.g.treeLayout != 1) plantTrees();
   else cleanTrees();
   for (let [p, radius] of oldGeometry
@@ -75,8 +86,8 @@ try {
             y: original.y + r * Math.sin((i * Math.PI) / 16),
           };
           if (
-            Math.abs(candidate.x) < 5.65 &&
-            Math.abs(candidate.y) < 5.65 &&
+            Math.abs(candidate.x) < mapHalf &&
+            Math.abs(candidate.y) < mapHalf &&
             !blocked(candidate)
           ) {
             Object.assign(p, candidate);
@@ -104,7 +115,6 @@ try {
   hide();
 } catch {
   fresh(8);
-  G.g.boxes = 24;
   save();
 }
 G.mode = 2;
@@ -142,4 +152,10 @@ window.__game = Object.assign(
   cameraModule,
   charactersModule,
   rigModule,
+  layoutModule,
+  terrainModule,
+  { layoutModule, terrainModule },
 );
+// A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.
+for (const k of ["roadHalf", "shoulderHalf", "mapHalf"])
+  Object.defineProperty(window.__game, k, { get: () => townModule[k] });

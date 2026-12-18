@@ -1,0 +1,188 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { installDom } from "./dom-shim.mjs";
+
+installDom();
+const { G } = await import("../src/state.js");
+const town = await import("../src/town.js");
+const { LAYOUT } = await import("../src/layout.js");
+const { groundH, wallSegments } = await import("../src/terrain.js");
+
+const hs = () => G.g.nodes.filter((n) => n.t == "H");
+const kinds = (kind) => hs().filter((n) => n.kind == kind);
+
+test("mix: házak, társasházak és panelházak aránya", () => {
+  assert.deepEqual(town.mix(1), { houses: 1, flats: 0, panels: 0 });
+  assert.equal(town.mix(5).panels, 0);
+  assert.deepEqual(town.mix(6), { houses: 4, flats: 1, panels: 1 });
+  assert.deepEqual(town.mix(20), { houses: 12, flats: 5, panels: 3 });
+  for (let count = 1; count <= 20; count++) {
+    const m = town.mix(count);
+    assert.equal(m.houses + m.flats + m.panels, count);
+  }
+});
+
+test("fresh(20): új település, a H-k külön telken, a telek típusa szerint", () => {
+  town.fresh(20);
+  assert.equal(G.g.townGeometry, 3);
+  const houses = hs();
+  assert.equal(houses.length, 20);
+  assert.equal(new Set(houses.map((n) => n.lot)).size, 20);
+  for (const n of houses) {
+    const lot = LAYOUT.lots[n.lot];
+    assert.ok(lot, n.id);
+    assert.equal(n.kind, lot.kind);
+    assert.deepEqual([n.x, n.y], [lot.x, lot.y]);
+    if (n.kind == "house") {
+      assert.equal(n.apartments, 1);
+      assert.ok(n.houseSize > 0);
+    } else assert.equal(n.houseSize, undefined);
+    if (n.kind == "flat") assert.ok([4, 6, 8].includes(n.apartments));
+    if (n.kind == "panel")
+      assert.ok(
+        n.apartments >= 8 && n.apartments <= 20 && n.apartments % 2 == 0,
+        String(n.apartments),
+      );
+  }
+  assert.deepEqual(
+    {
+      houses: kinds("house").length,
+      flats: kinds("flat").length,
+      panels: kinds("panel").length,
+    },
+    town.mix(20),
+  );
+  const k = G.g.nodes.find((n) => n.t == "K");
+  assert.deepEqual([k.x, k.y], LAYOUT.hub);
+  const at = (t) => G.g.nodes.filter((n) => n.t == t).map((n) => [n.x, n.y]);
+  assert.deepEqual(at("O"), LAYOUT.poles);
+  assert.deepEqual(at("A"), LAYOUT.pits);
+  assert.equal(G.g.roads, undefined);
+  assert.equal(town.roads(), LAYOUT.roads);
+});
+
+test("fresh(3): nincs panelház-előfizető", () => {
+  town.fresh(3);
+  assert.equal(hs().length, 3);
+  assert.equal(kinds("panel").length, 0);
+});
+
+test("készlet elég a teljes bekötéshez, és nem kevesebb a mainál", () => {
+  assert.deepEqual(town.stockFor([]), {
+    stock: [30, 22, 18, 14],
+    boxes: 24,
+    split: [14, 10, 6],
+  });
+  town.fresh(20);
+  const multi = kinds("flat").length + kinds("panel").length;
+  assert.ok(G.g.stock[3] >= multi + 4, String(G.g.stock));
+  assert.ok(G.g.stock[0] >= kinds("house").length + 10, String(G.g.stock));
+  [30, 22, 18, 14].forEach((min, i) => assert.ok(G.g.stock[i] >= min));
+  assert.ok(G.g.boxes >= 24);
+  [14, 10, 6].forEach((min, i) => {
+    assert.ok(G.g.split[i] >= min);
+    assert.ok(G.g.splitFBT[i] >= min);
+  });
+  assert.deepEqual(G.g.carried.cables, [0, 0, 0, 0]);
+  assert.deepEqual(G.g.bag, [0, 0, 0]);
+});
+
+test("geometria-metrikák a település szerint", () => {
+  town.fresh(8);
+  assert.ok(town.roadHalf === 0.55 && town.shoulderHalf === 0.91);
+  assert.equal(town.mapHalf, 14.8);
+  town.freshClassic(8);
+  assert.equal(G.g.townGeometry, 2);
+  assert.ok(town.roadHalf === 0.5 && town.shoulderHalf === 0.71);
+  assert.equal(town.mapHalf, 5.65);
+});
+
+test("kezdőhely: a szerelő és az autó az alaprajz szerint, épületen kívül", () => {
+  town.fresh(8);
+  assert.deepEqual(G.me, LAYOUT.spawn.me);
+  assert.deepEqual(G.van, LAYOUT.spawn.van);
+  assert.notEqual(G.me, LAYOUT.spawn.me);
+  for (const n of G.g.nodes.filter((n) => "HK".includes(n.t)))
+    for (const p of [G.me, G.van])
+      assert.ok(Math.hypot(n.x - p.x, n.y - p.y) >= 0.62, n.id);
+});
+
+test("fák: telken, úton és támfalon nem állnak, fasor az utak mentén", () => {
+  town.fresh(8);
+  const trees = G.g.trees;
+  assert.ok(trees.length > 40, String(trees.length));
+  const walls = wallSegments();
+  for (const [x, y] of trees) {
+    assert.ok(
+      Math.abs(x) <= town.mapHalf - 0.3 && Math.abs(y) <= town.mapHalf - 0.3,
+    );
+    for (const lot of LAYOUT.lots)
+      assert.ok(
+        Math.abs(x - lot.x) >= 0.9 || Math.abs(y - lot.y) >= 0.9,
+        `${x},${y} telken`,
+      );
+    for (const road of town.roads())
+      assert.ok(
+        town.roadDistance(x, y, road) >= town.shoulderHalf,
+        `${x},${y} úton`,
+      );
+    for (const [x0, y0, x1, y1] of walls)
+      assert.ok(
+        town.roadDistance(x, y, [
+          [x0, y0],
+          [x1, y1],
+        ]) >= 0.3,
+        `${x},${y} támfalon`,
+      );
+  }
+});
+
+// Régi minta: a klasszikus pálya mentése, ahogy a JSON visszaadja.
+function classicSample(geometry) {
+  town.freshClassic(8);
+  const g = JSON.parse(JSON.stringify(G.g));
+  if (geometry) g.townGeometry = geometry;
+  else delete g.townGeometry;
+  g.edges = [{ id: 1, a: "K", b: "O1", k: 0 }];
+  return g;
+}
+
+test("régi mentés: a 2-es változatlan, az 1-es a régi úton frissül, sík talaj", () => {
+  const two = classicSample(2),
+    before = JSON.parse(JSON.stringify(two));
+  town.fresh(8); // a metrikák előtte az új településé
+  G.g = two;
+  town.upgradeTown();
+  town.applyGeometry();
+  assert.deepEqual(G.g.nodes, before.nodes);
+  assert.deepEqual(G.g.edges, before.edges);
+  assert.equal(G.g.townGeometry, 2);
+  assert.equal(groundH(1, 1), 0);
+  assert.equal(town.mapHalf, 5.65);
+  assert.equal(town.roadHalf, 0.5);
+  assert.equal(town.roads(), G.g.roads);
+
+  const one = classicSample(),
+    o1 = one.nodes.find((n) => n.id == "O1"),
+    { x, y } = o1;
+  G.g = one;
+  town.upgradeTown();
+  town.applyGeometry();
+  assert.equal(G.g.townGeometry, 2);
+  assert.ok(
+    Math.abs(o1.x - x - 0.65) < 1e-9 && Math.abs(o1.y - y - 0.65) < 1e-9,
+  );
+  assert.deepEqual(G.g.edges, [{ id: 1, a: "K", b: "O1", k: 0 }]);
+  assert.equal(groundH(1, 1), 0);
+  assert.equal(town.mapHalf, 5.65);
+});
+
+test("a 3-as települést semmi nem migrálja", () => {
+  town.fresh(8);
+  const nodes = JSON.parse(JSON.stringify(G.g.nodes)),
+    trees = JSON.parse(JSON.stringify(G.g.trees));
+  town.upgradeTown();
+  assert.deepEqual(JSON.parse(JSON.stringify(G.g.nodes)), nodes);
+  assert.deepEqual(G.g.trees, trees);
+  assert.equal(G.g.townGeometry, 3);
+});

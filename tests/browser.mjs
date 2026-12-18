@@ -76,6 +76,21 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.url);
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  // Mentés nélkül az új (3-as) település indul, és hiba nélkül kirajzolódik.
+  const newTown = await page.evaluate(() => ({
+    geometry: g.townGeometry,
+    me: { ...me },
+    spawn: layoutModule.LAYOUT.spawn.me,
+    metrics: [roadHalf, shoulderHalf, mapHalf],
+    cursor,
+  }));
+  assert.equal(newTown.geometry, 3);
+  assert.deepEqual(newTown.me, newTown.spawn);
+  assert.deepEqual(newTown.metrics, [0.55, 0.91, 14.8]);
+  assert.ok(newTown.cursor > 0 && newTown.cursor < 16000);
+  assert.deepEqual(errors, []);
+  // A további esetek a régi rács koordinátáira épülnek.
+  await page.evaluate(() => freshClassic(8));
   const npcCollision = await page.evaluate(() => ({
     roadside: personBlocksMovement(
       { x: 0.1, y: 0.62 },
@@ -334,6 +349,7 @@ try {
     () => typeof cursor !== "undefined" && cursor > 0,
   );
   const pedestrianRoutes = await drivingPage.evaluate(() => {
+    freshClassic(8);
     g.nodes = [];
     g.trees = [];
     me = { x: 5, y: 5 };
@@ -357,7 +373,7 @@ try {
     pedestrianRoutes.distances.every((d) => Math.abs(d - 0.605) < 0.01),
   );
   await drivingPage.evaluate(() => {
-    fresh(8);
+    freshClassic(8);
     view = "play";
     mode = 2;
     ride = true;
@@ -786,7 +802,7 @@ try {
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
-  await page.evaluate(() => fresh(8));
+  await page.evaluate(() => freshClassic(8));
   await page.keyboard.press("v");
   assert.equal(await page.evaluate(() => mode), 1);
   assert.ok(
@@ -1155,7 +1171,7 @@ try {
     angle = saved.angle;
     people.forEach((p, i) => Object.assign(p, saved.people[i]));
     // új pálya: a modellek az új járókelőkhöz igazodnak
-    fresh(8);
+    freshClassic(8);
     populationMap = null;
     walk(0);
     updateCharacters(0.016);

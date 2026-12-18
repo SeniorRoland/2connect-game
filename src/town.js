@@ -1,9 +1,20 @@
 import { G } from "./state.js";
 import { pick } from "./state.js";
 import { init } from "./runtime.js";
+import { LAYOUT } from "./layout.js";
+import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 
-export const roadHalf = 0.5,
-  shoulderHalf = 0.71;
+// Az út és a járda félszélessége, valamint a mozgáshatár a település
+// geometriája szerint. Csak az applyGeometry() írja őket; a többi modul
+// élő kötésként olvassa.
+export let roadHalf = 0.5,
+  shoulderHalf = 0.71,
+  mapHalf = 5.65;
+// A G.g minden cseréje (új játék, betöltés) után hívandó.
+export function applyGeometry() {
+  if (isNewTown()) [roadHalf, shoulderHalf, mapHalf] = [0.55, 0.91, 14.8];
+  else [roadHalf, shoulderHalf, mapHalf] = [0.5, 0.71, 5.65];
+}
 export const oldRoads = [-3, 0, 3].flatMap((v) =>
   [0, 1].map((axis) =>
     Array.from({ length: 46 }, (_, i) => {
@@ -12,7 +23,7 @@ export const oldRoads = [-3, 0, 3].flatMap((v) =>
     }),
   ),
 );
-export const roads = () => G.g.roads || oldRoads;
+export const roads = () => (isNewTown() ? LAYOUT.roads : G.g.roads || oldRoads);
 export function roadDistance(x, y, road) {
   let best = Infinity;
   for (let i = 1; i < road.length; i++) {
@@ -28,10 +39,49 @@ export function roadDistance(x, y, road) {
   }
   return best;
 }
+// Az új településen a fák a telkek és a díszletek körüli négyszöget
+// (félméretek a telek saját tengelyei mentén), a támfalat és a lépcsőt kerülik.
+const lotHalf = { house: [0.95, 0.95], flat: [1.1, 1.1], panel: [2.8, 1.2] },
+  propHalf = {
+    church: [1.5, 1.5],
+    fountain: [0.9, 0.9],
+    bench: [0.4, 0.4],
+    mall: [3.6, 1.5],
+    parking: [2.3, 1.5],
+    car: [0.5, 0.5],
+    playground: [1.3, 1.1],
+  };
+function inBox(x, y, cx, cy, a, [hu, hv]) {
+  let dx = x - cx,
+    dy = y - cy,
+    u = dx * Math.cos(a) + dy * Math.sin(a),
+    v = -dx * Math.sin(a) + dy * Math.cos(a);
+  return Math.abs(u) < hu && Math.abs(v) < hv;
+}
+function layoutBlocks(x, y) {
+  return (
+    LAYOUT.lots.some((l) => inBox(x, y, l.x, l.y, l.a, lotHalf[l.kind])) ||
+    LAYOUT.props.some((p) =>
+      inBox(x, y, p.x, p.y, p.a, propHalf[p.type] || [0.6, 0.6]),
+    ) ||
+    [0, 0.3, -0.3].some((dx) =>
+      [0, 0.3, -0.3].some((dy) => rampAt(x + dx, y + dy)),
+    ) ||
+    wallSegments().some(
+      ([x0, y0, x1, y1]) =>
+        roadDistance(x, y, [
+          [x0, y0],
+          [x1, y1],
+        ]) < 0.35,
+    )
+  );
+}
 export function treeAllowed(x, y, existing = G.g.trees) {
+  let newTown = isNewTown();
   if (
-    Math.abs(x) > 5.35 ||
-    Math.abs(y) > 5.35 ||
+    Math.abs(x) > mapHalf - 0.3 ||
+    Math.abs(y) > mapHalf - 0.3 ||
+    (newTown && layoutBlocks(x, y)) ||
     roads().some((road) => roadDistance(x, y, road) < shoulderHalf + 0.24)
   )
     return false;
@@ -40,7 +90,7 @@ export function treeAllowed(x, y, existing = G.g.trees) {
       dy = y - n.y;
     if (n.t == "H" || n.t == "K") {
       if (Math.abs(dx) < 0.65 && Math.abs(dy) < 0.65) return false;
-      if (n.t == "H") {
+      if (n.t == "H" && !newTown) {
         let a = ((+n.id.slice(1) % 4) * Math.PI) / 2,
           u = dx * Math.cos(a) + dy * Math.sin(a),
           v = -dx * Math.sin(a) + dy * Math.cos(a);
@@ -55,8 +105,38 @@ export function cleanTrees() {
   G.g.trees = [];
   for (let tree of old) if (treeAllowed(tree[0], tree[1])) G.g.trees.push(tree);
 }
+// Fasor az utak mentén, a járdán kívül; véletlen kihagyással és eltolással.
+function plantRows() {
+  let offset = shoulderHalf + 0.3;
+  for (let road of LAYOUT.roads) {
+    let walked = Math.random() * 1.5;
+    for (let i = 1; i < road.length; i++) {
+      let [ax, ay] = road[i - 1],
+        [bx, by] = road[i],
+        len = Math.hypot(bx - ax, by - ay);
+      walked += len;
+      if (walked < 1.5) continue;
+      walked -= 1.5;
+      let nx = -(by - ay) / len,
+        ny = (bx - ax) / len;
+      for (let side of [-1, 1]) {
+        if (Math.random() < 0.15) continue;
+        let d = offset + Math.random() * 0.15,
+          x = bx + nx * side * d,
+          y = by + ny * side * d;
+        if (treeAllowed(x, y))
+          G.g.trees.push([x, y, 0.7 + Math.random() * 0.2]);
+      }
+    }
+  }
+}
 export function plantTrees() {
   cleanTrees();
+  if (isNewTown()) {
+    plantRows();
+    G.g.treeLayout = 1;
+    return;
+  }
   for (let n of G.g.nodes.filter((n) => n.t == "H")) {
     let angle = ((+n.id.slice(1) % 4) * Math.PI) / 2;
     for (let side of [-1, 1]) {
@@ -86,8 +166,10 @@ export function makeRoads() {
     ),
   );
 }
+// Az 1-es (jelzés nélküli) mentés átállítása a 2-es rácsra; a 2-es és a
+// 3-as település érintetlen marad.
 export function upgradeTown() {
-  if (G.g.townGeometry == 2) return;
+  if ((G.g.townGeometry || 1) >= 2) return;
   const lot = (x, y) => {
     let cx = Math.round(x / 3) * 3,
       cy = Math.round(y / 3) * 3;
@@ -120,7 +202,32 @@ export function upgradeTown() {
   }
   G.g.townGeometry = 2;
 }
-export function fresh(count) {
+// Új csomópont a G.g-be; a sorszám típusonként folytatódik.
+function addNode(t, x, y) {
+  let n = {
+    t,
+    x,
+    y,
+    id: t + (t == "K" ? "" : 1 + G.g.nodes.filter((n) => n.t == t).length),
+    roof: pick(["#c45538", "#516580", "#df7940", "#487a88"]),
+    links: [],
+    box: false,
+    sp: [],
+    splitters: [],
+    tray: {
+      left: null,
+      right: null,
+      filter: "all",
+      collapsed: [],
+      tableFilter: false,
+    },
+    history: [],
+  };
+  G.g.nodes.push(n);
+  return n;
+}
+// A régi, 3×3-as utcarácsú település (townGeometry: 2).
+export function freshClassic(count) {
   let houseCount = count;
   G.g = {
     town:
@@ -148,26 +255,7 @@ export function fresh(count) {
     townGeometry: 2,
     progress: { xp: 0, rewarded: [] },
   };
-  let add = (t, x, y) =>
-    G.g.nodes.push({
-      t,
-      x,
-      y,
-      id: t + (t == "K" ? "" : 1 + G.g.nodes.filter((n) => n.t == t).length),
-      roof: pick(["#c45538", "#516580", "#df7940", "#487a88"]),
-      links: [],
-      box: false,
-      sp: [],
-      splitters: [],
-      tray: {
-        left: null,
-        right: null,
-        filter: "all",
-        collapsed: [],
-        tableFilter: false,
-      },
-      history: [],
-    });
+  let add = addNode;
   add("K", -5, 0);
   let lots = [];
   for (let x of [-3, 0, 3])
@@ -193,11 +281,108 @@ export function fresh(count) {
   }
   G.g.roads = makeRoads();
   for (let n of G.g.nodes) if (n.t != "K") [n.x, n.y] = bendTown(n.x, n.y);
+  applyGeometry();
   plantTrees();
+  begin();
+}
+function begin() {
   G.sel = "K";
   G.view = "home";
   G.start = null;
   G.dx = G.dy = G.rot = 0;
   G.z = 1;
   init();
+}
+// Az előfizetők megoszlása: 6 házanként egy panelház, 2 háztól társasház.
+export function mix(count) {
+  let panels = Math.floor(count / 6),
+    flats = count < 2 ? 0 : Math.max(1, Math.floor(count / 4));
+  return { houses: count - panels - flats, flats, panels };
+}
+// Kezdőkészlet az előfizetőkhöz és lakásszámukhoz; alsó határ a régi készlet.
+export function stockFor(nodes) {
+  let h = nodes.filter((n) => n.t == "H"),
+    single = h.filter((n) => (n.apartments || 1) == 1).length,
+    multi = h.length - single,
+    big = h.filter((n) => (n.apartments || 1) > 8).length,
+    flats = h.reduce((s, n) => s + (n.apartments || 1), 0);
+  return {
+    stock: [
+      Math.max(30, single * 2 + 10),
+      Math.max(22, single + 12),
+      Math.max(18, multi * 2 + 10),
+      Math.max(14, multi + big * 2 + 4),
+    ],
+    boxes: Math.max(24, h.length + 12),
+    split: [
+      Math.max(14, Math.ceil(flats / 4) + 4),
+      Math.max(10, Math.ceil(flats / 6) + 4),
+      Math.max(6, Math.ceil(flats / 8) + 2),
+    ],
+  };
+}
+const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+// Az új, háromszintes település (townGeometry: 3) az alaprajzból. A telkek
+// közül a választott számú lesz előfizető; a többi díszletként áll.
+export function fresh(count) {
+  count = Math.max(0, Math.min(count, 20));
+  let want = mix(count),
+    chosen = ["house", "flat", "panel"].flatMap((kind) =>
+      shuffle(
+        LAYOUT.lots.flatMap((lot, i) => (lot.kind == kind ? [i] : [])),
+      ).slice(0, want[kind == "house" ? "houses" : kind + "s"]),
+    );
+  G.g = {
+    town:
+      pick(["Berek", "Nyír", "Dió", "Fenyő", "Kő"]) +
+      pick(["liget", "falva", "háza", "patak"]),
+    nodes: [],
+    edges: [],
+    serial: 0,
+    bag: [0, 0, 0],
+    carried: {
+      cables: [0, 0, 0, 0],
+      boxes: [0],
+      splitters: [
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+    },
+    tool: 2,
+    trees: [],
+    repairs: 0,
+    townGeometry: 3,
+    progress: { xp: 0, rewarded: [] },
+  };
+  let add = addNode;
+  add("K", ...LAYOUT.hub);
+  for (let [x, y] of LAYOUT.poles) add("O", x, y);
+  for (let [x, y] of LAYOUT.pits) add("A", x, y);
+  for (let lot of shuffle(chosen)) {
+    let { x, y, kind } = LAYOUT.lots[lot],
+      n = add("H", x, y),
+      number = +n.id.slice(1);
+    Object.assign(n, {
+      lot,
+      kind,
+      apartments:
+        kind == "panel"
+          ? 2 * (4 + Math.floor(Math.random() * 7))
+          : kind == "flat"
+            ? pick([4, 6, 8])
+            : 1,
+    });
+    if (kind == "house") n.houseSize = number % 2 ? 0.86 : 1;
+  }
+  let { stock, boxes, split } = stockFor(G.g.nodes);
+  Object.assign(G.g, { stock, boxes, split, splitFBT: [...split] });
+  applyGeometry();
+  plantTrees();
+  begin();
 }

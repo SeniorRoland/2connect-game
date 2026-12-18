@@ -4,7 +4,7 @@ import { installDom } from "./dom-shim.mjs";
 
 installDom();
 const { G, ui } = await import("../src/state.js");
-const { fresh } = await import("../src/town.js");
+const { freshClassic } = await import("../src/town.js");
 const { node, trace } = await import("../src/network.js");
 const { inventory, showCarried, inspect } = await import("../src/equipment.js");
 const { tray } = await import("../src/tray.js");
@@ -12,7 +12,7 @@ const { menu } = await import("../src/menu.js");
 const { actions } = await import("../src/actions.js");
 
 test("minden panelgomb regisztrált műveletet hív", () => {
-  fresh(8);
+  freshClassic(8);
   G.me = { x: 0, y: 0 };
   G.van = { x: 0, y: 0, a: 0 };
   G.doorOpen = true;

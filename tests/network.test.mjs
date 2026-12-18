@@ -30,7 +30,7 @@ function bound(g, ...modules) {
   return out;
 }
 function setup(count = 20) {
-  town.fresh(count);
+  town.freshClassic(count);
   const g = G.g;
   return {
     g,
@@ -450,7 +450,7 @@ test("Kötés típusai és vágott lezárás", () => {
 });
 
 function inventorySetup() {
-  town.fresh(8);
+  town.freshClassic(8);
   Object.assign(G, {
     hand: "",
     near: undefined,
