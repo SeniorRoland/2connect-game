@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { trayLayout } from "../src/tray3dlayout.js";
+import { trayLayout, layoutBounds } from "../src/tray3dlayout.js";
 import { fiberColor } from "../src/traydraw.js";
 
 const fibers = (c, ps, per) => {
@@ -96,4 +96,49 @@ test("nem látható végű kötés kimarad", () => {
     links: [["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"]],
   });
   assert.equal(l.links.length, 0);
+});
+test("legyező: a pászma szálai nem egy egyenesen, jól elválnak, a cső végéből indulnak", () => {
+  const l = L();
+  const es = l.ends.filter((e) => e.side == 0 && e.p == 1);
+  const tube = l.tubes.find((t) => t.side == 0 && t.p == 1);
+  const xs = new Set(es.map((e) => e.x.toFixed(3)));
+  assert.ok(xs.size > 3, "a szálvégek x-e is változik (ív)");
+  for (const a of es)
+    for (const b of es)
+      if (a !== b)
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > 0.03);
+  assert.ok(
+    es.every((e) => e.x > tube.to[0]),
+    "a szálak befelé legyeznek",
+  );
+  assert.ok(es.every((e) => e.root && e.root[0] == tube.to[0]));
+});
+test("függőlegesen középre rendezett, az osztók is", () => {
+  const l = L({ splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }] });
+  const b = layoutBounds(l);
+  assert.ok(Math.abs(b.minY + b.maxY) < 0.05, `közép: ${b.minY}..${b.maxY}`);
+  const ys = l.ports.map((p) => p.y);
+  assert.ok(Math.abs(Math.min(...ys) + Math.max(...ys)) < 1e-9);
+  assert.ok(b.minX < -1 && b.maxX > 1);
+});
+test("a kötések végpontjai másolatok, nem a cső tömbjei", () => {
+  const l = L({
+    collapsed: ["0-P2"],
+    links: [["K1·P2·Sz3", "K2·P1·Sz1", "Átmenő"]],
+  });
+  const tube = l.tubes.find((t) => t.side == 0 && t.p == 2);
+  assert.notEqual(l.links[0].a, tube.to);
+  l.links[0].a[0] = 99;
+  assert.notEqual(tube.to[0], 99);
+});
+test("osztó teste: felirat és a portok közé eső doboz", () => {
+  const l = L({ splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }] });
+  assert.equal(l.splitters.length, 1);
+  const s = l.splitters[0],
+    ps = l.ports.filter((p) => p.splitter == "S1");
+  assert.equal(s.label, "PLC 1:4");
+  assert.ok(ps.every((p) => p.y <= s.top && p.y >= s.bottom));
+  const inX = ps.find((p) => p.kind == "in").x,
+    outX = ps.find((p) => p.kind == "out").x;
+  assert.ok(s.x0 > inX && s.x1 < outX);
 });
