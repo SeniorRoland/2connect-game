@@ -789,9 +789,17 @@ try {
   await page.evaluate(() => {
     pan.t = 99;
   });
-  // súgó és HUD az új irányítással
+  // súgó és HUD az új irányítással: a teljes billentyűlista a H súgóban,
+  // az alsó sáv csak a végrehajtható funkciókat mutatja (11. szakasz)
   await page.waitForFunction(() =>
-    /Húzás\s*Körülnézés/.test(document.querySelector("footer").textContent),
+    /Bal gombbal húzva\s*körülnézés/.test(
+      document.querySelector("#help").textContent,
+    ),
+  );
+  assert.doesNotMatch(
+    await page.locator("footer").textContent(),
+    /Körülnézés|Inventori|Menü/,
+    "az alsó sávban nincs statikus billentyűlista",
   );
   // súgó (petike mintájára): H kapcsolja, a helyzethez illő billentyűkkel
   const helpBox = page.locator("#help");
@@ -823,7 +831,11 @@ try {
   assert.match(help, /húzással körülnézhetsz/i);
   assert.match(help, /\+ \/ − \/ 0/);
   assert.match(help, /Shift lenyomva tartásával futsz/);
-  assert.match(await page.locator("footer").innerText(), /Shift\s*Futás/);
+  assert.doesNotMatch(
+    (await page.locator("footer").textContent()) || "",
+    /Shift/,
+    "a futás a súgóban, nem az alsó sávban",
+  );
   await page.keyboard.press("Escape");
   const drivingPage = await newPage({
     viewport: { width: 800, height: 600 },

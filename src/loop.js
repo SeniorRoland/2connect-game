@@ -255,41 +255,42 @@ export function frame(time) {
               : G.hand
                 ? "E • Felszerelés a helyszínen"
                 : "O • Útmutató és új játék");
-  const footHtml =
-    G.view == "map"
-      ? "KP központ　 O oszlop　 A akna　 H ház　 M vissza"
-      : "<b>" +
-        (G.ride
-          ? "F　Kiszállás"
-          : (nearRear() && !G.start
-              ? "B　Hátsó ajtó " +
-                (G.doorOpen ? "bezárása　 " : "nyitása　 ") +
-                (cargo ? "E　" + cargoLabel(cargo) + "　" : "")
-              : "") +
-            (dist(G.me, G.van) < VAN.board && !G.start
-              ? "F　Beszállás　 "
-              : "") +
-            (G.start ? "X　Kábel megszakítása　 " : "") +
-            (G.near
-              ? "E　" + G.near.id + (G.near.box ? "　 T　Kötéstálca" : "")
-              : "")) +
-        "</b><br>" +
-        (G.mode == 1 && !G.ride
-          ? "W S　Mozgás　 A D　Oldalazás　 Shift　Futás　 " +
-            (G.soft
-              ? "Kattintás • megállítás"
-              : document.pointerLockElement === cv
-                ? "Esc • kurzor"
-                : "Kattints középre")
-          : G.ride
-            ? "W S　Mozgás　 A D　Kormányzás"
-            : "W A S D　Mozgás a képernyő irányában　 Shift　Futás　 ← → Forgatás　 Húzás　Körülnézés") +
-        "　 V　Nézet　 I　Inventori　 M　Térkép　 N　Hang　 H　Súgó　 O　Menü";
+  // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
+  // helyzethez illő billentyűlista a H súgóban van); ha nincs ilyen, eltűnik.
+  const actionText =
+      G.view == "map"
+        ? ""
+        : (G.ride
+            ? "F　Kiszállás"
+            : (nearRear() && !G.start
+                ? "B　Hátsó ajtó " +
+                  (G.doorOpen ? "bezárása　 " : "nyitása　 ") +
+                  (cargo ? "E　" + cargoLabel(cargo) + "　" : "")
+                : "") +
+              (dist(G.me, G.van) < VAN.board && !G.start
+                ? "F　Beszállás　 "
+                : "") +
+              (G.start ? "X　Kábel megszakítása　 " : "") +
+              (G.near
+                ? "E　" + G.near.id + (G.near.box ? "　 T　Kötéstálca" : "")
+                : "") +
+              (G.mode == 1 && !G.ride && G.view == "play"
+                ? G.soft
+                  ? "　 Kattintás　Megállítás"
+                  : document.pointerLockElement === cv
+                    ? "　 Esc　Kurzor"
+                    : "　 Kattintás　Egér rögzítése"
+                : "")
+          ).trim(),
+    footHtml =
+      G.view == "map"
+        ? "KP központ　 O oszlop　 A akna　 H ház　 M vissza"
+        : actionText && "<b>" + actionText + "</b>",
+    foot = document.querySelector("footer");
   // a billentyű és a felirata közt nem tördel, csak a párok között
-  document.querySelector("footer").innerHTML = footHtml.replace(
-    /　(?! )/g,
-    "&nbsp;&nbsp;",
-  );
+  const footShown = footHtml.replace(/　(?! )/g, "&nbsp;&nbsp;");
+  if (foot.innerHTML != footShown) foot.innerHTML = footShown;
+  foot.hidden = !footHtml;
   renderHelp(
     {
       view: G.view,

@@ -8,7 +8,7 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 
 | src fájl | Felelősség és belépési pont |
 |---|---|
-| ../index.html, style.css | WebGL world vászon, 2D hud, fejléc, súgó, lábléc, aside panel; a style.css-t a main.js importálja |
+| ../index.html, style.css | WebGL world vászon, 2D hud, fejléc, súgó (helyzethez illő billentyűlista), lábléc (csak a végrehajtható funkciók, üresen rejtett), aside panel; a style.css-t a main.js importálja |
 | state.js | `G` közös állapot, DOM-referenciák, kábeltípusok, osztóméretek |
 | layout.js | `LAYOUT`: az új település statikus alaprajza (szintek, utak, rámpák, lépcsők, telkek, díszletek, kezdőhely), `LEVEL_H`, `MAP_HALF`, `lotSize` |
 | terrain.js | `groundH`, `levelAt`, `rampAt`, `wallSegments`, `canMove`: terepmagasság és a szintek közti átjárhatóság (régi geometrián sík, 0) |

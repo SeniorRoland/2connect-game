@@ -79,8 +79,10 @@ export function setupHelp() {
   // az alsó sáv (footer) fölött, akármilyen magas; csak méretváltozáskor mér
   const foot = document.querySelector("footer"),
     place = () =>
-      (box.style.bottom =
-        Math.round(innerHeight - foot.getBoundingClientRect().top + 10) + "px");
+      (box.style.bottom = foot.hidden
+        ? "15px"
+        : Math.round(innerHeight - foot.getBoundingClientRect().top + 10) +
+          "px");
   if (foot && typeof ResizeObserver == "function") {
     new ResizeObserver(place).observe(foot);
     addEventListener("resize", place);

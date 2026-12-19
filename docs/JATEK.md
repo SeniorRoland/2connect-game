@@ -34,7 +34,7 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 | X | Kábellehelyezés megszakítása, a kábel az inventoriban és kézben marad |
 | T | Kötéstálca a közeli doboznál |
 | M | Térkép megnyitása és bezárása |
-| H | Súgó be- és kikapcsolása: a jobb alsó sarokban a helyzethez illő billentyűk listája |
+| H | Súgó be- és kikapcsolása: a jobb alsó sarokban a helyzethez illő billentyűk listája. Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (pl. E KP, F Beszállás, T Kötéstálca), és eltűnik, ha nincs ilyen; térképen a jelmagyarázat |
 | N | Hang némítása és visszakapcsolása (a hang az első kattintás vagy billentyű után indul) |
 | O | Menü: útmutató, hangerő, hibaszimuláció vagy új játék 1–20 házzal |
 | Esc vagy × | Egér felszabadítása, panel vagy térkép bezárása (a panel fejlécén a × görgetéskor is látszik) |
