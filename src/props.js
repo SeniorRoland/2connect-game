@@ -637,7 +637,7 @@ const propHeight = {
   bench: 0.18,
   mall: 1.2,
   parking: 0.5,
-  car: 0.2,
+  car: 0.25,
   playground: 0.5,
   plaza: 0.5,
 };
@@ -742,14 +742,41 @@ const models = {
     m(0, 0.085, 0.1, 0.25, 0.012, 0.08, wood);
     for (const s of [-1, 1]) m(s * 0.22, 0.01, 0, 0.015, 0.08, 0.12, metal);
   },
+  // Kombi a petike-a-parkban autója szerint (hosszú, egyenes tetővonal,
+  // üvegezett utastér oszlopokkal, tetősín, lámpák, lökhárítók, rendszámtábla),
+  // a településhez méretezve: kisebb a szerelőautónál, elfér egy parkolóhelyen.
   car(m, p, i) {
-    const color = carColors[i % carColors.length];
-    m(0, 0, 0.035, 0.26, 0.12, 0.07, color);
-    m(-0.02, 0, 0.105, 0.15, 0.105, 0.06, 0x9cc3d5);
-    m(-0.02, 0, 0.165, 0.14, 0.1, 0.012, color);
-    for (const su of [-1, 1])
-      for (const sv of [-1, 1])
-        m(su * 0.16, sv * 0.115, 0, 0.045, 0.02, 0.075, 0x1f2328);
+    const color = carColors[i % carColors.length],
+      L = 0.31, // fél hossz (az orr +u felé)
+      W = 0.13, // fél szélesség
+      BELT = 0.135,
+      ROOF = 0.235,
+      trim = 0x16181c,
+      chrome = 0xb9bec4,
+      glass = 0x9cc3d5;
+    m(0, 0, 0.04, L, W, BELT - 0.04, color); // a karosszéria alsó része
+    for (const s of [-1, 1]) {
+      m(s * (L - 0.004), 0, 0.03, 0.012, W - 0.008, 0.032, trim); // lökhárító
+      m(s * 0.2, 0, 0.0, 0.046, W - 0.003, 0.03, 0x1a1a1a); // tengely
+      for (const u of [0.2, -0.2]) {
+        m(u, s * (W - 0.006), 0, 0.045, 0.02, 0.09, 0x1a1a1a); // gumi
+        m(u, s * (W + 0.015), 0.022, 0.025, 0.003, 0.046, 0x8d939a); // felni
+      }
+      m(L + 0.001, s * 0.085, 0.098, 0.004, 0.028, 0.02, 0xf5f2e8); // fényszóró
+      m(-L - 0.001, s * 0.1, 0.1, 0.004, 0.022, 0.026, 0xc0262a); // hátsó lámpa
+      m(0.135, s * (W + 0.012), 0.128, 0.012, 0.012, 0.014, color); // tükör
+      m(-0.045, s * (W - 0.02), ROOF + 0.012, 0.18, 0.004, 0.006, chrome); // tetősín
+      // oszlopok: A, B, C, D
+      for (const u of [0.165, 0.03, -0.105, -0.225])
+        m(u, s * (W - 0.006), BELT, 0.008, 0.007, ROOF - BELT, color);
+    }
+    m(0.175, 0, BELT, 0.02, W - 0.014, 0.075, glass); // szélvédő
+    m(-0.03, 0, BELT, 0.195, W - 0.01, ROOF - BELT, glass); // utastér üvege
+    m(-0.03, 0, ROOF, 0.205, W - 0.004, 0.014, color); // tető
+    m(0.245, 0, BELT - 0.004, 0.065, W - 0.004, 0.006, color); // motorháztető
+    m(L + 0.002, 0, 0.07, 0.003, 0.055, 0.026, trim); // hűtőrács
+    for (const s of [-1, 1])
+      m(s * (L + 0.003), 0, 0.04, 0.002, 0.04, 0.018, 0xf2f2f2); // rendszám
   },
   parking(m) {
     const [hu, hv] = PROP_FOOTPRINT.parking;

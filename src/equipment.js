@@ -1,4 +1,5 @@
 import { G } from "./state.js";
+import { rearZone } from "./van.js";
 import { boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
 import {
   apartmentCount,
@@ -48,7 +49,7 @@ export function nearRear() {
     dy = G.me.y - G.van.y,
     forward = dx * Math.cos(G.van.a) + dy * Math.sin(G.van.a),
     sideways = -dx * Math.sin(G.van.a) + dy * Math.cos(G.van.a);
-  return forward < -0.32 && forward > -1.05 && Math.abs(sideways) < 0.55;
+  return rearZone(forward, sideways);
 }
 G.cargoSection = null;
 export function openCargo() {

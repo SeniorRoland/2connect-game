@@ -31,7 +31,7 @@ export const LOT_FOOTPRINT = {
     bench: [0.28, 0.12],
     mall: [3.6, 1.15],
     parking: [2.3, 1.4],
-    car: [0.27, 0.14],
+    car: [0.32, 0.15],
     playground: [1.25, 0.95],
     plaza: [3.6, 1.25],
   };

@@ -1,4 +1,5 @@
 import { zoomStep } from "./camera.js";
+import { VAN } from "./van.js";
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "./style.css";
 import * as THREE from "three";
@@ -54,6 +55,7 @@ import { setupHelp } from "./help.js";
 import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 import * as idsModule from "./ids.js";
+import * as vanModule from "./van.js";
 import { migrateIds } from "./ids.js";
 
 startRenderer();
@@ -77,7 +79,7 @@ try {
   for (let [p, radius] of oldGeometry
     ? [
         [G.me, 0.41],
-        [G.van, 0.62],
+        [G.van, VAN.relocate],
       ]
     : []) {
     let blocked = (point) =>
@@ -159,6 +161,7 @@ window.__game = Object.assign(
   keyboardModule,
   pointerModule,
   idsModule,
+  vanModule,
   occlusionModule,
   skyModule,
   qualityModule,

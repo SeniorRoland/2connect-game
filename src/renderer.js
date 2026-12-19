@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { VAN } from "./van.js";
 import { G } from "./state.js";
 import { renderer } from "./scene3d.js";
 import { c } from "./state.js";
@@ -423,18 +424,18 @@ export function scene() {
   cam.up.set(0, 0, 1);
   let driverX =
       G.ride && !iso
-        ? G.me.x + 0.07 * cos(G.van.a) + 0.09 * sin(G.van.a)
+        ? G.me.x + VAN.driver[0] * cos(G.van.a) + VAN.driver[1] * sin(G.van.a)
         : G.me.x,
     driverY =
       G.ride && !iso
-        ? G.me.y + 0.07 * sin(G.van.a) - 0.09 * cos(G.van.a)
+        ? G.me.y + VAN.driver[0] * sin(G.van.a) - VAN.driver[1] * cos(G.van.a)
         : G.me.y;
   G.eye = eye;
   if (iso && G.look) {
     driverX = G.look.x;
     driverY = G.look.y;
   }
-  if (G.ride && !iso) eye = 0.38;
+  if (G.ride && !iso) eye = VAN.eye;
   // A szem a terep fölött: FPS-ben a vezető (szerelő) talpánál mért
   // groundH, izometrikusan a követett pont csillapított talajmagassága
   // (G.camH), hogy a támfalon átnézve ne ugorjon a kép.
@@ -638,9 +639,9 @@ export function scene() {
         a,
       );
   }
-  updateVehicle(!G.ride && blocks(G.van.x, G.van.y, 0.43, 0.48));
+  updateVehicle(!G.ride && blocks(G.van.x, G.van.y, ...VAN.occlude));
   if (!G.ride)
-    tag(G.van, groundH(G.van.x, G.van.y) + 0.57, "2Connect", "#123450");
+    tag(G.van, groundH(G.van.x, G.van.y) + VAN.label, "2Connect", "#123450");
   G.fading = false;
   if (!G.ride && G.mode != 1 && G.figuresFailed) {
     G.lift = groundH(G.me.x, G.me.y);
