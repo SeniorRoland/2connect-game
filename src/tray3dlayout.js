@@ -22,7 +22,8 @@ const CABLE_X = 1, // a blankolt köpeny vége
   // az osztó felirata a doboz fölött (0,06-ig); a néző felé emelt kötés a
   // felülről néző kamerán lejjebb látszik, ezért fölötte bővebb a ráhagyás
   LABEL_DY = 0.11,
-  AVOID_DX = 0.04;
+  AVOID_DX = 0.04,
+  LANE = 0.03; // az ugyanazt az osztót kerülő kötések sávköze
 
 const FIBER_RE = /^K(\d+)·P(\d+)·Sz(\d+)$/;
 
@@ -196,6 +197,7 @@ export function trayLayout({
     });
   }
 
+  const lanes = new Map(); // osztó és oldal → az ott kerülő szakaszok
   links.forEach((l, index) => {
     if (l[1] == "CUT") return;
     const pa = pos.get(l[0]),
@@ -208,7 +210,7 @@ export function trayLayout({
       index,
       a,
       b,
-      via: avoid(a, b, l, out.splitters),
+      via: avoid(a, b, l, out.splitters, lanes),
       color: FIBER_RE.test(l[0]) ? fiberColor(l[0]) : fiberColor(l[1]),
       ctrl: [
         [a[0] + d, a[1], a[2]],
@@ -216,6 +218,7 @@ export function trayLayout({
       ],
     });
   });
+  laneUp(lanes);
   return out;
 }
 
@@ -223,7 +226,7 @@ export function trayLayout({
 // érintőjű ívként fut; ha egy útjába eső (nem a saját végpontjához tartozó)
 // osztó magasságát metszené, az osztó fölött vagy alatt vízszintesen elhalad.
 const smooth = (t) => t * t * (3 - 2 * t);
-function avoid(a, b, link, boxes) {
+function avoid(a, b, link, boxes, lanes = new Map()) {
   const flip = a[0] > b[0],
     p = flip ? b : a,
     q = flip ? a : b,
@@ -231,6 +234,7 @@ function avoid(a, b, link, boxes) {
   const obs = boxes
     .filter((s) => !own(link[0], s) && !own(link[1], s))
     .map((s) => ({
+      id: s.id,
       x0: s.x0 - PORT_DX / 2 - AVOID_DX,
       x1: s.x1 + PORT_DX / 2 + AVOID_DX,
       top: s.top + AVOID_DY + LABEL_DY,
@@ -249,15 +253,31 @@ function avoid(a, b, link, boxes) {
       yAt(o.x0 + (o.x1 - o.x0) * k),
     );
     if (Math.min(...ys) > o.top || Math.max(...ys) < o.bottom) continue;
-    // a közelebbi oldalon kerül
+    // a közelebbi oldalon kerül; a sávot a végén osztjuk ki (laneUp)
     const mid = yAt((o.x0 + o.x1) / 2),
-      y = mid - o.bottom < o.top - mid ? o.bottom : o.top;
+      below = mid - o.bottom < o.top - mid,
+      key = o.id + (below ? ":le" : ":fel"),
+      y = below ? o.bottom : o.top;
     const w1 = [Math.max(o.x0, cur[0] + 0.02), y, 0],
       w2 = [Math.min(o.x1, q[0] - 0.02), y, 0];
+    if (!lanes.has(key)) lanes.set(key, []);
+    lanes.get(key).push({ pts: [w1, w2], from: cur[1], below });
     via.push(w1, w2);
     cur = w2;
   }
   return flip ? via.reverse() : via;
+}
+// Sávkiosztás osztónként és oldalanként: az osztóhoz legközelebbi sávot az a
+// kötés kapja, amelyik az osztóhoz legközelebbről érkezik, így az ívek nem
+// keresztezik egymást (felül a legmagasabbról érkező fut legkívül).
+function laneUp(lanes) {
+  for (const list of lanes.values()) {
+    list.sort((p, q) => (p.below ? q.from - p.from : p.from - q.from));
+    list.forEach((it, k) => {
+      const dy = (it.below ? -1 : 1) * k * LANE;
+      for (const w of it.pts) w[1] += dy;
+    });
+  }
 }
 
 // A kirendezés befoglaló téglalapja (x–y síkban) a kamera beállításához.
@@ -284,6 +304,8 @@ export function layoutBounds(l) {
     add(t.to[0], t.to[1]);
   }
   for (const e of l.ends) add(e.x, e.y);
+  // a kerülő kötések is férjenek a képbe
+  for (const k of l.links) for (const p of k.via || []) add(p[0], p[1]);
   for (const p of l.ports) add(p.x, p.y);
   if (b.minX > b.maxX) return { minX: -1, maxX: 1, minY: -0.5, maxY: 0.5 };
   return b;
