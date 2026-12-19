@@ -1273,7 +1273,12 @@ try {
     me.x = van.x - 0.5 * Math.cos(van.a);
     me.y = van.y - 0.5 * Math.sin(van.a);
   });
-  await page.keyboard.press("e");
+  // pont nélkül az E az autó hátulját nyitja (a közeli pont elsőbbséget
+  // élvez, ezért itt ugyanabban a lépésben töröljük)
+  await page.evaluate(() => {
+    near = null;
+    useKey();
+  });
   assert.equal(await page.evaluate(() => doorOpen), true);
   await page.waitForFunction(() =>
     vehicleDoors.every(({ hinge }) => hinge.rotation.z !== 0),
@@ -1363,8 +1368,48 @@ try {
     await page.locator('[id="C1·P1·Sz1"] .bound-marker').innerText(),
     /Kötött.*C2/,
   );
+  // grafikus tálca: spline kötés a két szál színének átmenetével
+  const trayLink = () =>
+    page.evaluate(() => {
+      const path = document.querySelector(".tray > svg .tray-link"),
+        grad = document.querySelector(".tray > svg linearGradient");
+      return {
+        d: path?.getAttribute("d"),
+        folded: path?.classList.contains("folded"),
+        stops: [...(grad?.querySelectorAll("stop") || [])].map((s) =>
+          s.getAttribute("stop-color"),
+        ),
+      };
+    });
+  let link = await trayLink();
+  assert.match(link.d, /^M[\d.]+ [\d.]+C/);
+  assert.equal(link.folded, false);
+  assert.equal(link.stops.length, 2);
+  // összecsukott pászmánál a kötés a pászma fejlécéhez fut, szaggatottan
   await page.locator('[data-paszma="0-P1"] > summary').click();
+  await page.waitForFunction(() =>
+    document.querySelector(".tray > svg .tray-link.folded"),
+  );
   await page.locator('[data-paszma="0-P1"] > summary').click();
+  await page.waitForFunction(
+    () => !document.querySelector(".tray > svg .tray-link.folded"),
+  );
+  // a kötés magán a vonalán bontható (kattintás), majd visszavonható
+  const linkCount = () => page.evaluate(() => node("O2").links.length);
+  const before = await linkCount();
+  const hit = await page.evaluate(() => {
+    const path = document.querySelector(".tray > svg .link-hit"),
+      box = path.ownerSVGElement.getBoundingClientRect(),
+      point = path.getPointAtLength(path.getTotalLength() / 2);
+    return { x: box.left + point.x, y: box.top + point.y };
+  });
+  await page.mouse.click(hit.x, hit.y);
+  assert.equal(await linkCount(), before - 1);
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Visszavonás" })
+    .click();
+  assert.equal(await linkCount(), before);
   await page.evaluate(() => {
     transfer("splitter", 1, 1, 1);
     sel = "O2";

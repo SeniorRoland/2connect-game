@@ -49,7 +49,7 @@ Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételk
 3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. O2-nél E-vel szereld fel.
 4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. O2-nél E, majd egy H jelű háznál E. A fizikai út kész, a ház még inaktív.
 5. O2-nél T. A bal oldalon kattints a C1·P1·Sz1 szálra, majd a jobb oldalon a C2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
-6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A kötés a kötéstálca táblázatában bontható.
+6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A kötés a kötéstálcán magára a kötés vonalára kattintva, vagy a táblázatban bontható.
 
 ## Két ház ellátása egy szálról
 
@@ -65,11 +65,11 @@ A ● a rendelkezésre álló jelet mutatja. A szín mellett mindig nézd a pás
 
 ## Pászmacsoportok és osztóhierarchia
 
-A kötéstálca bal és jobb oldala pászma szerint csoportosítja a szálakat. A P1, P2 és további címekre kattintva az adott csoport összecsukható vagy kinyitható. Az D azonosítók osztóbemenetet és osztókimenetet jelölnek.
+A kötéstálca bal és jobb oldala pászma szerint csoportosítja a szálakat. Az oldal tetején a kábelköteg hengere látszik (azonosító, szálszám, útvonal), alatta a pászmák hengerei a pászma színével, azokban a szálak a saját színükkel (12 színes szabvány: kék, narancs, zöld, barna, palaszürke, fehér, piros, fekete, sárga, ibolya, rózsaszín, türkiz). A P1, P2 és további címekre kattintva az adott csoport összecsukható vagy kinyitható; összecsukott pászmánál a kötései szaggatottan a pászma fejlécéhez futnak. A kötések ívelt vonalak, színük a két összekötött szál színe közötti átmenet. A vonalra kattintva a kötés megszűnik; a Visszavonás visszaállítja. Az D azonosítók osztóbemenetet és osztókimenetet jelölnek.
 
 A bal oldali szabad szál vagy első szintű osztókimenet melletti „+ osztó” választóval válaszd ki az inventoriban lévő PLC vagy FBT osztót és a méretét. Egy első szintű osztó közvetlenül optikai szálra kerül. A második szintű osztó egy első szintű osztókimenetre kapcsolódhat. Harmadik szint nem építhető. Leválasztáskor az érintett osztók visszakerülnek az inventoriba; a visszavonáshoz újra rendelkezésre kell állniuk.
 
-A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat, jobb oldalon pedig a kimenő kábel szálait jeleníti meg. Az első szint zöld szegéllyel, a második narancssárga szegéllyel különül el. Egy osztó bemenete a bal oldali szálhoz vagy első szintű kimenethez köthető, kimenete pedig kimenő szálhoz vagy második szintű osztóbemenethez.
+A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat, jobb oldalon pedig a kimenő kábel szálait jeleníti meg. Az osztó kicsi: bal oldalán a bemeneti port, jobb oldalán az N kimeneti port. Az első szint zöld szegéllyel, a második narancssárga szegéllyel különül el. Egy osztó bemenete a bal oldali szálhoz vagy első szintű kimenethez köthető, kimenete pedig kimenő szálhoz vagy második szintű osztóbemenethez.
 
 Kötéstípusok: szál–szál kapcsolat „Átmenő”, szál–osztó vagy osztó–szál kapcsolat „Csatlakozó”. A még nem használt bal oldali szálon a „Vágott kötés” művelet „lezárt” állapotot hoz létre.
 
