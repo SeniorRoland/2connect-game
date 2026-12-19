@@ -1573,6 +1573,57 @@ try {
     .getByRole("button", { name: "Visszavonás" })
     .click();
   assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  // összecsukott pászma: a kötés a cső végéhez fut, és rákattintva bontható
+  const linkIndex = () =>
+    page.evaluate(() =>
+      node("O2").links.findIndex(
+        (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
+      ),
+    );
+  await page
+    .locator("aside .tray3d-paszmak")
+    .getByRole("button", { name: /^P1/ })
+    .first()
+    .click();
+  const folded = await page.evaluate(
+    (i) => {
+      document
+        .querySelector("canvas.tray3d")
+        .scrollIntoView({ block: "nearest" });
+      const h = tray3dHandle();
+      return {
+        collapsed: node("O2").tray.collapsed.includes("0-P1"),
+        end: h.screenPoint("K1·P1·Sz5"),
+        link: h.screenPointOfLink(i),
+      };
+    },
+    await linkIndex(),
+  );
+  assert.equal(folded.collapsed, true);
+  assert.equal(folded.end, null, "összecsukva nincs szálvég");
+  assert.ok(folded.link, "a kötés az összecsukott pászmához is látszik");
+  await page.mouse.click(folded.link.x, folded.link.y);
+  assert.equal(await linked("K1·P1·Sz5", "K2·P1·Sz1"), false);
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Visszavonás" })
+    .click();
+  assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  await page.evaluate(() => trayPaszma("0-P1"));
+  assert.equal(
+    await page.evaluate(() => node("O2").tray.collapsed.includes("0-P1")),
+    false,
+  );
+  // osztókimenet kötése jobb oldali szálra 3D-ben
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter((l) => !l.includes("K2·P1·Sz1"));
+    chosen = "";
+    tray();
+  });
+  await click3d("S1·3");
+  await click3d("K2·P1·Sz1");
+  assert.ok(await linked("S1·3", "K2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
   assert.equal((await view3d()).canvases, 1);
   // nyitás-zárás háromszor: nem halmozódik vászon és WebGL-környezet
   for (let i = 0; i < 3; i++) {
