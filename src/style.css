@@ -562,6 +562,28 @@ footer,
 }
 
 /* Tálca: 2D/3D nézetváltó a panelfejlécben, a 3D jelenet és eszközei. */
+/* szálkötés: az eszköztár a panel fejlécében, a cím után vonallal elválasztva */
+.panel-head .tray-toolbar {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.panel-head > .tool-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 0;
+  background: #789;
+}
+.panel-head .tray-toolbar .icon-btn {
+  width: auto;
+  height: 36px;
+  font-size: 14px;
+}
+.tray-summary {
+  margin: 0 0 8px;
+}
+.tray-summary strong {
+  font-size: 18px;
+}
 .panel-head .view-toggle {
   display: flex;
   gap: 4px;

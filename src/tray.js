@@ -1,6 +1,6 @@
 import { G } from "./state.js";
 import { isFiber, isSplitter } from "./ids.js";
-import { $, sizes, splitterTypes, ui } from "./state.js";
+import { $, sizes, splitterTypes, types, ui } from "./state.js";
 import {
   fib,
   incoming,
@@ -61,6 +61,18 @@ const svgIcon = (body) =>
   body +
   "</svg>";
 const ICON = {
+  // párhuzamos szálpárok 1:1-ben
+  oneToOne: svgIcon(
+    '<path d="M3 6h5M3 12h5M3 18h5M16 6h5M16 12h5M16 18h5" opacity=".45"/><path d="M8 6h8M8 12h8M8 18h8" stroke-dasharray="2 2"/>',
+  ),
+  // kötés bontása: olló a szálon
+  cutPair: svgIcon(
+    '<path d="M2 12h7M15 12h7"/><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5l9 9M8 16.5l9-9"/>',
+  ),
+  // visszavonás: visszakanyarodó nyíl
+  undo: svgIcon(
+    '<path d="M9 5L4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/>',
+  ),
   // két szálköteg, köztük egy kötés: „csak a kötött szálak”
   bound: svgIcon(
     '<path d="M2 6h5M2 12h5M2 18h5M17 6h5M17 12h5M17 18h5" opacity=".45"/><path d="M7 12c4 0 6-6 10-6" stroke-width="2.6"/><circle cx="7" cy="12" r="1.6" fill="currentColor"/><circle cx="17" cy="6" r="1.6" fill="currentColor"/>',
@@ -76,6 +88,9 @@ const ICON = {
 };
 export const trayCableName = (e) => "K" + e.id;
 export const trayCableRoute = (e) => e.a + " → " + e.b;
+// pászma × szál jelölés a kábeltípusból (pl. 2×6)
+export const trayCableSize = (e) =>
+  types[e.k] ? types[e.k][0] + "×" + types[e.k][1] : "";
 export const trayFiberPosition = (f) => {
   let m = /^K[^·]+·P(\d+)·Sz(\d+)$/.exec(f);
   return m ? { p: +m[1], s: +m[2] } : null;
@@ -201,6 +216,8 @@ export function tray() {
             (e.id == selected ? " selected" : "") +
             ">K" +
             e.id +
+            " · " +
+            trayCableSize(e) +
             " · " +
             trayCableRoute(e) +
             "</option>",
@@ -382,32 +399,31 @@ export function tray() {
       "</div></section>"
     );
   }
-  // a kábelköteg hengere; a pászmák hengerei belőle futnak ki
-  function bundle(edge, fibers) {
-    return edge
-      ? '<div class="cable-bundle"><b>C' +
-          edge.id +
-          "</b> " +
-          fibers.length +
-          " szál · " +
-          trayCableRoute(edge) +
-          "</div>"
-      : "";
-  }
   let pairCount = n.links.filter((l) => l[1] != "CUT").length;
   let leftName = leftEdge ? "K" + leftEdge.id : "nincs";
   let rightName = rightEdge ? "K" + rightEdge.id : "nincs";
+  // összegzés a panel tetején; az eszköztár a panel fejlécébe kerül
+  let summary =
+    '<p class="tray-summary"><strong>' +
+    leftName +
+    " és " +
+    rightName +
+    " · " +
+    pairCount +
+    " kötés</strong></p>";
   let toolbar = [
-    "<strong>" +
-      leftName +
-      " és " +
-      rightName +
-      " · " +
-      pairCount +
-      " kötés</strong>",
-    btn("Szabad szálak 1:1", "trayOneToOne"),
-    btn("Kábelpár bontása", "trayCutPair"),
-    btn("Visszavonás", "trayUndoSel"),
+    withAttrs(
+      btn(ICON.oneToOne, "trayOneToOne"),
+      'class="icon-btn" title="Szabad szálak 1:1" aria-label="Szabad szálak 1:1"',
+    ),
+    withAttrs(
+      btn(ICON.cutPair, "trayCutPair"),
+      'class="icon-btn" title="Kábelpár bontása" aria-label="Kábelpár bontása"',
+    ),
+    withAttrs(
+      btn(ICON.undo, "trayUndoSel"),
+      'class="icon-btn" title="Visszavonás" aria-label="Visszavonás"',
+    ),
     '<span class="tool-sep" aria-hidden="true"></span>',
     withAttrs(
       btn(ICON.bound, "traySetFilter"),
@@ -432,13 +448,11 @@ export function tray() {
     ),
   ].join("");
   let leftHeader =
-    "<div class=tray-header><h3>Kiinduló kábel</h3>" +
-    bundle(leftEdge, left) +
+    "<div class=tray-header>" +
     cableOptions(incoming(n), st.left, 0) +
     "</div>";
   let rightHeader =
-    "<div class=tray-header><h3>Csatlakozó kábel</h3>" +
-    bundle(rightEdge, right) +
+    "<div class=tray-header>" +
     cableOptions(
       out(n).filter((e) => e.id != st.left),
       st.right,
@@ -460,14 +474,18 @@ export function tray() {
         (gl ? 'title="Térbeli nézet"' : 'disabled title="Nincs WebGL"'),
     ) +
     "</span>";
+  // fejléc: cím | eszköztár … 2D/3D
+  let head =
+    '<span class="tool-sep" aria-hidden="true"></span><div class="tray-toolbar">' +
+    toolbar +
+    "</div>" +
+    viewToggle;
   if (mode == "3d") {
     // a régi vászon ne szabaduljon fel a panel újrarajzolásakor
     onPanelClose(null);
     panel(
       "Szálkötés · " + G.sel + (n.boxId ? " · " + n.boxId : ""),
-      '<div class="tray-toolbar">' +
-        toolbar +
-        "</div>" +
+      summary +
         '<div class="tray3d-head">' +
         leftHeader +
         rightHeader +
@@ -476,7 +494,7 @@ export function tray() {
         "<p class=tray3d-hint>Kötés: kattints két szálvégre vagy portra, vagy húzd az egyiket a másikra; pászmát pászmára húzva a szabad szálak 1:1-ben kötődnek. Kötésre kattintva bontás. Dupla kattintás a pászmán: nyitás/csukás, üres helyen: alaphelyzet. Jobb gomb: forgatás, középső gomb: mozgatás, görgő: nagyítás.</p>" +
         tray3dChosen(n, splitterChoices) +
         table,
-      viewToggle,
+      head,
     );
     let box = ui.querySelector(".tray3d"),
       state = tray3dState(n, st, leftEdge, left, rightEdge, right);
@@ -505,9 +523,7 @@ export function tray() {
   }
   panel(
     "Szálkötés · " + G.sel + (n.boxId ? " · " + n.boxId : ""),
-    '<div class="tray-toolbar">' +
-      toolbar +
-      "</div>" +
+    summary +
       "<p>Kötődoboz · Válassz bal és jobb oldali kábelt. Húzz vagy kattints végpontokra.</p>" +
       '<div class="tray"><svg></svg><div>' +
       leftHeader +
@@ -533,7 +549,7 @@ export function tray() {
         : "<p>Válassz csatlakozó kábelt.</p>") +
       "</div></div>" +
       table,
-    viewToggle,
+    head,
   );
   ui.classList?.add("wide");
   drawTrayLines(n);

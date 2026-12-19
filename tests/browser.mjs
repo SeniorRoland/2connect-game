@@ -1638,9 +1638,34 @@ try {
   };
   assert.equal(await page.locator("aside .tray3d-paszmak").count(), 0);
   // egy eszköztár: alapgombok | elválasztó | ikonos szűrők; nincs csere/alaphelyzet
-  const bar = page.locator("aside .tray-toolbar");
+  const bar = page.locator("aside .panel-head .tray-toolbar");
+  assert.equal(await bar.count(), 1, "az eszköztár a panel fejlécében");
+  assert.equal(await page.locator("aside .panel-head > .tool-sep").count(), 1);
   assert.equal(await bar.locator(".tool-sep").count(), 1);
-  assert.equal(await bar.locator("button.icon-btn").count(), 2);
+  // minden eszköztárgomb ikon, a nevük (aria-label) a régi felirat
+  assert.equal(await bar.locator("button.icon-btn").count(), 5);
+  for (const name of ["Szabad szálak 1:1", "Kábelpár bontása", "Visszavonás"])
+    assert.equal(
+      (await bar.getByRole("button", { name, exact: true }).innerText()).trim(),
+      "",
+      name + ": ikon, nincs felirat",
+    );
+  // a kábelfejléc csak a legördülő lista, benne a pászma×szál jelölés
+  assert.equal(
+    await page
+      .locator("aside h3", { hasText: /Kiinduló kábel|Csatlakozó kábel/ })
+      .count(),
+    0,
+  );
+  assert.equal(await page.locator("aside .cable-bundle").count(), 0);
+  assert.match(
+    await page
+      .locator("aside .tray-header select")
+      .first()
+      .locator("option:checked")
+      .innerText(),
+    /^K1 · 2×6 · KP → O2$/,
+  );
   assert.equal(
     await page
       .locator("aside")
