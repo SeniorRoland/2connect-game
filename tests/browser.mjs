@@ -1470,6 +1470,67 @@ try {
     .getByRole("button", { name: "Visszavonás" })
     .click();
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  // 2D: a második szintű osztó külön oszlopban, nem az első szintűben; a
+  // bemenetek a forrás magasságában; az osztó kompakt.
+  const geo2d = await page.evaluate(() => {
+    // a próba után pontosan visszaáll (a későbbi esetek erre építenek)
+    window.__before2d = JSON.stringify({
+      sp: node("O2").sp,
+      splitters: node("O2").splitters,
+      links: node("O2").links,
+      carried: g.carried,
+      stock: g.stock,
+      splitFBT: g.splitFBT,
+    });
+    transfer("splitter", 1, 1, 1);
+    trayInstall(2, "S1·3", 1, 1);
+    const box = (id) => document.getElementById(id).getBoundingClientRect(),
+      mid = (r) => (r.top + r.bottom) / 2,
+      card = (id) =>
+        document
+          .getElementById(id)
+          .closest(".splitter")
+          .getBoundingClientRect();
+    return {
+      cols: document.querySelectorAll("aside .tray .split-col").length,
+      nested: !!document
+        .getElementById("S2")
+        .closest(".splitter")
+        .parentElement.closest(".splitter"),
+      s1In: mid(box("S1")) - mid(box("K1·P1·Sz2")),
+      s2In: mid(box("S2")) - mid(box("S1·3")),
+      s2Right: box("S2").left - box("S1·3").right,
+      w: card("S1").width,
+      outH: box("S1·1").height,
+      line: !!document.querySelector("aside .tray svg path.tray-link.split"),
+      splitLines: document.querySelectorAll(
+        "aside .tray svg path.tray-link.split",
+      ).length,
+    };
+  });
+  assert.equal(geo2d.cols, 2, "szintenként egy oszlop");
+  assert.equal(geo2d.nested, false, "nem az első szintű osztón belül");
+  assert.ok(Math.abs(geo2d.s1In) < 3, "S1 a forrásszál magasságában");
+  assert.ok(Math.abs(geo2d.s2In) < 3, "S2 a forráskimenet magasságában");
+  assert.ok(geo2d.s2Right > 10, "S2 jobbra, külön oszlopban");
+  assert.ok(geo2d.w <= 130, "kompakt osztó: " + geo2d.w);
+  assert.ok(geo2d.outH <= 20, "kompakt port: " + geo2d.outH);
+  assert.equal(geo2d.splitLines, 2, "a két Csatlakozó kötés vonala");
+  await page.evaluate(() => {
+    const b = JSON.parse(window.__before2d);
+    Object.assign(node("O2"), {
+      sp: b.sp,
+      splitters: b.splitters,
+      links: b.links,
+    });
+    Object.assign(g, {
+      carried: b.carried,
+      stock: b.stock,
+      splitFBT: b.splitFBT,
+    });
+    tray();
+  });
+  assert.equal(await page.locator("aside .split-col").count(), 1);
   // Kötés húzással és két kattintással, a delegált kezelőkön át.
   const linked = (a, b) =>
     page.evaluate(

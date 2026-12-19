@@ -348,69 +348,80 @@ export function tray() {
       })
       .join("");
   }
-  function splitterCard(i, nested = false) {
+  // Kompakt osztó: fejléc, egy rövid bemeneti port balra, sorszámozott
+  // kimeneti portok jobbra. A második szint külön oszlopba kerül (mint 3D-ben).
+  function splitterCard(i) {
     let d = "S" + (i + 1),
       s = n.sp[i] || 0,
       depth = splitterDepth(n, d),
       inputLink = n.links.find((l) => l[1] == d),
       root = inputLink?.[0] || "";
-    let outputs = Array.from({ length: s }, (_, j) => d + "·" + (j + 1));
-    let outputHtml = outputs
-      .map((f) => {
-        let target = n.links.find((l) => l[0] == f)?.[1];
-        let child = isSplitter(target)
-          ? n.sp[+target.slice(1) - 1]
-            ? splitterCard(+target.slice(1) - 1, true)
-            : ""
-          : "";
-        let splitAdd = depth == 1 && !target ? splitterChoices(f, 2) : "";
-        return (
-          '<button id="' +
-          f +
-          '" class="split-output ' +
-          (G.chosen == f ? "on " : "") +
-          '" data-action="trayPort" data-args=\'' +
-          attrJson([f, 2]) +
-          '\' draggable="true" data-side="2" data-drop>' +
-          f +
-          (target
-            ? "<small>× " + target + "</small>"
-            : "<small>szabad</small>") +
-          splitAdd +
-          "</button>" +
-          child
-        );
-      })
-      .join("");
+    let outputHtml = Array.from({ length: s }, (_, j) => {
+      let f = d + "·" + (j + 1),
+        target = n.links.find((l) => l[0] == f || l[1] == f);
+      target = target ? (target[0] == f ? target[1] : target[0]) : "";
+      return (
+        '<button id="' +
+        f +
+        '" class="split-output' +
+        (G.chosen == f ? " on" : "") +
+        (target ? " used" : "") +
+        '" data-action="trayPort" data-args=\'' +
+        attrJson([f, 2]) +
+        '\' draggable="true" data-side="2" data-drop title="' +
+        f +
+        (target ? " → " + target : " · szabad") +
+        '">' +
+        (j + 1) +
+        "</button>"
+      );
+    }).join("");
     let meta = n.splitters?.[i] || { id: d, tech: "OSZTÓ", size: s };
     return (
       '<section class="splitter level-' +
       depth +
-      (nested ? " nested" : "") +
-      '"><h3><span class="level-badge">SZINT ' +
-      depth +
-      "</span> " +
+      '" data-splitter="' +
       d +
-      " · " +
+      '" data-source="' +
+      root +
+      '"><h3><span class="level-badge">' +
+      d +
+      "</span>" +
       meta.tech +
-      " · 1:" +
+      " 1:" +
       s +
-      '</h3><button id="' +
+      '<span class="unlink" data-action="trayRemoveSplitter" data-args="[' +
+      i +
+      ']" title="Osztó leválasztása">×</span></h3><div class="split-body"><button id="' +
       d +
-      '" class="split-input" data-action="trayPort" data-args=\'' +
+      '" class="split-input' +
+      (G.chosen == d ? " on" : "") +
+      '" data-action="trayPort" data-args=\'' +
       attrJson([d, 2]) +
-      "'>" +
+      "' title=\"" +
       d +
       " bemenet · " +
       (root || "szabad") +
-      '<span class="unlink" data-action="trayRemoveSplitter" data-args="[' +
-      i +
-      ']" title="Osztó leválasztása">×</span></button>' +
-      '<div class="split-outs">' +
+      '">be</button><span class="split-shape" aria-hidden="true"></span><div class="split-outs">' +
       outputHtml +
-      "</div></section>"
+      "</div></div></section>"
     );
   }
+  let splitIdx = (lv) =>
+    n.sp.map((_, i) => i).filter((i) => splitterDepth(n, "S" + (i + 1)) == lv);
+  let lv2 = splitIdx(2);
+  let splitCols =
+    '<div class="split-cols"><div class="split-col" data-level="1">' +
+    splitIdx(1)
+      .map((i) => splitterCard(i))
+      .join("") +
+    "</div>" +
+    (lv2.length
+      ? '<div class="split-col" data-level="2">' +
+        lv2.map((i) => splitterCard(i)).join("") +
+        "</div>"
+      : "") +
+    "</div>";
   let pairCount = n.links.filter((l) => l[1] != "CUT").length;
   let leftName = leftEdge ? "K" + leftEdge.id : "nincs";
   let rightName = rightEdge ? "K" + rightEdge.id : "nincs";
@@ -560,19 +571,7 @@ export function tray() {
       leftHeader +
       (left.length ? groupFibers(left, 0) : "<p>Válassz kiinduló kábelt.</p>") +
       "</div><div><h3>Osztók</h3>" +
-      n.sp
-        .map((s, i) => i)
-        .filter((i) => splitterDepth(n, "S" + (i + 1)) == 1)
-        .sort((a, b) => {
-          let selected = (i) =>
-            n.links.some(
-              (l) =>
-                l[1] == "S" + (i + 1) && l[0].startsWith("K" + st.left + "·"),
-            );
-          return Number(selected(b)) - Number(selected(a));
-        })
-        .map((i) => splitterCard(i))
-        .join("") +
+      splitCols +
       "</div><div>" +
       rightHeader +
       (right.length
@@ -758,15 +757,46 @@ function trayAnchor(id) {
     element.closest("details:not([open])")?.querySelector("summary") || element
   );
 }
+// A 2D osztókártyák függőleges helye: a bemenet a forrás (szál vagy
+// osztókimenet) magasságában; ütközéskor az alsó lejjebb csúszik. Forrás
+// nélkül a kártya az oszlop aljára kerül. Szintenként, sorban (a 2. szint az
+// 1. szintű kimenetekhez igazodik).
+function alignSplitters2d() {
+  for (const col of ui.querySelectorAll(".tray .split-col")) {
+    const cards = [...col.querySelectorAll(".splitter")];
+    cards.forEach((c) => (c.style.top = "0px"));
+    const top0 = col.getBoundingClientRect().top;
+    const items = cards.map((c) => {
+      const src = c.dataset.source && trayAnchor(c.dataset.source),
+        inp = c.querySelector(".split-input").getBoundingClientRect(),
+        off = (inp.top + inp.bottom) / 2 - c.getBoundingClientRect().top;
+      let want = null;
+      if (src) {
+        const r = src.getBoundingClientRect();
+        want = (r.top + r.bottom) / 2 - top0 - off;
+      }
+      return { c, want, h: c.offsetHeight };
+    });
+    items.sort((p, q) => (p.want ?? Infinity) - (q.want ?? Infinity));
+    let floor = 0;
+    for (const it of items) {
+      const y = Math.max(it.want ?? floor, floor);
+      it.c.style.top = y + "px";
+      floor = y + it.h + 6;
+    }
+    col.style.minHeight = floor + "px";
+  }
+}
 export function drawTrayLines(n) {
-  let svg = ui.querySelector(".tray > svg"),
-    r = svg?.getBoundingClientRect();
+  let svg = ui.querySelector(".tray > svg");
   if (!svg) return;
+  alignSplitters2d();
+  let r = svg.getBoundingClientRect();
   let defs = "",
     paths = "";
   n.links.forEach((l, i) => {
     let [f, t, type] = l;
-    if (t == "CUT" || (isSplitter(f) && isSplitter(t))) return;
+    if (t == "CUT") return;
     let p = trayAnchor(f),
       q = trayAnchor(t);
     if (!p || !q) return;

@@ -257,3 +257,49 @@ test("a kötés kikerüli az útjába eső osztót, a szabad út egyenes marad",
   const far = l.links.find((k) => k.index == 3);
   assert.equal(far.via.length, 0, "távoli kötésnél nincs kerülés");
 });
+test("ugyanazt az osztót kerülő kötések külön sávon futnak, nem fedik egymást", () => {
+  const l = L({
+    ...two,
+    links: [
+      ...two.links,
+      ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],
+      ["K1·P1·Sz2", "K2·P1·Sz2", "Átmenő"],
+      ["K1·P1·Sz3", "K2·P1·Sz3", "Átmenő"],
+    ],
+  });
+  const ks = [2, 3, 4].map((i) => l.links.find((k) => k.index == i));
+  assert.ok(ks.every((k) => k.via.length >= 2));
+  // az S1 fölötti szakaszok magassága páronként legalább egy sávnyi távolságra
+  const s1 = l.splitters.find((s) => s.id == "S1");
+  const yAt = (k) =>
+    k.via.find((p) => p[0] >= s1.x0 - 0.2 && p[0] <= s1.x1 + 0.2)[1];
+  const ys = ks.map(yAt).sort((a, b) => a - b);
+  for (let i = 1; i < ys.length; i++)
+    assert.ok(ys[i] - ys[i - 1] >= 0.025, "külön sáv: " + ys.join(", "));
+});
+test("a nézet befoglalója a kerülő kötéseket is tartalmazza", () => {
+  const l = L({
+    ...two,
+    links: [...two.links, ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"]],
+  });
+  const b = layoutBounds(l),
+    k = l.links.find((x) => x.index == 2);
+  for (const p of k.via) assert.ok(p[1] <= b.maxY && p[1] >= b.minY);
+});
+test("a sávok sorrendje a kiindulási magasságot követi (nem keresztezik egymást)", () => {
+  const l = L({
+    ...two,
+    links: [
+      ...two.links,
+      ["K1·P1·Sz3", "K2·P1·Sz3", "Átmenő"],
+      ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],
+    ],
+  });
+  const s1 = l.splitters.find((s) => s.id == "S1");
+  const yAt = (i) =>
+    l.links
+      .find((k) => k.index == i)
+      .via.find((p) => p[0] >= s1.x0 - 0.2 && p[0] <= s1.x1 + 0.2)[1];
+  // Sz1 magasabbról jön, mint Sz3: felül a külsőbb (magasabb) sávon fut
+  assert.ok(yAt(3) > yAt(2));
+});
