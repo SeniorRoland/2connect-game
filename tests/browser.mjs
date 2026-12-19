@@ -1429,6 +1429,31 @@ try {
     sel = "O2";
     tray();
   });
+  // 2D: a sor műveletei ikonok (nincs „vágott” / „+ osztó” felirat)
+  const rowIcons = await page.evaluate(() => {
+    const row = document.querySelector('[id="K1·P1·Sz2"]');
+    return {
+      cut: row.querySelectorAll(".cut-action svg").length,
+      split: row.querySelectorAll(".splitter-toggle svg").length,
+      text: [...row.querySelectorAll(".cut-action, .splitter-toggle")]
+        .map((e) => e.textContent.trim())
+        .join(""),
+    };
+  });
+  assert.deepEqual(rowIcons, { cut: 1, split: 1, text: "" });
+  // 2D: a kijelölt szál mellett helyzetérzékeny menü
+  await page.locator('[id="K1·P1·Sz2"] .fiber-line').click();
+  const menu2d = page.locator("aside .tray .tray-menu");
+  assert.ok(await menu2d.isVisible(), "a kijelölt szálnak menüje van");
+  assert.equal(
+    await menu2d.getByRole("menuitem", { name: "Vágottként jelölés" }).count(),
+    1,
+  );
+  assert.ok(
+    (await menu2d.getByRole("menuitem", { name: /FBT 1:4/ }).count()) == 1,
+  );
+  await page.locator('[id="K1·P1·Sz2"] .fiber-line').click();
+  assert.equal(await page.locator("aside .tray-menu").count(), 0);
   await page.locator('[id="K1·P1·Sz2"] .splitter-toggle').click();
   await page
     .locator('aside .splitter-add[data-source="K1·P1·Sz2"]')
@@ -1784,6 +1809,34 @@ try {
   assert.ok(vs.panX > 0 && vs.panY > 0, "pásztázás: " + JSON.stringify(vs));
   assert.equal(vs.yaw, 0, "a középső gomb nem forgat");
   await page.evaluate(() => tray3dHandle().resetView());
+  // 3D: a kijelölt szálvég mellett helyzetérzékeny menü; vágott jelölés innen
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter((l) => !l.includes("K1·P1·Sz4"));
+    chosen = "";
+    tray();
+  });
+  await click3d("K1·P1·Sz4");
+  const menu3d = page.locator("aside .tray3d .tray-menu");
+  assert.ok(await menu3d.isVisible(), "3D menü a kijelölt szálnál");
+  const near = await page.evaluate(() => {
+    const m = document
+        .querySelector("aside .tray3d .tray-menu")
+        .getBoundingClientRect(),
+      p = tray3dHandle().screenPoint("K1·P1·Sz4");
+    // a végpont és a menü téglalapjának legközelebbi pontja közti távolság
+    const dx = Math.max(m.left - p.x, 0, p.x - m.right),
+      dy = Math.max(m.top - p.y, 0, p.y - m.bottom);
+    return Math.hypot(dx, dy);
+  });
+  assert.ok(near < 40, "a menü a szálvég mellett: " + near);
+  await menu3d.getByRole("menuitem", { name: "Vágottként jelölés" }).click();
+  assert.ok(
+    await page.evaluate(() =>
+      node("O2").links.some((l) => l[0] == "K1·P1·Sz4" && l[1] == "CUT"),
+    ),
+  );
+  assert.equal(await page.locator("aside .tray-menu").count(), 0);
+  assert.equal(await page.evaluate(() => chosen), "");
   // nyitás-zárás háromszor: nem halmozódik vászon és WebGL-környezet
   for (let i = 0; i < 3; i++) {
     await page.locator("aside .panel-head button[data-action=hide]").click();
