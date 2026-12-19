@@ -353,9 +353,12 @@ function plateCubes([x0, y0, x1, y1, level]) {
 }
 // A terep és az utak kockái abszolút magassággal; az alaprajz statikus, ezért
 // egyszer készülnek el, a rajzolás csak válogat közülük.
-let statics, reach;
+// `solid`: soha nem áttetsző (rámpa, lépcső, támfal, rámpafal). A rámpa
+// dőlt burkolata alatt a töltés lépcsős szeletei, a támfal mögött a terasz
+// zöld oldala van: áttetszőként ezek látszottak és villództak (12. szakasz).
+let statics, reach, solid = false;
 function put(x, y, h, a, b, l, col, r = 0, tx = 0, ty = 0) {
-  statics.push([x, y, h, a, b, l, col, r, reach, tx, ty]);
+  statics.push([x, y, h, a, b, l, col, r, reach, tx, ty, solid]);
 }
 function staticCubes() {
   if (statics) return statics;
@@ -366,18 +369,20 @@ function staticCubes() {
   for (const plate of terracePlates()) plateCubes(plate);
   reach = Infinity;
   reach = 0.6;
+  solid = true;
   for (const wall of wallSegments()) terraceWall(wall);
   for (const r of LAYOUT.ramps) {
     if (r.stairs) drawStairs(r);
     else drawRamp(r);
     rampSides(r);
   }
+  solid = false;
   roadCubes();
   return statics;
 }
 // Teraszok, támfalak, rámpák, lépcsők és utak a kamera közelében (FPS-ben a
 // messzi sugárral, mint az épületek). A szerelő talajánál 0,1-gyel magasabb
-// kis kocka (a felső terasz peremcellái, támfal, rámpa, út) áttetsző, ha
+// kis kocka (a felső terasz peremcellái, út) áttetsző, ha
 // takarja őt; a nagy, összevont teraszlapok a faltól messze vannak.
 // A `blocks([x, y, a, hu, hv], h)` a téglalap alapú tárgy takarásának próbája
 // (renderer.js, occlusion.js sightBlocked).
@@ -388,6 +393,7 @@ export function drawTerrain(near, blocks = () => false) {
     if (c[8] == Infinity || near(c[0], c[1], c[8], FAR)) {
       const top = c[2] + c[5];
       G.fading =
+        !c[11] &&
         c[8] <= 1 &&
         top - meH > 0.1 &&
         blocks([c[0], c[1], 0, c[3], c[4]], top - groundH(c[0], c[1]));
