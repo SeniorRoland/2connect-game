@@ -37,6 +37,7 @@ import {
   trayUndo,
 } from "./tray.js";
 import { fault } from "./menu.js";
+import { setVolume } from "./audio.js";
 
 export const actions = {
   hide,
@@ -74,6 +75,7 @@ export const actions = {
   },
   trayCable,
   trayTableFilter,
+  setVolume,
 };
 
 const argsOf = (element) =>

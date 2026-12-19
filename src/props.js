@@ -845,6 +845,8 @@ const models = {
       m(0.4 + s * 0.3, 0.5, 0.095, 0.008, 0.02, 0.06, metal);
   },
 };
+// Közlekedő autó (ambient.js): ugyanaz a kombi, mint a parkolóban.
+export const drawCar = (m, i) => models.car(m, null, i);
 // A díszletek a kamera közelében (FPS-ben a nagyok a messzi sugárig), a
 // takarásban részt véve. A talajszintű
 // burkolat (tér, parkoló) nem válik áttetszővé.

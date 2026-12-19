@@ -8,6 +8,8 @@ import { watchFrame } from "./quality.js";
 import { renderHelp } from "./help.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
+import { stepAmbient, trafficBlocks } from "./ambient.js";
+import { audioTick } from "./audio.js";
 import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
@@ -80,6 +82,11 @@ export function moveTo(p, prev) {
     Math.abs(q.x) < mapHalf &&
     Math.abs(q.y) < mapHalf &&
     terrainAllows(G.me, q, G.ride, a, prev) &&
+    // közlekedő autóba nem megy bele (ha épp benne áll, kiléphet)
+    !(
+      trafficBlocks(q, G.ride ? 0.2 : 0.05) &&
+      !trafficBlocks(G.me, G.ride ? 0.2 : 0.05)
+    ) &&
     !G.g.nodes.some(
       (n) =>
         "HK".includes(n.t) &&
@@ -198,6 +205,8 @@ export function frame(time) {
       ? G.angle
       : turnToward(G.facing, G.angle, dt);
   walk(dt);
+  stepAmbient(dt);
+  audioTick(dt);
   updateCharacters(dt);
   if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
   if (G.view == "map") map();
@@ -275,7 +284,7 @@ export function frame(time) {
           : G.ride
             ? "W S　Mozgás　 A D　Kormányzás"
             : "W A S D　Mozgás a képernyő irányában　 Shift　Futás　 ← → Forgatás　 Húzás　Körülnézés") +
-        "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Súgó　 O　Menü";
+        "　 V　Nézet　 I　Inventori　 M　Térkép　 N　Hang　 H　Súgó　 O　Menü";
   // a billentyű és a felirata közt nem tördel, csak a párok között
   document.querySelector("footer").innerHTML = footHtml.replace(
     /　(?! )/g,

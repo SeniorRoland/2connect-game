@@ -10,6 +10,7 @@ import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
+import { toggleMute } from "./audio.js";
 import { release } from "./pointer.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
@@ -69,6 +70,7 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "0") zoomReset();
   if (k == "h") toggleHelp();
   if (k == "o") menu();
+  if (k == "n") say(toggleMute() ? "Hang némítva" : "Hang bekapcsolva");
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
   if (k == "e") useKey();
