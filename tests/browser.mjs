@@ -1980,7 +1980,7 @@ try {
     const terrainColors = new Set([
         0x91c972, 0x9a948a, 0x8c867c, 0xa7a196, 0xc2bcb0,
       ]),
-      faded = (at) => {
+      faded = (at, colors = terrainColors) => {
         const calls = [],
           original = cube;
         Object.assign(G, {
@@ -1998,11 +1998,22 @@ try {
         } finally {
           cube = original;
         }
-        return calls.filter(([c, f]) => f && terrainColors.has(c)).length;
+        return calls.filter(([c, f]) => f && colors.has(c)).length;
       };
     out.fade = {
       wall: faded({ x: 13.5, y: -4.8 }),
       open: faded({ x: 2.4, y: 13 }),
+      // 12. szakasz: a rámpa burkolata és töltése sosem áttetsző (alatta a
+      // lépcsős töltés látszott), a támfal és a rámpa oldalfala sem (mögötte
+      // átlátszott a zöld terasz és villódzott)
+      rampSurface: faded(
+        { x: 2, y: -3.5 },
+        new Set([0xded6bf, 0xf3efe4, 0x687889]),
+      ),
+      stones: faded(
+        { x: 13.5, y: -4.8 },
+        new Set([0x9a948a, 0x8c867c, 0xa7a196, 0xc2bcb0]),
+      ),
     };
     stage({ x: 2.4, y: 13 });
     park();
@@ -2092,6 +2103,8 @@ try {
     "terasz takarása: " + JSON.stringify(terrainMoves.fade),
   );
   assert.equal(terrainMoves.fade.open, 0, "nyílt terepen nincs áttetsző terep");
+  assert.equal(terrainMoves.fade.rampSurface, 0, "a rámpa burkolata nem áttetsző");
+  assert.equal(terrainMoves.fade.stones, 0, "a támfal nem áttetsző");
   assert.equal(terrainMoves.classicVan, 0);
   assert.ok(
     terrainMoves.classicX < 5.65,
