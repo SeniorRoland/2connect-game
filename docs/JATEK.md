@@ -30,7 +30,7 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 | F | Beszállás az autó közelében vagy kiszállás |
 | B | Hátsó ajtó nyitása vagy zárása gyalog az autó mögött; izometrikus nézetben a raktárpanel is megnyílik |
 | I | Inventori megtekintése; eszköz kiválasztása a slotra dupla kattintással |
-| E | FPS-ben a célzott raktári tároló választója; egyébként kiválasztott eszköz használata vagy vizsgálat |
+| E | Helyzettől függően: FPS-ben a célzott raktári tároló választója; hálózati pontnál a kiválasztott eszköz használata, üres kézzel kábel indítása (egy kábeltípusnál azonnal, többnél kábelválasztó) vagy vizsgálat; pont nélkül az autó hátuljánál a hátsó ajtó nyitása, illetve izometrikusan a raktérpanel |
 | X | Kábellehelyezés megszakítása, a kábel az inventoriban és kézben marad |
 | T | Kötéstálca a közeli doboznál |
 | M | Térkép megnyitása és bezárása |
@@ -88,7 +88,11 @@ Az autóba csak azon a szinten lehet beszállni, ahol áll (rámpán a kocsi mel
 K a központ, O az oszlop, A az akna, H a ház. A kék nyíl a játékos. Zöld ponton van jel, szürke ponton nincs. A sárga kábel jel nélküli, a piros szakasz szakadt. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak szürkék.
 
 Az oszlop és az akna közötti kábel az oszlop akna felőli oldalán ereszkedik le, majd a föld alatt éri el az aknát. A föld alatti szakaszt a talaj eltakarja; a nyomvonala a térképen követhető.
-Betáplált aknából másik, szabad aknába is lehelyezhető kábel. Ez végig a föld alatt halad; mindkét fedél szélén sárga jel mutat a másik akna felé. A szálak összekötéséhez továbbra is kötődoboz szükséges.
+Betáplált aknából másik, szabad aknába is lehelyezhető kábel. Ez végig a föld alatt halad. Az akna fedelén minden kábelnek iránya van: az aknából kimenő kábelt sárga nyíl, a beérkezőt szürke jel mutatja a másik vég felé.
+
+Aknából házba vezetett bekötésnél a kábel a föld alatt fut a ház akna felőli faláig; ott egy vékony cső hozza fel a falon levő kis bekötődobozba.
+
+Üres kézzel E-t nyomva a központnál vagy betáplált pontnál a kábel indul: ha egyféle kábel van nálad, azonnal, ha többféle, a kábelválasztó nyílik, ahol a slotra duplán kattintva (vagy az Indítás gombbal) választasz. A választóból a pont vizsgálata is elérhető. A szálak összekötéséhez továbbra is kötődoboz szükséges.
 Az aknába telepített kötődoboz a fedélen látható türkiz keresztet kap, maga a berendezés nem áll ki az aknából.
 
 H alatt szimulálj hibát egy működő hálózaton. M-mel térj vissza. Üres kézzel menj a piros szakasz egyik végéhez, E, majd Szakadás javítása. Ha valamit tartasz, B alatt tedd vissza. Ellenőrizd újra a térképet. Ha a ház szürke marad, kövesd visszafelé a kötéseket, az osztó betápját és a további hibákat.

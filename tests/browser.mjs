@@ -932,6 +932,28 @@ try {
     .click();
   assert.equal(await drivingPage.evaluate(() => start), null);
   assert.equal(await drivingPage.evaluate(() => g.carried.cables[0]), 1);
+  // helyzetfüggő E: üres kézzel, két kábeltípussal a kábelválasztó nyílik,
+  // a slotra duplán kattintva a kábel a közeli pontról indul
+  await drivingPage.evaluate(() => {
+    equip("none", 0);
+    g.carried.cables[2] = 1;
+    const k = node("K");
+    me = { x: k.x + 0.25, y: k.y };
+    near = k;
+    useKey();
+  });
+  assert.equal(await drivingPage.evaluate(() => view), "chooser");
+  assert.equal(await drivingPage.locator("aside .slot").count(), 2);
+  await drivingPage.locator('aside .slot[data-code="2×6"]').dblclick();
+  assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
+    start: "K",
+    hand: "Kábel 2×6",
+  });
+  await drivingPage.evaluate(() => {
+    cancelCable();
+    equip("none", 0);
+    g.carried.cables[2] = 0;
+  });
   await drivingPage.reload();
   await drivingPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
@@ -1153,10 +1175,17 @@ try {
       g.edges = savedEdges;
     }
   });
-  assert.equal(pitMarkers.a.length, 4);
+  // fedél, doboz (2), a bejövő O1 szürke jele, a kimenő sárga jel nyílheggyel (3)
+  assert.equal(pitMarkers.a.length, 7);
   assert.equal(pitMarkers.b.length, 2);
   assert.equal(pitMarkers.removed.length, 3);
-  let markA = pitMarkers.a[3],
+  assert.equal(pitMarkers.a[3][6], 0x9aa7b0);
+  assert.deepEqual(
+    pitMarkers.a.slice(4).map((part) => part[6]),
+    [0xffc247, 0xffc247, 0xffc247],
+  );
+  assert.equal(pitMarkers.b[1][6], 0x9aa7b0);
+  let markA = pitMarkers.a[4],
     markB = pitMarkers.b[1];
   assert.ok(markA[0] > 0 && markA[1] > 0);
   assert.ok(markB[0] < 2 && markB[1] < 1);
@@ -1244,7 +1273,7 @@ try {
     me.x = van.x - 0.5 * Math.cos(van.a);
     me.y = van.y - 0.5 * Math.sin(van.a);
   });
-  await page.keyboard.press("b");
+  await page.keyboard.press("e");
   assert.equal(await page.evaluate(() => doorOpen), true);
   await page.waitForFunction(() =>
     vehicleDoors.every(({ hinge }) => hinge.rotation.z !== 0),

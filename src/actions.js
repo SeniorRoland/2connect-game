@@ -14,6 +14,7 @@ import {
   showCarried,
   transfer,
   dropSlot,
+  inspectNear,
 } from "./equipment.js";
 import {
   tray,
@@ -43,6 +44,7 @@ export const actions = {
   showCarried,
   cancelCable,
   equip,
+  inspectNear,
   equipAndAct,
   tray,
   repair,

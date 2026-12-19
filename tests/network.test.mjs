@@ -754,3 +754,57 @@ test("A szerelő arca finoman fordul be, a rövidebb irányba", () => {
   let b = turnToward((170 * Math.PI) / 180, (-170 * Math.PI) / 180, 0.05);
   assert.ok(Math.abs(wrap(b)) > (170 * Math.PI) / 180);
 });
+// 6. szakasz: helyzetfüggő E és kábelválasztás
+test("Üres kézzel E: egyetlen kábeltípusnál azonnal indul a kábel", () => {
+  let a = inventorySetup();
+  a.g.carried.cables = [0, 0, 2, 0];
+  a.setNear("K");
+  a.act();
+  assert.equal(a.getStart(), "K");
+  assert.equal(a.getHand(), "Kábel 2×6");
+  assert.equal(a.g.tool, 2);
+});
+test("Üres kézzel E: több kábeltípusnál a kábelválasztó nyílik, nem indul kábel", () => {
+  let a = inventorySetup();
+  a.g.carried.cables = [1, 0, 2, 0];
+  a.setNear("K");
+  a.act();
+  assert.equal(a.getStart(), null);
+  assert.equal(a.getHand(), "");
+  assert.equal(G.view, "chooser");
+  // a választóból indítva a kábel a közeli pontról indul
+  a.equipAndAct("cable", 0);
+  assert.equal(a.getStart(), "K");
+  assert.equal(a.getHand(), "Kábel 1×1");
+});
+test("Üres kézzel E: háznál, betáplálatlan pontnál vagy kábel nélkül vizsgálat", () => {
+  let a = inventorySetup();
+  a.g.carried.cables = [0, 1, 0, 0];
+  for (const id of ["H4", "O1"]) {
+    a.setNear(id);
+    a.act();
+    assert.equal(a.getStart(), null, id);
+    assert.equal(G.view, "node", id);
+  }
+  a.g.carried.cables = [0, 0, 0, 0];
+  a.setNear("K");
+  a.act();
+  assert.equal(G.view, "node");
+});
+test("E az autó hátuljánál, pont nélkül: kinyitja a hátsó ajtót", () => {
+  let a = inventorySetup();
+  a.setDoor(false);
+  G.mode = 1;
+  a.useKey();
+  assert.equal(G.doorOpen, true);
+  // nyitott ajtónál izometrikusan a raktérpanel nyílik, nem zárja be
+  G.mode = 2;
+  a.useKey();
+  assert.equal(G.doorOpen, true);
+  assert.equal(G.view, "bag");
+  // pont közelében a pont az elsődleges
+  a.setNear("K");
+  a.g.carried.cables = [0, 0, 0, 0];
+  a.useKey();
+  assert.equal(G.view, "node");
+});

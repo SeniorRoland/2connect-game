@@ -11,7 +11,7 @@ import {
 } from "./network.js";
 import { attrJson, btn, hide, save, say } from "./runtime.js";
 import { itemIcon, slotList, slotOfHand } from "./slots.js";
-import { cargoLabel } from "./vehicle.js";
+import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
 
@@ -117,7 +117,11 @@ function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
     '"' +
     (s.count ? ' draggable="true"' : "") +
     (dbl && s.count
-      ? ' data-dbl="equip" data-args=\'' + attrJson([s.kind, s.i]) + "'"
+      ? ' data-dbl="' +
+        (dbl === true ? "equip" : dbl) +
+        "\" data-args='" +
+        attrJson([s.kind, s.i]) +
+        "'"
       : "") +
     ">" +
     itemIcon(s) +
@@ -273,9 +277,59 @@ export function act() {
       G.start = null;
       say("Kábel rögzítve");
     }
-  } else inspect(n);
+  } else {
+    // Üres kéz: betáplált pontnál (vagy a központnál) a kábel indul.
+    // Egy kábeltípusnál azonnal, többnél a kábelválasztó nyílik.
+    let carried = types
+      .map((t, i) => i)
+      .filter((i) => G.g.carried.cables[i] > 0);
+    if (n.t != "H" && (n.t == "K" || incoming(n).length) && carried.length) {
+      if (carried.length > 1) return chooseCable(n);
+      equip("cable", carried[0]);
+      return act();
+    }
+    inspect(n);
+  }
   trace();
   save();
+}
+// Kábelválasztó: az inventori kábelslotjai; dupla kattintás (vagy a slot
+// gombja) a közeli pontról indítja a kábelt.
+export function chooseCable(n) {
+  G.sel = n.id;
+  G.view = "chooser";
+  panel(
+    "Kábel választása · " + n.id,
+    "<p>Melyik kábelt húzod innen? Kattints duplán a slotjára.</p>" +
+      '<div class="slots">' +
+      slotList(G.g, "carried", "cable")
+        .filter((s) => s.count)
+        .map((s) =>
+          slotHtml(s, "carried", {
+            dbl: "equipAndAct",
+            extra: btn("Indítás", "equipAndAct", s.kind, s.i),
+          }),
+        )
+        .join("") +
+      "</div>" +
+      btn("Pont vizsgálata", "inspectNear"),
+  );
+}
+export function inspectNear() {
+  if (G.near) inspect(G.near);
+}
+// Az E billentyű a helyzettől függően: a célzott raktári tároló (FPS),
+// a közeli hálózati pont, végül az autó hátulja (ajtónyitás, raktérpanel).
+export function useKey() {
+  if (G.ride) return;
+  let cargo =
+    G.mode == 1 && G.doorOpen && nearRear() && !G.start ? cargoTarget() : null;
+  if (cargo) return inventory(cargo);
+  if (G.near) return markWork(act);
+  if (!G.start && nearRear()) {
+    if (!G.doorOpen) return openCargo();
+    if (G.mode == 2) return inventory(null);
+  }
 }
 export function inspect(n) {
   G.sel = n.id;

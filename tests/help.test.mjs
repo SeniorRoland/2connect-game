@@ -58,3 +58,9 @@ test("térképen jelmagyarázat és visszalépés", () => {
   assert.match(t, /Zöld/);
   assert.match(t, /M vissza/);
 });
+test("helyzetfüggő E: kábelindítás a ponton, ajtó az autó hátuljánál", () => {
+  assert.match(text({ near: { id: "K", t: "K" } }), /E K: kábel indítása/);
+  assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
+  assert.match(text({ nearRear: true }), /E hátsó ajtó, raktér/);
+  assert.doesNotMatch(text({}), /^E /m);
+});

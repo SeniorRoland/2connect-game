@@ -2,7 +2,14 @@ import * as THREE from "three";
 import { G } from "./state.js";
 import { renderer } from "./scene3d.js";
 import { c } from "./state.js";
-import { roadDistance, roadHalf, roads, shoulderHalf } from "./town.js";
+import {
+  lotDistance,
+  roadDistance,
+  roadHalf,
+  roads,
+  shoulderHalf,
+} from "./town.js";
+import { pitMarks, wallPoint } from "./drop.js";
 import {
   apartmentCount,
   houseFloors,
@@ -236,6 +243,13 @@ export function drawCable(a, b, color, temporary = false) {
     underground(bottom, pit, color);
     return;
   }
+  if (
+    !temporary &&
+    ((a.t == "A" && b.t == "H") || (a.t == "H" && b.t == "A"))
+  ) {
+    houseDrop(a.t == "A" ? a : b, a.t == "H" ? a : b, color);
+    return;
+  }
   // Légkábel és a többi: a végek a saját talajuk fölött, belógással. Alsó
   // korlát a minta és a szomszéd minták talaja fölött 0,03, így a támfal
   // pereménél sem vág a terasz földjébe.
@@ -264,33 +278,62 @@ export function drawCable(a, b, color, temporary = false) {
   }
 }
 
+// Akna–ház bekötés: a föld alatt a ház akna felőli faláig, ott egy cső hozza
+// fel a kábelt a falon levő kis dobozba.
+function houseInside(house) {
+  if (house.lot != null && isNewTown())
+    return (x, y) => lotDistance(house.lot, x, y) <= 0;
+  const half =
+    0.18 * (apartmentCount(house) > 1 ? 0.68 : 0.54) * (house.houseSize || 1);
+  return (x, y) => Math.abs(x - house.x) < half && Math.abs(y - house.y) < half;
+}
+function houseDrop(pit, house, color) {
+  const wall = wallPoint(house, pit, houseInside(house), 0.02),
+    ground = groundH(wall.x, wall.y),
+    top = ground + endHeight(house) * 0.8;
+  // cső: szürke henger-szerű hasáb a talajtól a dobozig
+  cube(wall.x, wall.y, ground, 0.016, 0.016, top - ground, 0x8a949c);
+  // a ház kis bekötődoboza a cső tetején
+  const r = Math.atan2(pit.y - house.y, pit.x - house.x);
+  cube(wall.x, wall.y, top, 0.03, 0.05, 0.06, 0xd8dde0, r);
+  underground({ x: wall.x, y: wall.y, h: ground - 0.06 }, pit, color);
+}
 export function drawPit(n) {
   cube(n.x, n.y, 0.005, 0.14, 0.14, 0.02, 0x273342);
   if (n.box) {
     cube(n.x, n.y, 0.025, 0.065, 0.01, 0.002, 0x14b8ac);
     cube(n.x, n.y, 0.025, 0.01, 0.065, 0.002, 0x14b8ac);
   }
-  for (let e of [...incoming(n), ...out(n)]) {
-    let other = node(e.a == n.id ? e.b : e.a);
-    if (other.t != "A") continue;
-    let dx = other.x - n.x,
-      dy = other.y - n.y,
-      length = Math.hypot(dx, dy);
-    if (!length) continue;
-    let ux = dx / length,
-      uy = dy / length,
+  // minden kábel irányjelet kap a fedélen; az aknából kimenő nyílheggyel
+  for (const { angle, out: outgoing } of pitMarks(
+    n,
+    [...incoming(n), ...out(n)],
+    node,
+  )) {
+    const ux = Math.cos(angle),
+      uy = Math.sin(angle),
       end = 0.13 / Math.max(Math.abs(ux), Math.abs(uy)),
-      middle = end - 0.03;
+      middle = end - 0.04,
+      col = outgoing ? 0xffc247 : 0x9aa7b0;
     cube(
       n.x + ux * middle,
       n.y + uy * middle,
       0.028,
-      0.03,
-      0.009,
+      0.05,
+      0.011,
       0.004,
-      0xffc247,
-      Math.atan2(dy, dx),
+      col,
+      angle,
     );
+    if (outgoing)
+      for (const side of [-1, 1]) {
+        // nyílhegy: a kifelé eső csúcsból hátrafelé futó két szár
+        const back = angle + Math.PI + side * 0.6,
+          tip = middle + 0.03,
+          px = n.x + ux * tip + Math.cos(back) * 0.014,
+          py = n.y + uy * tip + Math.sin(back) * 0.014;
+        cube(px, py, 0.028, 0.03, 0.009, 0.004, col, back);
+      }
   }
 }
 
