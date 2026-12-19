@@ -535,3 +535,69 @@ footer,
 .tray > div:last-child .fiber .cut-marker {
   margin: 0 auto 0 0;
 }
+
+/* Tálca: 2D/3D nézetváltó a panelfejlécben, a 3D jelenet és eszközei. */
+.panel-head .view-toggle {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.panel-head .view-toggle button {
+  width: auto;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.panel-head .view-toggle button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tray3d-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.tray3d-head h3 {
+  color: #65efc5;
+  margin: 4px 4px 6px;
+}
+.tray3d-head .tray-header select {
+  width: 100%;
+}
+.tray3d-paszmak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.tray3d-paszmak > span {
+  margin: 0 4px 0 8px;
+  color: #bad0e3;
+}
+.tray3d-paszmak .paszma-chip {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-left: 5px solid var(--paszma-color);
+}
+.tray3d {
+  position: relative;
+  margin: 6px 0;
+  border: 1px solid #789;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1b2228;
+}
+.tray3d-hint {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #bad0e3;
+}
+.tray3d-chosen {
+  margin: 6px 0;
+}
+.tray3d-chosen .splitter-add,
+.tray3d-chosen .splitter-toggle {
+  margin-left: 6px;
+}

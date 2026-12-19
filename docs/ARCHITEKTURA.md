@@ -31,6 +31,8 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 | van.js | a szerelőautó mérete (VAN_SCALE) és a hozzá kötött szabályok: beszállás, kiszállás, hátsó ajtó, ütközés, nézőpont |
 | ids.js | azonosítók (kábel K, osztó S, passzív berendezés P, központ KP) és a régi field3 mentés átalakítása betöltéskor |
 | traydraw.js | a szálkötés-tálca rajzsegédei: szál- és pászmaszínek, spline, a kötés végpontjai |
+| tray3dlayout.js | a 3D tálca kirendezése mellékhatás nélkül: köpeny, pászmacsövek, szálvégek legyezője, osztók portjai szintenként, kötések vezérlőpontjai (trayLayout, layoutBounds) |
+| tray3d.js | a 3D tálca Three.js jelenete saját kis WebGL-vásznon a panelben: kiemelés, kattintás Raycasterrel (szálvég, port, kötés), korlátozott forgatás és nagyítás, felszabadítás (mountTray3d, webglAvailable) |
 | drop.js | akna–ház bekötés falpontja és az akna irányjelei (mellékhatás nélküli geometria) |
 | slots.js | grafikus inventori: tárgytípusonkénti slotok (azonosító, típus, darabszám) és a tárgyak SVG-rajza |
 | help.js | súgó (petike mintájára): helyzethez illő billentyűlista, H kapcsolja |
@@ -39,7 +41,7 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 | layers.js | Three.js-rétegek (2: csak az árnyéktérkép rajzolja) |
 | map.js | color, map – felülnézeti 2D állapotkép |
 | equipment.js | panel, inventory, take, act, inspect, repair, cut |
-| tray.js | tray, install, port, SVG-kötésvonalak és húzás |
+| tray.js | tray, install, port, SVG-kötésvonalak és húzás; 2D/3D nézetváltó (trayView, localStorage 2connect.talca), a 3D nézet bekötése és felszabadítása |
 | menu.js | menu, fault, új játék |
 | keyboard.js | Billentyűesemények, nézet- és járműváltás |
 | pointer.js | capture, release, fallback, guide és egérmozgás |

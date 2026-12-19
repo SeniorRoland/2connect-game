@@ -1349,6 +1349,8 @@ try {
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
+  // a tálca nézetválasztása ne szivárogjon át: a 2D tesztek 2D-ben futnak
+  await page.evaluate(() => localStorage.removeItem("2connect.talca"));
   await page.evaluate(() => freshClassic(8));
   await page.keyboard.press("v");
   assert.equal(await page.evaluate(() => mode), 1);
@@ -1483,6 +1485,213 @@ try {
     /Az osztóbemenetet bal oldali szálra vagy osztókimenetre kösd/,
   );
   assert.equal(await linked("S1·3", "K2·P1·Sz1"), false);
+  // 3D tálca: kapcsoló, kattintásos kötés és bontás, felszabadítás.
+  const view3d = () =>
+    page.evaluate(() => ({
+      canvases: document.querySelectorAll("canvas.tray3d-canvas").length,
+      visible: !!document
+        .querySelector("aside:not([hidden]) canvas.tray3d-canvas")
+        ?.getBoundingClientRect().width,
+      list: document.querySelectorAll("aside .tray .fiber").length,
+      live: tray3dLive(),
+      stored: localStorage.getItem("2connect.talca"),
+    }));
+  const viewBtn = (name) =>
+    page
+      .locator("aside .panel-head")
+      .getByRole("button", { name, exact: true });
+  // a végpont képernyőpontja a 3D vászon kamerájából vetítve
+  // a 3D kattintás a dupla kattintás ablaka (DBL_MS) után hat
+  const tap3d = async (p) => {
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout((await page.evaluate(() => DBL_MS)) + 120);
+  };
+  const click3d = async (id) => {
+    // a panel görgetése: a vászon a látható részbe kerül
+    const p = await page.evaluate((id) => {
+      document
+        .querySelector("canvas.tray3d-canvas")
+        .scrollIntoView({ block: "nearest" });
+      return tray3dHandle().screenPoint(id);
+    }, id);
+    assert.ok(p, "nincs 3D végpont: " + id);
+    await tap3d(p);
+  };
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter((l) => !l.includes("K2·P1·Sz1"));
+    chosen = "";
+    sel = "O2";
+    tray();
+  });
+  assert.equal(await viewBtn("2D").getAttribute("class"), "on");
+  assert.equal(await viewBtn("3D").isDisabled(), false);
+  await viewBtn("3D").click();
+  let v = await view3d();
+  // a súgódoboz nem takarja a tálcapanelt
+  await page.waitForTimeout(100);
+  assert.equal(
+    await page.evaluate(() => document.getElementById("help").hidden),
+    true,
+  );
+  assert.deepEqual(
+    [v.canvases, v.visible, v.list, v.live, v.stored],
+    [1, true, 0, 1, "3d"],
+  );
+  // görgetett panelben is a vászon saját téglalapjából számol
+  await click3d("K1·P1·Sz5");
+  assert.ok(await page.evaluate(() => ui.scrollTop > 0), "görgetett panel");
+  assert.equal(await page.evaluate(() => chosen), "K1·P1·Sz5");
+  // a nézetváltás nem dobja el a kijelölést
+  await viewBtn("2D").click();
+  assert.match(
+    await page.locator('[id="K1·P1·Sz5"]').getAttribute("class"),
+    /\bon\b/,
+  );
+  v = await view3d();
+  assert.deepEqual([v.canvases, v.live], [0, 0]);
+  await viewBtn("3D").click();
+  assert.equal(await page.evaluate(() => chosen), "K1·P1·Sz5");
+  await click3d("K2·P1·Sz1");
+  assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
+  // foglalt végpont: üzenet, nincs új kötés
+  const count3d = await linkCount();
+  await page.evaluate(() => (notice = ""));
+  await click3d("K1·P1·Sz5");
+  assert.match(await page.evaluate(() => notice), /foglalt/);
+  assert.equal(await linkCount(), count3d);
+  assert.equal(await page.evaluate(() => chosen), "");
+  // osztóport kijelölése és elengedése
+  await click3d("S1·3");
+  assert.equal(await page.evaluate(() => chosen), "S1·3");
+  await click3d("S1·3");
+  assert.equal(await page.evaluate(() => chosen), "");
+  // a kötésre kattintva bontás, visszavonással vissza
+  const linkAt = await page.evaluate(() => {
+    const i = node("O2").links.findIndex(
+      (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
+    );
+    document
+      .querySelector("canvas.tray3d-canvas")
+      .scrollIntoView({ block: "nearest" });
+    return tray3dHandle().screenPointOfLink(i);
+  });
+  // dupla kattintás a kötésen: csak a nézet áll alaphelyzetbe, nincs bontás
+  await page.evaluate(() => {
+    const h = tray3dHandle();
+    h.resetView();
+    document
+      .querySelector("canvas.tray3d-canvas")
+      .dispatchEvent(
+        new WheelEvent("wheel", { deltaY: 300, cancelable: true }),
+      );
+  });
+  assert.notEqual(
+    await page.evaluate(() => tray3dHandle().viewState().zoom),
+    1,
+  );
+  const zoomedLink = await page.evaluate(
+    (i) => tray3dHandle().screenPointOfLink(i),
+    await page.evaluate(() =>
+      node("O2").links.findIndex(
+        (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
+      ),
+    ),
+  );
+  await page.mouse.dblclick(zoomedLink.x, zoomedLink.y);
+  await page.waitForTimeout((await page.evaluate(() => DBL_MS)) + 120);
+  assert.equal(await linkCount(), count3d);
+  assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  assert.deepEqual(await page.evaluate(() => tray3dHandle().viewState()), {
+    yaw: 0,
+    pitch: 0,
+    zoom: 1,
+  });
+  await tap3d(linkAt);
+  assert.equal(await linked("K1·P1·Sz5", "K2·P1·Sz1"), false);
+  assert.equal(await linkCount(), count3d - 1);
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Visszavonás" })
+    .click();
+  assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  // összecsukott pászma: a kötés a cső végéhez fut, és rákattintva bontható
+  const linkIndex = () =>
+    page.evaluate(() =>
+      node("O2").links.findIndex(
+        (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
+      ),
+    );
+  await page
+    .locator("aside .tray3d-paszmak")
+    .getByRole("button", { name: /^P1/ })
+    .first()
+    .click();
+  const folded = await page.evaluate(
+    (i) => {
+      document
+        .querySelector("canvas.tray3d-canvas")
+        .scrollIntoView({ block: "nearest" });
+      const h = tray3dHandle();
+      return {
+        collapsed: node("O2").tray.collapsed.includes("0-P1"),
+        end: h.screenPoint("K1·P1·Sz5"),
+        link: h.screenPointOfLink(i),
+      };
+    },
+    await linkIndex(),
+  );
+  assert.equal(folded.collapsed, true);
+  assert.equal(folded.end, null, "összecsukva nincs szálvég");
+  assert.ok(folded.link, "a kötés az összecsukott pászmához is látszik");
+  await tap3d(folded.link);
+  assert.equal(await linked("K1·P1·Sz5", "K2·P1·Sz1"), false);
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Visszavonás" })
+    .click();
+  assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  await page.evaluate(() => trayPaszma("0-P1"));
+  assert.equal(
+    await page.evaluate(() => node("O2").tray.collapsed.includes("0-P1")),
+    false,
+  );
+  // osztókimenet kötése jobb oldali szálra 3D-ben
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter((l) => !l.includes("K2·P1·Sz1"));
+    chosen = "";
+    tray();
+  });
+  await click3d("S1·3");
+  await click3d("K2·P1·Sz1");
+  assert.ok(await linked("S1·3", "K2·P1·Sz1"));
+  assert.equal(await page.evaluate(() => chosen), "");
+  assert.equal((await view3d()).canvases, 1);
+  // nyitás-zárás háromszor: nem halmozódik vászon és WebGL-környezet
+  for (let i = 0; i < 3; i++) {
+    await page.locator("aside .panel-head button[data-action=hide]").click();
+    v = await view3d();
+    assert.deepEqual([v.canvases, v.live], [0, 0]);
+    await page.evaluate(() => tray());
+    v = await view3d();
+    assert.deepEqual([v.canvases, v.visible, v.live], [1, true, 1]);
+  }
+  // másik panel is felszabadítja
+  await page.evaluate(() => showCarried());
+  assert.deepEqual([(await view3d()).canvases, (await view3d()).live], [0, 0]);
+  await page.evaluate(() => tray());
+  assert.equal((await view3d()).canvases, 1);
+  // vissza 2D-re: a lista visszajön, a vászon eltűnik
+  await viewBtn("2D").click();
+  v = await view3d();
+  assert.deepEqual(
+    [v.canvases, v.live, v.stored, v.list > 0],
+    [0, 0, "2d", true],
+  );
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter((l) => !l.includes("K2·P1·Sz1"));
+    hide();
+  });
   // Az eredeti bekötés visszaáll a következő (régi mentés) esethez.
   await page.evaluate(() => {
     port("K1·P1·Sz1", 0);
@@ -2103,7 +2312,11 @@ try {
     "terasz takarása: " + JSON.stringify(terrainMoves.fade),
   );
   assert.equal(terrainMoves.fade.open, 0, "nyílt terepen nincs áttetsző terep");
-  assert.equal(terrainMoves.fade.rampSurface, 0, "a rámpa burkolata nem áttetsző");
+  assert.equal(
+    terrainMoves.fade.rampSurface,
+    0,
+    "a rámpa burkolata nem áttetsző",
+  );
   assert.equal(terrainMoves.fade.stones, 0, "a támfal nem áttetsző");
   assert.equal(terrainMoves.classicVan, 0);
   assert.ok(

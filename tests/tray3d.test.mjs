@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { trayLayout } from "../src/tray3dlayout.js";
+import {
+  buildTrayScene,
+  hitAction,
+  disposeScene,
+  pickTarget,
+  canvasSize,
+} from "../src/tray3d.js";
+
+const fibers = (c, ps, per) => {
+  const a = [];
+  for (let p = 1; p <= ps; p++)
+    for (let s = 1; s <= per; s++) a.push(`K${c}·P${p}·Sz${s}`);
+  return a;
+};
+// 2 pászma × 12 bal, 12 jobb, egy S1 1:4, 2 kötés
+const sample = {
+  left: { id: "1", fibers: fibers("1", 2, 12) },
+  right: { id: "2", fibers: fibers("2", 1, 12) },
+  splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }],
+  links: [
+    ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],
+    ["K1·P1·Sz2", "S1", "Csatlakozó"],
+  ],
+  collapsed: [],
+  chosen: "",
+};
+
+test("jelenet: szálvégenként és portonként egy kattintható elem, kötésenként egy", () => {
+  const layout = trayLayout(sample);
+  const scene = buildTrayScene(layout),
+    tags = [];
+  scene.traverse((o) => o.userData.kind && tags.push(o.userData));
+  assert.equal(
+    tags.filter((t) => t.kind == "fiber").length,
+    layout.ends.length,
+  );
+  assert.equal(
+    tags.filter((t) => t.kind == "port").length,
+    layout.ports.length,
+  );
+  assert.equal(
+    tags.filter((t) => t.kind == "link").length,
+    layout.links.length,
+  );
+  assert.equal(layout.links.length, 2);
+});
+test("találat → a meglévő tálcaművelet", () => {
+  assert.deepEqual(hitAction({ kind: "fiber", id: "K1·P1·Sz1", side: 0 }), [
+    "trayPort",
+    "K1·P1·Sz1",
+    0,
+  ]);
+  assert.deepEqual(hitAction({ kind: "port", id: "S1·2" }), [
+    "trayPort",
+    "S1·2",
+    2,
+  ]);
+  assert.deepEqual(hitAction({ kind: "link", index: 3 }), [
+    "trayRemoveLink",
+    3,
+  ]);
+  assert.equal(hitAction({}), null);
+  assert.equal(hitAction(null), null);
+});
+test("kijelölt szálvég kiemelt", () => {
+  const scene = buildTrayScene(trayLayout({ ...sample, chosen: "K1·P1·Sz3" })),
+    ends = [];
+  scene.traverse((o) => o.userData.kind == "fiber" && o.isMesh && ends.push(o));
+  const chosen = ends.filter((o) => o.userData.chosen);
+  assert.equal(chosen.length, 1);
+  assert.equal(chosen[0].userData.id, "K1·P1·Sz3");
+});
+test("összecsukott pászma: nincs szálvég, a kötés megmarad kattinthatónak", () => {
+  const layout = trayLayout({ ...sample, collapsed: ["0-P1"] });
+  const scene = buildTrayScene(layout),
+    tags = [];
+  scene.traverse((o) => o.userData.kind && tags.push(o.userData));
+  assert.equal(tags.filter((t) => t.kind == "fiber").length, 12 + 12);
+  assert.deepEqual(
+    tags.filter((t) => t.kind == "link").map((t) => t.index),
+    [0, 1],
+  );
+});
+test("felszabadítás: minden geometria és anyag dispose-t kap, egyszer", () => {
+  const scene = buildTrayScene(trayLayout(sample));
+  const seen = new Set();
+  let count = 0;
+  scene.traverse((o) => {
+    for (const r of [o.geometry, o.material])
+      if (r && !seen.has(r)) {
+        seen.add(r);
+        r.addEventListener("dispose", () => count++);
+      }
+  });
+  assert.ok(seen.size > 0);
+  disposeScene(scene);
+  assert.equal(count, seen.size);
+});
+test("találat: a szálvég és a port megelőzi az előtte húzódó kötést", () => {
+  const obj = (userData, parent = null) => ({ userData, parent });
+  const link = obj({ kind: "link", index: 1 }),
+    fiber = obj({ kind: "fiber", id: "K1·P1·Sz3", side: 0 }),
+    inner = obj({}, fiber), // a látható gömb a cél gyermeke
+    jacket = obj({});
+  const hits = (...os) => os.map((object, i) => ({ object, distance: i }));
+  assert.equal(pickTarget(hits(link, jacket, inner)), fiber);
+  assert.equal(pickTarget(hits(jacket, link)), link);
+  assert.equal(pickTarget(hits(jacket)), null);
+  assert.equal(pickTarget([]), null);
+});
+test("vászonméret: a magasság a szélességből jön, korlátok között; kért magasság elsőbb", () => {
+  assert.deepEqual(canvasSize(600), { w: 600, h: 360 });
+  assert.deepEqual(canvasSize(1000), canvasSize(1000)); // determinisztikus
+  assert.equal(canvasSize(2000).h, 560, "felső korlát");
+  assert.equal(canvasSize(100).h, 200, "alsó korlát");
+  assert.deepEqual(canvasSize(500, 420), { w: 500, h: 420 });
+  assert.deepEqual(
+    canvasSize(0),
+    { w: 600, h: 360 },
+    "0 szélesség → alapérték",
+  );
+  // szűkítéskor a magasság is csökken (nincs beragadó régi magasság)
+  assert.ok(canvasSize(400).h < canvasSize(800).h);
+});

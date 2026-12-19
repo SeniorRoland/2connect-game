@@ -10,9 +10,48 @@ import {
   splitterDepth,
   trace,
 } from "./network.js";
-import { attrJson, btn, save, say } from "./runtime.js";
+import { attrJson, btn, onPanelClose, save, say } from "./runtime.js";
 import { ensureInventory, panel } from "./equipment.js";
 import { fiberColor, linkEnds, paszmaColor, splinePath } from "./traydraw.js";
+import { mountTray3d, webglAvailable } from "./tray3d.js";
+
+// A tálca nézete (2D lista vagy 3D jelenet); a böngésző megjegyzi, a field3
+// mentéstől külön. Beágyazott (sandbox) oldalon a localStorage kivételt dobhat.
+const VIEW_KEY = "2connect.talca";
+// sikertelen 3D-indítás után (pl. tárolhatatlan választásnál is) 2D marad
+let forced2d = false;
+export function trayViewMode() {
+  if (forced2d) return "2d";
+  let v = null;
+  try {
+    v = globalThis.localStorage?.getItem(VIEW_KEY);
+  } catch {
+    v = null;
+  }
+  return v == "3d" && webglAvailable() ? "3d" : "2d";
+}
+export function trayView(mode) {
+  if (mode == "3d" && !webglAvailable()) return;
+  forced2d = false;
+  try {
+    localStorage.setItem(VIEW_KEY, mode == "3d" ? "3d" : "2d");
+  } catch {
+    /* nem tárolható */
+  }
+  tray();
+}
+// Az élő 3D nézet; a panel újrarajzolásakor átköltözik az új konténerbe,
+// a panel zárásakor, másik panelnél és 2D-re váltáskor felszabadul.
+let view3d = null;
+export const tray3dHandle = () => view3d;
+function dispose3d() {
+  view3d?.dispose();
+  view3d = null;
+}
+const on3dAction = (name, ...args) =>
+  ({ trayPort, trayRemoveLink })[name]?.(...args);
+// btn() kiegészítése attribútumokkal (osztály, stílus, letiltás)
+const withAttrs = (html, attrs) => html.replace("<button", "<button " + attrs);
 
 export const trayCableName = (e) => "K" + e.id;
 export const trayCableRoute = (e) => e.a + " → " + e.b;
@@ -369,6 +408,63 @@ export function tray() {
     ) +
     "</div>";
   let table = trayTable(n);
+  let mode = trayViewMode(),
+    gl = webglAvailable();
+  let viewToggle =
+    '<span class="view-toggle">' +
+    withAttrs(
+      btn("2D", "trayView", "2d"),
+      (mode == "2d" ? 'class="on" ' : "") + 'title="Lista nézet"',
+    ) +
+    withAttrs(
+      btn("3D", "trayView", "3d"),
+      (mode == "3d" ? 'class="on" ' : "") +
+        (gl ? 'title="Térbeli nézet"' : 'disabled title="Nincs WebGL"'),
+    ) +
+    "</span>";
+  if (mode == "3d") {
+    // a régi vászon ne szabaduljon fel a panel újrarajzolásakor
+    onPanelClose(null);
+    panel(
+      "Szálkötés · " + G.sel + (n.boxId ? " · " + n.boxId : ""),
+      '<div class="tray-toolbar">' +
+        toolbar +
+        "</div>" +
+        '<div class="tray3d-head">' +
+        leftHeader +
+        rightHeader +
+        "</div>" +
+        tray3dPaszmas(n, st, left, right) +
+        '<div class="tray3d"></div>' +
+        "<p class=tray3d-hint>Kattints két szálvégre vagy portra a kötéshez, a kötésre a bontáshoz. Jobb vagy középső gombbal húzva forgatás, görgő: nagyítás, dupla kattintás: alaphelyzet.</p>" +
+        tray3dChosen(n, splitterChoices) +
+        table,
+      viewToggle,
+    );
+    let box = ui.querySelector(".tray3d"),
+      state = tray3dState(n, st, leftEdge, left, rightEdge, right);
+    if (view3d) {
+      view3d.moveTo(box);
+      view3d.update(state);
+    } else {
+      try {
+        view3d = mountTray3d(box, state, on3dAction);
+      } catch {
+        // a WebGL-környezet mégsem jött létre: vissza a 2D listára
+        // (a jelző akkor is 2D-t ad, ha a választás nem tárolható)
+        forced2d = true;
+        try {
+          localStorage.setItem(VIEW_KEY, "2d");
+        } catch {
+          /* nem tárolható */
+        }
+        tray();
+        return say("A 3D nézet nem indítható, a 2D lista maradt.");
+      }
+    }
+    onPanelClose(dispose3d);
+    return;
+  }
   panel(
     "Szálkötés · " + G.sel + (n.boxId ? " · " + n.boxId : ""),
     '<div class="tray-toolbar">' +
@@ -399,8 +495,92 @@ export function tray() {
         : "<p>Válassz csatlakozó kábelt.</p>") +
       "</div></div>" +
       table,
+    viewToggle,
   );
   drawTrayLines(n);
+}
+// A 3D kirendezés bemenete a tálca állapotából; a „Csak kötött” szűrő itt is
+// csak a kötésben (vagy vágottként) szereplő szálakat mutatja.
+function tray3dState(n, st, leftEdge, left, rightEdge, right) {
+  let shown = (arr) =>
+    st.filter == "all"
+      ? arr
+      : arr.filter((f) => n.links.some((l) => l[0] == f || l[1] == f));
+  return {
+    left: leftEdge ? { id: leftEdge.id, fibers: shown(left) } : null,
+    right: rightEdge ? { id: rightEdge.id, fibers: shown(right) } : null,
+    splitters: n.sp
+      .map((size, i) => {
+        let id = "S" + (i + 1);
+        return {
+          id,
+          size,
+          tech: n.splitters[i]?.tech || splitterTypes[0],
+          level: splitterDepth(n, id),
+        };
+      })
+      .filter((s) => s.level == 1 || s.level == 2),
+    links: n.links,
+    collapsed: st.collapsed,
+    chosen: G.chosen,
+  };
+}
+// Pászmánkénti összecsukás a 3D nézetben (a 2D lista fejlécének megfelelője).
+function tray3dPaszmas(n, st, left, right) {
+  let row = (fibers, side, label) => {
+    let ps = [
+      ...new Set(fibers.map((f) => trayFiberPosition(f)?.p).filter(Boolean)),
+    ];
+    if (!ps.length) return "";
+    return (
+      "<span>" +
+      label +
+      "</span>" +
+      ps
+        .map((p) => {
+          let key = side + "-P" + p,
+            open = !st.collapsed.includes(key);
+          return withAttrs(
+            btn("P" + p + (open ? " ▾" : " ▸"), "trayPaszma", key),
+            'class="paszma-chip' +
+              (open ? " on" : "") +
+              '" style="--paszma-color:' +
+              paszmaColor(p) +
+              '" title="Pászma ' +
+              (open ? "becsukása" : "kinyitása") +
+              '"',
+          );
+        })
+        .join("")
+    );
+  };
+  let html = row(left, 0, "Bal pászmák") + row(right, 1, "Jobb pászmák");
+  return html ? '<div class="tray3d-paszmak">' + html + "</div>" : "";
+}
+// A kijelölt végpont eszközei: vágottként jelölés, osztó felszerelése.
+function tray3dChosen(n, splitterChoices) {
+  let f = G.chosen;
+  if (!f) return "";
+  let free = !n.links.some((l) => l[0] == f || l[1] == f),
+    tools = "";
+  if (free && isFiber(f) && G.trayChosenSide == 0)
+    tools = btn("Vágottként jelölés", "trayCut", f) + splitterChoices(f, 1);
+  else if (free && /^S\d+·/.test(f) && splitterDepth(n, f.split("·")[0]) == 1)
+    tools = splitterChoices(f, 2);
+  return (
+    '<div class="tray3d-chosen"><b>Kijelölve: ' +
+    f +
+    "</b> · kattints a párjára, vagy újra rá az elengedéshez. " +
+    tools +
+    "</div>"
+  );
+}
+export function trayPaszma(key) {
+  let st = trayState(node(G.sel));
+  st.collapsed = st.collapsed.includes(key)
+    ? st.collapsed.filter((x) => x != key)
+    : [...st.collapsed, key];
+  tray();
 }
 // A kötések spline-ként, a két szál színe közötti átmenettel; összecsukott
 // pászmánál a pászma fejlécéhez húzva. A vonalra kattintva a kötés bontható.
@@ -676,6 +856,7 @@ export function trayCut(f) {
     return say("Csak kötésmentes bal oldali szál vágottként jelölhető.");
   traySnapshot(n);
   n.links.push([f, "CUT", "Vágott"]);
+  if (G.chosen == f) G.chosen = G.trayChosenSide = "";
   trace();
   save();
   tray();
@@ -788,6 +969,7 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
   };
   n.links.push([source, "S" + n.sp.length, "Csatlakozó"]);
   G.g.carried.splitters[techIndex][bagIndex]--;
+  if (G.chosen == source) G.chosen = G.trayChosenSide = "";
   trace();
   save();
   tray();

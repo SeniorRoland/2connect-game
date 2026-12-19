@@ -93,7 +93,19 @@ export function init() {
   trace();
   save();
 }
+// A panel saját nézetének (pl. a 3D tálca vásznának) felszabadítása:
+// a panel elrejtésekor és a következő panel megnyitásakor fut, egyszer.
+let panelCleanup = null;
+export function onPanelClose(fn) {
+  panelCleanup = fn;
+}
+export function closePanelView() {
+  const fn = panelCleanup;
+  panelCleanup = null;
+  fn?.();
+}
 export function hide() {
+  closePanelView();
   ui.hidden = true;
   G.view = "play";
   G.chosen = "";

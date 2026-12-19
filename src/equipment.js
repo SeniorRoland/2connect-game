@@ -10,13 +10,14 @@ import {
   receivedFibers,
   trace,
 } from "./network.js";
-import { attrJson, btn, hide, save, say } from "./runtime.js";
+import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
 import { itemIcon, slotList, slotOfHand } from "./slots.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
 
-export function panel(title, body) {
+export function panel(title, body, head = "") {
+  closePanelView();
   G.keys = {};
   ui.hidden = false;
   // Ragadós fejléc: görgetéskor is látszik a cím és a bezárógomb.
@@ -24,6 +25,7 @@ export function panel(title, body) {
     '<div class="panel-head"><h2>' +
     title +
     "</h2>" +
+    head +
     btn(
       '<span aria-hidden="true">×</span><span class="sr">Bezárás · Esc</span>',
       "hide",
