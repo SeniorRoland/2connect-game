@@ -9,6 +9,7 @@ import {
   canvasSize,
   dragAction,
   dblAction,
+  linkCurve,
 } from "../src/tray3d.js";
 
 const fibers = (c, ps, per) => {
@@ -183,4 +184,24 @@ test("vágott szálvég: fektetett T lezáró (függőleges lap a szál végén)
   const p = cut.geometry.parameters;
   assert.ok(p.height > p.width * 2, "függőleges keresztléc");
   assert.equal(free.geometry.type, "SphereGeometry");
+});
+
+test("a kerülő kötés megrajzolt görbéje sem metszi az osztót", () => {
+  const l = trayLayout({
+    ...sample,
+    splitters: [{ id: "S1", size: 8, tech: "PLC", level: 1 }],
+    links: [
+      ["K1·P1·Sz6", "S1", "Csatlakozó"],
+      ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],
+    ],
+  });
+  const k = l.links.find((x) => x.index == 1),
+    s = l.splitters[0];
+  assert.ok(k.via.length >= 2, "van kerülés");
+  const curve = linkCurve(k);
+  for (let i = 0; i <= 200; i++) {
+    const p = curve.getPoint(i / 200);
+    if (p.x >= s.x0 && p.x <= s.x1)
+      assert.ok(p.y > s.top || p.y < s.bottom, "a görbe az osztón kívül");
+  }
 });

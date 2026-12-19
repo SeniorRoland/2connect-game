@@ -31,7 +31,16 @@ const LINK_LIFT = 0.08; // a kötés a néző felé ível, a szálak fölé
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
 // A kötés görbéje: köbös Bézier, a vezérlőpontok a néző felé emelve.
+// Kerülőpontokkal (l.via) vízszintes érintőjű ívek láncolata, a kerülő szakasz
+// a néző felé emelve.
 export function linkCurve(l) {
+  if (l.via?.length) {
+    const lift = (p) => [p[0], p[1], p[2] + LINK_LIFT];
+    const pts = [l.a, ...l.via.map(lift), l.b],
+      path = new THREE.CurvePath();
+    for (let i = 1; i < pts.length; i++) path.add(hCurve(pts[i - 1], pts[i]));
+    return path;
+  }
   const c0 = l.ctrl[0],
     c1 = l.ctrl[1];
   return new THREE.CubicBezierCurve3(
