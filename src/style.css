@@ -816,3 +816,18 @@ footer,
   border-color: #63edcc;
   color: #63edcc;
 }
+/* kijelölt szál és osztóport: sárga, mint a 3D kijelölés; elüt a türkiz ikonoktól */
+.tray .fiber.on,
+.tray .split-input.on,
+.tray .split-output.on {
+  background: #ffd84d;
+  color: #102338;
+  box-shadow: 0 0 0 2px #fff6c2 inset;
+}
+.tray .fiber.on .cut-action,
+.tray .fiber.on .cut-marker,
+.tray .fiber.on .splitter-toggle,
+.tray .fiber.on .bound-marker,
+.tray .fiber.on small {
+  color: #102338;
+}

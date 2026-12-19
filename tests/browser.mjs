@@ -1443,6 +1443,17 @@ try {
   assert.deepEqual(rowIcons, { cut: 1, split: 1, text: "" });
   // 2D: a kijelölt szál mellett helyzetérzékeny menü
   await page.locator('[id="K1·P1·Sz2"] .fiber-line').click();
+  // a kijelölt sor háttere elüt az osztó ikon (türkiz) színétől, az ikon sötét
+  const sel2d = await page.evaluate(() => {
+    const row = document.querySelector('[id="K1·P1·Sz2"]'),
+      icon = row.querySelector(".splitter-toggle");
+    return {
+      bg: getComputedStyle(row).backgroundColor,
+      icon: getComputedStyle(icon).color,
+    };
+  });
+  assert.notEqual(sel2d.bg, "rgb(99, 237, 204)", "nem türkiz a kijelölés");
+  assert.notEqual(sel2d.bg, sel2d.icon, "az ikon elüt a háttértől");
   const menu2d = page.locator("aside .tray .tray-menu");
   assert.ok(await menu2d.isVisible(), "a kijelölt szálnak menüje van");
   assert.equal(

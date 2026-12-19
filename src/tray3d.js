@@ -237,10 +237,23 @@ export function buildTrayScene(layout) {
   // kötések: köbös Bézier-cső, a néző felé emelve
   for (const l of layout.links) {
     const curve = linkCurve(l);
-    const look = new THREE.Mesh(
-      track(new THREE.TubeGeometry(curve, 32, R.link, 6)),
-      mat(l.color),
-    );
+    const tube = track(new THREE.TubeGeometry(curve, 32, R.link, 6));
+    let look;
+    if (l.colors) {
+      // csúcsszínek a cső mentén: a végpontok színe közti átmenet
+      const ca = new THREE.Color(l.colors[0]),
+        cb = new THREE.Color(l.colors[1]),
+        ring = 6 + 1,
+        n = tube.attributes.position.count,
+        arr = new Float32Array(n * 3),
+        c = new THREE.Color();
+      for (let v = 0; v < n; v++) {
+        c.copy(ca).lerp(cb, Math.floor(v / ring) / 32);
+        arr.set([c.r, c.g, c.b], v * 3);
+      }
+      tube.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      look = new THREE.Mesh(tube, mat("#ffffff", { vertexColors: true }));
+    } else look = new THREE.Mesh(tube, mat(l.color));
     const hit = target(
       track(new THREE.TubeGeometry(curve, 16, R.linkHit, 5)),
       look,

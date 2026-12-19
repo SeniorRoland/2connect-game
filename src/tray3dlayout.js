@@ -212,6 +212,8 @@ export function trayLayout({
       b,
       via: avoid(a, b, l, out.splitters, lanes),
       color: FIBER_RE.test(l[0]) ? fiberColor(l[0]) : fiberColor(l[1]),
+      // a 2D vonalhoz hasonlóan a két végpont színe közti átmenet (a → b)
+      colors: [fiberColor(l[0]), fiberColor(l[1])],
       ctrl: [
         [a[0] + d, a[1], a[2]],
         [b[0] - d, b[1], b[2]],
