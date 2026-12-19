@@ -45,27 +45,27 @@ Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételk
 ## Első bekötés
 
 1. Induláskor állj az autó hátsó ajtajához, nyomj B-t, és vegyél fel egy 2 × 6-os kábelt. Esc után I-vel válaszd ki. Ez két pászmát jelent, pászmánként hat szállal.
-2. Keresd meg a K központot. Amikor az alsó sorban K látszik, nyomj E-t. Sétálj az O2 oszlophoz, majd újra E. A központ minden induló szálra jelet ad.
+2. Keresd meg a KP központot. Amikor az alsó sorban KP látszik, nyomj E-t. Sétálj az O2 oszlophoz, majd újra E. A központ minden induló szálra jelet ad.
 3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. O2-nél E-vel szereld fel.
 4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. O2-nél E, majd egy H jelű háznál E. A fizikai út kész, a ház még inaktív.
-5. O2-nél T. A bal oldalon kattints a C1·P1·Sz1 szálra, majd a jobb oldalon a C2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
+5. O2-nél T. A bal oldalon kattints a K1·P1·Sz1 szálra, majd a jobb oldalon a K2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
 6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A kötés a kötéstálcán magára a kötés vonalára kattintva, vagy a táblázatban bontható.
 
 ## Két ház ellátása egy szálról
 
-Építs második leágazást O2-ről egy másik házhoz, például C3 kábellel. B-vel az autóból vegyél fel egy PLC vagy FBT 1:2 osztót. O2-nél T, majd a szabad szál melletti megfelelő osztógomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója D1. A PLC és az FBT jelenleg azonos optikai szabályok szerint működik.
+Építs második leágazást O2-ről egy másik házhoz, például K3 kábellel. B-vel az autóból vegyél fel egy PLC vagy FBT 1:2 osztót. O2-nél T, majd a szabad szál melletti megfelelő osztógomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója S1. A PLC és az FBT jelenleg azonos optikai szabályok szerint működik.
 
 | Bal oldal | Jobb oldal |
 |---|---|
-| C1·P1·Sz1 | D1 |
-| D1·1 | C2·P1·Sz1 |
-| D1·2 | C3·P1·Sz1 |
+| K1·P1·Sz1 | S1 |
+| S1·1 | K2·P1·Sz1 |
+| S1·2 | K3·P1·Sz1 |
 
 A ● a rendelkezésre álló jelet mutatja. A szín mellett mindig nézd a pászma és a szál számát is. Az osztó beszerelése önmagában nem kapcsolja össze a végpontokat.
 
 ## Pászmacsoportok és osztóhierarchia
 
-A kötéstálca bal és jobb oldala pászma szerint csoportosítja a szálakat. Az oldal tetején a kábelköteg hengere látszik (azonosító, szálszám, útvonal), alatta a pászmák hengerei a pászma színével, azokban a szálak a saját színükkel (12 színes szabvány: kék, narancs, zöld, barna, palaszürke, fehér, piros, fekete, sárga, ibolya, rózsaszín, türkiz). A P1, P2 és további címekre kattintva az adott csoport összecsukható vagy kinyitható; összecsukott pászmánál a kötései szaggatottan a pászma fejlécéhez futnak. A kötések ívelt vonalak, színük a két összekötött szál színe közötti átmenet. A vonalra kattintva a kötés megszűnik; a Visszavonás visszaállítja. Az D azonosítók osztóbemenetet és osztókimenetet jelölnek.
+A kötéstálca bal és jobb oldala pászma szerint csoportosítja a szálakat. Az oldal tetején a kábelköteg hengere látszik (azonosító, szálszám, útvonal), alatta a pászmák hengerei a pászma színével, azokban a szálak a saját színükkel (12 színes szabvány: kék, narancs, zöld, barna, palaszürke, fehér, piros, fekete, sárga, ibolya, rózsaszín, türkiz). A P1, P2 és további címekre kattintva az adott csoport összecsukható vagy kinyitható; összecsukott pászmánál a kötései szaggatottan a pászma fejlécéhez futnak. A kötések ívelt vonalak, színük a két összekötött szál színe közötti átmenet. A vonalra kattintva a kötés megszűnik; a Visszavonás visszaállítja. Az S azonosítók osztóbemenetet és osztókimenetet jelölnek.
 
 A bal oldali szabad szál vagy első szintű osztókimenet melletti „+ osztó” választóval válaszd ki az inventoriban lévő PLC vagy FBT osztót és a méretét. Egy első szintű osztó közvetlenül optikai szálra kerül. A második szintű osztó egy első szintű osztókimenetre kapcsolódhat. Harmadik szint nem építhető. Leválasztáskor az érintett osztók visszakerülnek az inventoriba; a visszavonáshoz újra rendelkezésre kell állniuk.
 
@@ -77,7 +77,7 @@ A szál sorában a „Kötött” felirat és a kábelazonosítók mutatják az 
 
 ## Település és szintek
 
-Az új játék települése kézzel tervezett, három szintű terepen áll, 30 × 30 egységes pályán. A felső teraszon a kertváros családi házai állnak, a középső szinten a főtér (templom, szökőkút, padok) a belvárosi társasházakkal és a bevásárlóközpont parkolóval, az alsó szinten a lakótelep játszótérrel és a K központtal. A szintek 0,54 egységgel (kb. három méterrel) térnek el egymástól. A szinteket rámpák és lépcsők kötik össze: rajtuk W-vel kell felmenni vagy lejönni, külön gomb nincs. A támfal nem járható át, a szerelő megáll előtte, mint egy háznál. Ha gyalog ferdén mész neki egy falnak, háznak vagy tárgynak, a szerelő elcsúszik mellette; szemből nekimenve megáll. Az utak szélesek, járdával; az épületek a korábbinál nagyobbak.
+Az új játék települése kézzel tervezett, három szintű terepen áll, 30 × 30 egységes pályán. A felső teraszon a kertváros családi házai állnak, a középső szinten a főtér (templom, szökőkút, padok) a belvárosi társasházakkal és a bevásárlóközpont parkolóval, az alsó szinten a lakótelep játszótérrel és a KP központtal. A szintek 0,54 egységgel (kb. három méterrel) térnek el egymástól. A szinteket rámpák és lépcsők kötik össze: rajtuk W-vel kell felmenni vagy lejönni, külön gomb nincs. A támfal nem járható át, a szerelő megáll előtte, mint egy háznál. Ha gyalog ferdén mész neki egy falnak, háznak vagy tárgynak, a szerelő elcsúszik mellette; szemből nekimenve megáll. Az utak szélesek, járdával; az épületek a korábbinál nagyobbak.
 
 A panelházak 4–10 szintesek, 8–20 lakásosak (a társasházszabály ugyanaz: szintenként két lakás). Nem minden telek előfizető: a nem bekötendő házak és panelházak díszletként állnak, takarnak, de nem vizsgálhatók. Kevés előfizetőnél (1–5) egy panelház sem bekötendő, mégis megáll a helyén.
 
@@ -85,7 +85,9 @@ Az autóba csak azon a szinten lehet beszállni, ahol áll (rámpán a kocsi mel
 
 ## Térkép, javítás és bontás
 
-K a központ, O az oszlop, A az akna, H a ház. A kék nyíl a játékos. Zöld ponton van jel, szürke ponton nincs. A sárga kábel jel nélküli, a piros szakasz szakadt. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak szürkék.
+KP a központ, O az oszlop, A az akna, H a ház. A kék nyíl a játékos. Zöld ponton van jel, szürke ponton nincs. A sárga kábel jel nélküli, a piros szakasz szakadt. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak szürkék.
+
+Azonosítók: a kábel K-val kezdődik (K1, K2…; szálai K1·P1·Sz1 alakúak: kábel, pászma, szál), a passzív berendezés (kötődoboz) P-vel (P1, P2…), az osztó S-sel (S1, kimenetei S1·1, S1·2…). A korábbi mentések C-s kábelei, D-s osztói és K központja betöltéskor automatikusan az új jelölésre váltanak.
 
 Az oszlop és az akna közötti kábel az oszlop akna felőli oldalán ereszkedik le, majd a föld alatt éri el az aknát. A föld alatti szakaszt a talaj eltakarja; a nyomvonala a térképen követhető.
 Betáplált aknából másik, szabad aknába is lehelyezhető kábel. Ez végig a föld alatt halad. Az akna fedelén minden kábelnek iránya van: az aknából kimenő kábelt sárga nyíl, a beérkezőt szürke jel mutatja a másik vég felé.

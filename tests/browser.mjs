@@ -906,7 +906,7 @@ try {
     ride = false;
     g.carried.cables[0] = 1;
     equip("cable", 0);
-    near = node("K");
+    near = node("KP");
     act();
   });
   await drivingPage.waitForFunction(() =>
@@ -923,7 +923,7 @@ try {
     { start: null, hand: "Kábel 1×1", count: 1, savedStart: null },
   );
   await drivingPage.evaluate(() => {
-    near = node("K");
+    near = node("KP");
     act();
     showCarried();
   });
@@ -937,7 +937,7 @@ try {
   await drivingPage.evaluate(() => {
     equip("none", 0);
     g.carried.cables[2] = 1;
-    const k = node("K");
+    const k = node("KP");
     me = { x: k.x + 0.25, y: k.y };
     near = k;
     useKey();
@@ -946,7 +946,7 @@ try {
   assert.equal(await drivingPage.locator("aside .slot").count(), 2);
   await drivingPage.locator('aside .slot[data-code="2×6"]').dblclick();
   assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
-    start: "K",
+    start: "KP",
     hand: "Kábel 2×6",
   });
   await drivingPage.evaluate(() => {
@@ -1346,7 +1346,7 @@ try {
       me.y = van.y - 0.5 * Math.sin(van.a);
       doorOpen = true;
       take(2);
-      near = node("K");
+      near = node("KP");
       act();
       near = node("O2");
       act();
@@ -1358,15 +1358,15 @@ try {
       act();
       sel = "O2";
       tray();
-      port("C1·P1·Sz1", 0);
-      port("C2·P1·Sz1", 1);
+      port("K1·P1·Sz1", 0);
+      port("K2·P1·Sz1", 1);
       return active.has("H1");
     }),
   );
   assert.ok(await page.evaluate(() => g.progress.xp > 0));
   assert.match(
-    await page.locator('[id="C1·P1·Sz1"] .bound-marker').innerText(),
-    /Kötött.*C2/,
+    await page.locator('[id="K1·P1·Sz1"] .bound-marker').innerText(),
+    /Kötött.*K2/,
   );
   // grafikus tálca: spline kötés a két szál színének átmenetével
   const trayLink = () =>
@@ -1415,9 +1415,9 @@ try {
     sel = "O2";
     tray();
   });
-  await page.locator('[id="C1·P1·Sz2"] .splitter-toggle').click();
+  await page.locator('[id="K1·P1·Sz2"] .splitter-toggle').click();
   await page
-    .locator('aside .splitter-add[data-source="C1·P1·Sz2"]')
+    .locator('aside .splitter-add[data-source="K1·P1·Sz2"]')
     .filter({ hasText: "FBT 1:4" })
     .click();
   assert.equal(await page.evaluate(() => node("O2").splitters[0].tech), "FBT");
@@ -1444,46 +1444,46 @@ try {
   const freeDrop = () =>
     page.evaluate(() => {
       node("O2").links = node("O2").links.filter(
-        (l) => !l.includes("C2·P1·Sz1"),
+        (l) => !l.includes("K2·P1·Sz1"),
       );
       chosen = "";
       tray();
     });
   await freeDrop();
-  await page.dragAndDrop('[id="C1·P1·Sz3"]', '[id="C2·P1·Sz1"]');
-  assert.ok(await linked("C1·P1·Sz3", "C2·P1·Sz1"));
+  await page.dragAndDrop('[id="K1·P1·Sz3"]', '[id="K2·P1·Sz1"]');
+  assert.ok(await linked("K1·P1·Sz3", "K2·P1·Sz1"));
   assert.equal(await page.evaluate(() => chosen), "");
   await freeDrop();
-  await page.locator('[id="C1·P1·Sz4"]').click();
-  await page.locator('[id="C2·P1·Sz1"]').click();
-  assert.ok(await linked("C1·P1·Sz4", "C2·P1·Sz1"));
+  await page.locator('[id="K1·P1·Sz4"]').click();
+  await page.locator('[id="K2·P1·Sz1"]').click();
+  assert.ok(await linked("K1·P1·Sz4", "K2·P1·Sz1"));
   assert.equal(await page.evaluate(() => chosen), "");
   // Osztókimenetből és osztókimenetre húzás (az utóbbit korábban a böngésző eldobta).
   await freeDrop();
-  await page.dragAndDrop('[id="D1·2"]', '[id="C2·P1·Sz1"]');
-  assert.ok(await linked("D1·2", "C2·P1·Sz1"));
+  await page.dragAndDrop('[id="S1·2"]', '[id="K2·P1·Sz1"]');
+  assert.ok(await linked("S1·2", "K2·P1·Sz1"));
   await freeDrop();
-  await page.dragAndDrop('[id="C2·P1·Sz1"]', '[id="D1·3"]');
+  await page.dragAndDrop('[id="K2·P1·Sz1"]', '[id="S1·3"]');
   // Az osztókimenetre ejtés eljut a kötési szabályig (régen a böngésző eldobta);
   // ebben az irányban a szabály – a kattintáshoz hasonlóan – elutasítja.
   assert.match(
     await page.evaluate(() => notice),
     /Az osztóbemenetet bal oldali szálra vagy osztókimenetre kösd/,
   );
-  assert.equal(await linked("D1·3", "C2·P1·Sz1"), false);
+  assert.equal(await linked("S1·3", "K2·P1·Sz1"), false);
   // Az eredeti bekötés visszaáll a következő (régi mentés) esethez.
   await page.evaluate(() => {
-    port("C1·P1·Sz1", 0);
-    port("C2·P1·Sz1", 1);
+    port("K1·P1·Sz1", 0);
+    port("K2·P1·Sz1", 1);
   });
-  assert.ok(await linked("C1·P1·Sz1", "C2·P1·Sz1"));
+  assert.ok(await linked("K1·P1·Sz1", "K2·P1·Sz1"));
   await page.evaluate(() => {
     delete g.carried;
     delete g.splitFBT;
     g.bag = [3, 2, 1];
     g.tool = 2;
     hand = "Kábel 2×6";
-    start = "K";
+    start = "KP";
     delete g.progress;
     delete g.townGeometry;
     delete g.roads;
@@ -1504,7 +1504,7 @@ try {
     [3, 2, 1],
   );
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
-  assert.equal(await page.evaluate(() => start), "K");
+  assert.equal(await page.evaluate(() => start), "KP");
   assert.deepEqual(await page.evaluate(() => g.progress.rewarded), ["H1"]);
   assert.equal(await page.evaluate(() => g.progress.xp), 0);
   assert.equal(await page.evaluate(() => node("O2").x), 0.65);
@@ -2526,7 +2526,7 @@ try {
         keyLabels.some((t) => t.text.split(" ")[0] == h.id),
         "hiányzó felirat: " + h.id,
       );
-    assert.ok(keyLabels.some((t) => t.text == "K"));
+    assert.ok(keyLabels.some((t) => t.text == "KP"));
     for (const [i, a] of keyLabels.entries())
       for (const b of keyLabels.slice(i + 1)) {
         const [ax, ay, aw, ah] = a.rect,

@@ -25,6 +25,7 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 | vehicle-physics.js | sebesség, kormányelfordulás és fordulás integrálása |
 | vehicle.js | autómodell, ablakok, kerekek, ajtók, raktér és utastér |
 | renderer.js | cube, tag, scene, takarás, szerelő, autó és kábelek |
+| ids.js | azonosítók (kábel K, osztó S, passzív berendezés P, központ KP) és a régi field3 mentés átalakítása betöltéskor |
 | traydraw.js | a szálkötés-tálca rajzsegédei: szál- és pászmaszínek, spline, a kötés végpontjai |
 | drop.js | akna–ház bekötés falpontja és az akna irányjelei (mellékhatás nélküli geometria) |
 | slots.js | grafikus inventori: tárgytípusonkénti slotok (azonosító, típus, darabszám) és a tárgyak SVG-rajza |

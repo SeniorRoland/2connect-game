@@ -143,7 +143,7 @@ function classicSample(geometry) {
   const g = JSON.parse(JSON.stringify(G.g));
   if (geometry) g.townGeometry = geometry;
   else delete g.townGeometry;
-  g.edges = [{ id: 1, a: "K", b: "O1", k: 0 }];
+  g.edges = [{ id: 1, a: "KP", b: "O1", k: 0 }];
   return g;
 }
 
@@ -172,7 +172,7 @@ test("régi mentés: a 2-es változatlan, az 1-es a régi úton frissül, sík t
   assert.ok(
     Math.abs(o1.x - x - 0.65) < 1e-9 && Math.abs(o1.y - y - 0.65) < 1e-9,
   );
-  assert.deepEqual(G.g.edges, [{ id: 1, a: "K", b: "O1", k: 0 }]);
+  assert.deepEqual(G.g.edges, [{ id: 1, a: "KP", b: "O1", k: 0 }]);
   assert.equal(groundH(1, 1), 0);
   assert.equal(town.mapHalf, 5.65);
 });
