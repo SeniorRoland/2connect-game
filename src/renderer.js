@@ -91,14 +91,16 @@ G.lift = 0;
 // Az oszlop félszélessége; a levezetett kábel az oszlop felszínén fut le.
 export const POLE_HALF = 0.025,
   DROP_OFFSET = POLE_HALF + 0.007;
-export function cube(x, y, h, a, b, l, col, r = 0) {
+// tx, ty: dőlés a (three) x és y tengely körül, a kocka közepe körül (a rámpa
+// lejtős útlapja); a többi rajzolás 0-val hívja.
+export function cube(x, y, h, a, b, l, col, r = 0, tx = 0, ty = 0) {
   if (G.lift) h += G.lift;
   if (testHooks.cube)
     return G.lift
       ? testHooks.cube(x, y, h, a, b, l, col, r)
       : testHooks.cube(...arguments);
   obj.position.set(x, -y, h + l / 2);
-  obj.rotation.set(0, 0, -r);
+  obj.rotation.set(tx, ty, -r);
   obj.scale.set(2 * a, 2 * b, l);
   obj.updateMatrix();
   if (G.shadows && l > FLAT && G.casters < CASTERS)

@@ -214,3 +214,54 @@ test("beszállás: a rámpán igen, támfalon és rámpaoldalon át nem", () => 
     assert.equal(G.ride, ok, JSON.stringify([me, van]));
   }
 });
+
+test("gyalog ferdén a támfalnak: a fal mentén csúszik, nem akad el", () => {
+  // Az 1-es szinten a y = −5-ös fal mellett, ferdén a fal felé (észak-kelet).
+  stage({ x: 13.0, y: -4.85 }, NORTH + 0.6, false);
+  const start = { ...G.me };
+  go(60);
+  assert.equal(levelAt(G.me.x, G.me.y), 1, "a fal innenső oldalán marad");
+  assert.ok(
+    G.me.x - start.x > 0.3,
+    "a fal mentén halad: " + (G.me.x - start.x),
+  );
+});
+
+test("gyalog szemből a támfalnak: megáll, nem sodródik oldalra", () => {
+  stage({ x: 13.0, y: -4.85 }, NORTH, false);
+  const start = { ...G.me };
+  go(60);
+  assert.equal(levelAt(G.me.x, G.me.y), 1);
+  assert.ok(
+    Math.abs(G.me.x - start.x) < 0.01,
+    "oldalra: " + (G.me.x - start.x),
+  );
+});
+
+test("gyalog egy ház pontjának kissé oldalról: megkerüli", () => {
+  town.freshClassic(8);
+  const h = G.g.nodes.find((n) => n.t == "H");
+  Object.assign(G, {
+    view: "play",
+    mode: 2,
+    people: [],
+    start: null,
+    ride: false,
+    angle: 0,
+    me: { x: h.x - 0.6, y: h.y + 0.12 },
+  });
+  let closest = Infinity;
+  for (let i = 0; i < 80; i++) {
+    const prev = G.angle;
+    moveTo(
+      {
+        x: G.me.x + 0.02 * Math.cos(G.angle),
+        y: G.me.y + 0.02 * Math.sin(G.angle),
+      },
+      prev,
+    );
+    closest = Math.min(closest, Math.hypot(G.me.x - h.x, G.me.y - h.y));
+  }
+  assert.ok(G.me.x > h.x + 0.1, "túljutott rajta: " + (G.me.x - h.x));
+  assert.ok(closest > 0.39, "nem ment bele: " + closest);
+});
