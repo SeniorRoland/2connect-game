@@ -142,3 +142,14 @@ test("osztó teste: felirat és a portok közé eső doboz", () => {
     outX = ps.find((p) => p.kind == "out").x;
   assert.ok(s.x0 > inX && s.x1 < outX);
 });
+
+test("kijelölt osztóport kiemelve, a többi nem", () => {
+  const l = L({
+    splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }],
+    chosen: "S1·2",
+  });
+  assert.deepEqual(
+    l.ports.filter((p) => p.chosen).map((p) => p.id),
+    ["S1·2"],
+  );
+});

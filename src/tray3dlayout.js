@@ -128,6 +128,7 @@ export function trayLayout({
           side: 2,
           splitter: s.id,
           kind,
+          chosen: id === chosen,
           x: px,
           y: py,
           z: 0,

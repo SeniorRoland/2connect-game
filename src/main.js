@@ -31,6 +31,8 @@ import * as rendererModule from "./renderer.js";
 import * as mapModule from "./map.js";
 import * as equipmentModule from "./equipment.js";
 import * as trayModule from "./tray.js";
+import * as tray3dModule from "./tray3d.js";
+import * as tray3dLayoutModule from "./tray3dlayout.js";
 import * as menuModule from "./menu.js";
 import * as keyboardModule from "./keyboard.js";
 import * as pointerModule from "./pointer.js";
@@ -162,6 +164,8 @@ window.__game = Object.assign(
   mapModule,
   equipmentModule,
   trayModule,
+  tray3dModule,
+  tray3dLayoutModule,
   menuModule,
   keyboardModule,
   pointerModule,

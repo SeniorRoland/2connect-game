@@ -26,6 +26,7 @@ import {
   trayExpandPaszmas,
   trayInstall,
   trayOneToOne,
+  trayPaszma,
   trayPort,
   trayRemoveLink,
   trayRemoveSplitter,
@@ -35,6 +36,7 @@ import {
   trayTableFilter,
   trayTogglePaszma,
   trayUndo,
+  trayView,
 } from "./tray.js";
 import { fault } from "./menu.js";
 import { setVolume } from "./audio.js";
@@ -75,6 +77,8 @@ export const actions = {
   },
   trayCable,
   trayTableFilter,
+  trayView,
+  trayPaszma,
   setVolume,
 };
 

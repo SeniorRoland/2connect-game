@@ -78,6 +78,12 @@ A bal oldali szabad szál vagy első szintű osztókimenet melletti „+ osztó�
 
 A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat, jobb oldalon pedig a kimenő kábel szálait jeleníti meg. Az osztó kicsi: bal oldalán a bemeneti port, jobb oldalán az N kimeneti port. Az első szint zöld szegéllyel, a második narancssárga szegéllyel különül el. Egy osztó bemenete a bal oldali szálhoz vagy első szintű kimenethez köthető, kimenete pedig kimenő szálhoz vagy második szintű osztóbemenethez.
 
+## 2D és 3D tálcanézet
+
+A tálca panelfejlécében a „2D” és „3D” gombbal válthatsz a lista és a térbeli nézet között; a böngésző megjegyzi a választást (a mentéstől külön). WebGL nélkül a 3D gomb letiltott. A 3D nézetben bal oldalon a bejövő, jobb oldalon a kimenő kábel látszik: a megblankolt szürke köpenyből kilépnek a színes pászmacsövek, azokból legyezőszerűen a szálak. A szabad szálvég világos, a vágott sötét, a kötött a saját színét viseli. Az osztók a két kábel között, szintenként állnak, bal oldalukon a zöld bemeneti, jobb oldalukon a kimeneti portokkal. A kábelválasztó, a szűrő és a pászmagombok (P1, P2…) a jelenet fölött, a kötések táblázata alatta marad.
+
+Kattints egy szálvégre vagy portra a kijelöléshez (sárgán kiemelődik), majd a párjára a kötéshez; ugyanarra újra kattintva elengeded. A kötésre (ívelt szálra) kattintva megszűnik, a Visszavonás visszaállítja. Kijelölt szabad bal oldali szálnál a jelenet alatt a vágottként jelölés és az osztó felszerelése is elérhető. Összecsukott pászmánál a kötés a pászmacső zárt végéhez fut. Jobb vagy középső gombbal húzva néhány fokkal forgathatod, görgővel nagyíthatod a jelenetet; dupla kattintás visszaállítja a nézetet. A kijelölés nézetváltáskor megmarad.
+
 Kötéstípusok: szál–szál kapcsolat „Átmenő”, szál–osztó vagy osztó–szál kapcsolat „Csatlakozó”. A még nem használt bal oldali szálon a „Vágott kötés” művelet „lezárt” állapotot hoz létre.
 
 A szál sorában a „Kötött” felirat és a kábelazonosítók mutatják az összeköttetést. A „Másik kábel” külön jelzi, ha a kapcsolat nem az éppen kiválasztott másik kábelhez vezet. Osztón keresztüli elágazásnál több kábelazonosító is megjelenhet. A foglalt végpontot új kötés előtt bontani kell.

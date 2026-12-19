@@ -30,6 +30,18 @@ const LINK_LIFT = 0.08; // a kötés a néző felé ível, a szálak fölé
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
+// A kötés görbéje: köbös Bézier, a vezérlőpontok a néző felé emelve.
+export function linkCurve(l) {
+  const c0 = l.ctrl[0],
+    c1 = l.ctrl[1];
+  return new THREE.CubicBezierCurve3(
+    v3(l.a),
+    v3([c0[0], c0[1], c0[2] + LINK_LIFT]),
+    v3([c1[0], c1[1], c1[2] + LINK_LIFT]),
+    v3(l.b),
+  );
+}
+
 // Vízszintes érintőjű köbös görbe két pont között.
 function hCurve(a, b) {
   const d = (b[0] - a[0]) / 2;
@@ -187,8 +199,11 @@ export function buildTrayScene(layout) {
   for (const p of layout.ports) {
     const look = new THREE.Mesh(
       portGeo,
-      mat(p.kind == "in" ? COL.portIn : COL.portOut),
+      p.chosen
+        ? mat(COL.chosen, { emissive: COL.chosen, emissiveIntensity: 0.7 })
+        : mat(p.kind == "in" ? COL.portIn : COL.portOut),
     );
+    if (p.chosen) look.scale.setScalar(1.5);
     // a port a doboz oldalából áll ki
     look.position.x = p.kind == "in" ? 0.005 : -0.005;
     const hit = target(portHitGeo, look, { kind: "port", id: p.id });
@@ -198,14 +213,7 @@ export function buildTrayScene(layout) {
 
   // kötések: köbös Bézier-cső, a néző felé emelve
   for (const l of layout.links) {
-    const c0 = l.ctrl[0],
-      c1 = l.ctrl[1];
-    const curve = new THREE.CubicBezierCurve3(
-      v3(l.a),
-      v3([c0[0], c0[1], c0[2] + LINK_LIFT]),
-      v3([c1[0], c1[1], c1[2] + LINK_LIFT]),
-      v3(l.b),
-    );
+    const curve = linkCurve(l);
     const look = new THREE.Mesh(
       track(new THREE.TubeGeometry(curve, 32, R.link, 6)),
       mat(l.color),
@@ -294,6 +302,10 @@ export function webglAvailable() {
   return glOk;
 }
 
+// élő (fel nem szabadított) 3D nézetek száma – a tesztek ezt figyelik
+let live = 0;
+export const tray3dLive = () => live;
+
 const FOV = 35,
   BASE_PITCH = 12, // enyhén felülről
   MAX_ROT = 25,
@@ -311,6 +323,7 @@ export function canvasSize(width, height) {
 
 // opts.height: rögzített vászonmagasság (px); nélküle a szélesség 0,6-szorosa.
 export function mountTray3d(container, state, onAction, opts = {}) {
+  let host = container;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
@@ -321,7 +334,8 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   canvas.style.display = "block";
   canvas.style.width = "100%";
   canvas.style.touchAction = "none";
-  container.appendChild(canvas);
+  host.appendChild(canvas);
+  live++;
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 50);
   const ray = new THREE.Raycaster(),
@@ -329,6 +343,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   const view = { yaw: 0, pitch: 0, zoom: 1 };
   let scene = null,
     bounds = null,
+    layout = null,
     hover = null,
     drag = null,
     frame = 0;
@@ -337,7 +352,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   const size = () => {
     // a vászon a tartalomdoboz szélességét veszi fel (width: 100%)
     const { w, h } = canvasSize(
-      canvas.clientWidth || container.clientWidth,
+      canvas.clientWidth || host.clientWidth,
       opts.height,
     );
     if (w == lastW) return false;
@@ -378,7 +393,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   const build = (st) => {
     if (scene) disposeScene(scene);
     hover = null;
-    const layout = trayLayout(st);
+    layout = trayLayout(st);
     bounds = layoutBounds(layout);
     scene = buildTrayScene(layout);
     render();
@@ -475,17 +490,54 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     ro = new ResizeObserver(() => {
       if (size()) render();
     });
-    ro.observe(container);
+    ro.observe(host);
   }
   size();
   build(state);
 
+  // világpont → kliens-koordináta (a vászon mostani téglalapjából)
+  const project = (p) => {
+    if (!layout) return null;
+    place();
+    const r = canvas.getBoundingClientRect(),
+      v = new THREE.Vector3(p[0], p[1], p[2]).project(camera);
+    return {
+      x: r.left + ((v.x + 1) / 2) * r.width,
+      y: r.top + ((1 - v.y) / 2) * r.height,
+    };
+  };
+  let disposed = false;
   return {
     update(st) {
       build(st);
     },
+    // új konténerbe költözik (a panel újrarajzolásakor), a nézet megmarad
+    moveTo(c) {
+      if (c === host) return;
+      ro?.unobserve(host);
+      host = c;
+      host.appendChild(canvas);
+      ro?.observe(host);
+      lastW = -1;
+      size();
+      render();
+    },
     resetView: onDbl,
+    // hibakereséshez és böngészőteszthez: szálvég/port és kötés képernyőpontja
+    screenPoint(id) {
+      const e =
+        layout?.ends.find((x) => x.id == id) ||
+        layout?.ports.find((x) => x.id == id);
+      return e ? project([e.x, e.y, e.z]) : null;
+    },
+    screenPointOfLink(index) {
+      const l = layout?.links.find((x) => x.index == index);
+      return l ? project(linkCurve(l).getPoint(0.5).toArray()) : null;
+    },
     dispose() {
+      if (disposed) return;
+      disposed = true;
+      live--;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       ro?.disconnect();
