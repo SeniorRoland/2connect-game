@@ -78,4 +78,6 @@ test("kötéstálca: 3D-ben kattintás, bontás, forgatás, nagyítás, alaphely
   assert.match(t2, /húzás/);
   assert.match(t2, /2D · 3D/);
   assert.doesNotMatch(t2, /Görgő/);
+  // A panel nyitva tartása alatt a H nem működik, ezért nem is ajánljuk.
+  assert.doesNotMatch(t3, /^H /m);
 });

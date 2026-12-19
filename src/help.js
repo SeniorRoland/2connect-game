@@ -25,7 +25,6 @@ export function helpEntries(s) {
           ]),
       ["2D · 3D", "nézetváltás a panelfejlécben"],
       ["Esc · ×", "tálca bezárása"],
-      ["H", "súgó elrejtése"],
     ];
   if (s.view == "map")
     return [
