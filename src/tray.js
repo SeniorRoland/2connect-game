@@ -18,7 +18,10 @@ import { mountTray3d, webglAvailable } from "./tray3d.js";
 // A tálca nézete (2D lista vagy 3D jelenet); a böngésző megjegyzi, a field3
 // mentéstől külön. Beágyazott (sandbox) oldalon a localStorage kivételt dobhat.
 const VIEW_KEY = "2connect.talca";
+// sikertelen 3D-indítás után (pl. tárolhatatlan választásnál is) 2D marad
+let forced2d = false;
 export function trayViewMode() {
+  if (forced2d) return "2d";
   let v = null;
   try {
     v = globalThis.localStorage?.getItem(VIEW_KEY);
@@ -29,6 +32,7 @@ export function trayViewMode() {
 }
 export function trayView(mode) {
   if (mode == "3d" && !webglAvailable()) return;
+  forced2d = false;
   try {
     localStorage.setItem(VIEW_KEY, mode == "3d" ? "3d" : "2d");
   } catch {
@@ -406,6 +410,7 @@ export function tray() {
   let table = trayTable(n);
   let mode = trayViewMode(),
     gl = webglAvailable();
+  G.trayMode = mode;
   let viewToggle =
     '<span class="view-toggle">' +
     withAttrs(
@@ -447,7 +452,14 @@ export function tray() {
         view3d = mountTray3d(box, state, on3dAction);
       } catch {
         // a WebGL-környezet mégsem jött létre: vissza a 2D listára
-        trayView("2d");
+        // (a jelző akkor is 2D-t ad, ha a választás nem tárolható)
+        forced2d = true;
+        try {
+          localStorage.setItem(VIEW_KEY, "2d");
+        } catch {
+          /* nem tárolható */
+        }
+        tray();
         return say("A 3D nézet nem indítható, a 2D lista maradt.");
       }
     }

@@ -1488,9 +1488,9 @@ try {
   // 3D tálca: kapcsoló, kattintásos kötés és bontás, felszabadítás.
   const view3d = () =>
     page.evaluate(() => ({
-      canvases: document.querySelectorAll("canvas.tray3d").length,
+      canvases: document.querySelectorAll("canvas.tray3d-canvas").length,
       visible: !!document
-        .querySelector("aside:not([hidden]) canvas.tray3d")
+        .querySelector("aside:not([hidden]) canvas.tray3d-canvas")
         ?.getBoundingClientRect().width,
       list: document.querySelectorAll("aside .tray .fiber").length,
       live: tray3dLive(),
@@ -1501,16 +1501,21 @@ try {
       .locator("aside .panel-head")
       .getByRole("button", { name, exact: true });
   // a végpont képernyőpontja a 3D vászon kamerájából vetítve
+  // a 3D kattintás a dupla kattintás ablaka (DBL_MS) után hat
+  const tap3d = async (p) => {
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout((await page.evaluate(() => DBL_MS)) + 120);
+  };
   const click3d = async (id) => {
     // a panel görgetése: a vászon a látható részbe kerül
     const p = await page.evaluate((id) => {
       document
-        .querySelector("canvas.tray3d")
+        .querySelector("canvas.tray3d-canvas")
         .scrollIntoView({ block: "nearest" });
       return tray3dHandle().screenPoint(id);
     }, id);
     assert.ok(p, "nincs 3D végpont: " + id);
-    await page.mouse.click(p.x, p.y);
+    await tap3d(p);
   };
   await page.evaluate(() => {
     node("O2").links = node("O2").links.filter((l) => !l.includes("K2·P1·Sz1"));
@@ -1561,11 +1566,42 @@ try {
       (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
     );
     document
-      .querySelector("canvas.tray3d")
+      .querySelector("canvas.tray3d-canvas")
       .scrollIntoView({ block: "nearest" });
     return tray3dHandle().screenPointOfLink(i);
   });
-  await page.mouse.click(linkAt.x, linkAt.y);
+  // dupla kattintás a kötésen: csak a nézet áll alaphelyzetbe, nincs bontás
+  await page.evaluate(() => {
+    const h = tray3dHandle();
+    h.resetView();
+    document
+      .querySelector("canvas.tray3d-canvas")
+      .dispatchEvent(
+        new WheelEvent("wheel", { deltaY: 300, cancelable: true }),
+      );
+  });
+  assert.notEqual(
+    await page.evaluate(() => tray3dHandle().viewState().zoom),
+    1,
+  );
+  const zoomedLink = await page.evaluate(
+    (i) => tray3dHandle().screenPointOfLink(i),
+    await page.evaluate(() =>
+      node("O2").links.findIndex(
+        (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
+      ),
+    ),
+  );
+  await page.mouse.dblclick(zoomedLink.x, zoomedLink.y);
+  await page.waitForTimeout((await page.evaluate(() => DBL_MS)) + 120);
+  assert.equal(await linkCount(), count3d);
+  assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
+  assert.deepEqual(await page.evaluate(() => tray3dHandle().viewState()), {
+    yaw: 0,
+    pitch: 0,
+    zoom: 1,
+  });
+  await tap3d(linkAt);
   assert.equal(await linked("K1·P1·Sz5", "K2·P1·Sz1"), false);
   assert.equal(await linkCount(), count3d - 1);
   await page
@@ -1588,7 +1624,7 @@ try {
   const folded = await page.evaluate(
     (i) => {
       document
-        .querySelector("canvas.tray3d")
+        .querySelector("canvas.tray3d-canvas")
         .scrollIntoView({ block: "nearest" });
       const h = tray3dHandle();
       return {
@@ -1602,7 +1638,7 @@ try {
   assert.equal(folded.collapsed, true);
   assert.equal(folded.end, null, "összecsukva nincs szálvég");
   assert.ok(folded.link, "a kötés az összecsukott pászmához is látszik");
-  await page.mouse.click(folded.link.x, folded.link.y);
+  await tap3d(folded.link);
   assert.equal(await linked("K1·P1·Sz5", "K2·P1·Sz1"), false);
   await page
     .locator("aside")

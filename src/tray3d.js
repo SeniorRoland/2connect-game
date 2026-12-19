@@ -306,6 +306,9 @@ export function webglAvailable() {
 let live = 0;
 export const tray3dLive = () => live;
 
+// ennyi ms-on belüli második kattintás dupla kattintás (nincs kötés/bontás)
+export const DBL_MS = 260;
+
 const FOV = 35,
   BASE_PITCH = 12, // enyhén felülről
   MAX_ROT = 25,
@@ -327,7 +330,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
-  canvas.className = "tray3d";
+  canvas.className = "tray3d-canvas";
   // a játék globális canvas-szabálya (absolute, inset 0) itt nem kell
   canvas.style.position = "relative";
   canvas.style.inset = "auto";
@@ -448,13 +451,31 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     }
     if (scene) setHover(pick(ev));
   };
+  // A pointerup csak a húzást zárja; a művelet a click-re jön, kis késéssel,
+  // hogy a dupla kattintás (nézet alaphelyzetbe) ne kössön és ne bontson.
+  let tap = false,
+    pending = 0;
+  const cancelPending = () => {
+    if (pending) clearTimeout(pending);
+    pending = 0;
+  };
   const onUp = (ev) => {
     const d = drag;
     drag = null;
-    if (!d || d.moved || d.b != 0 || ev.button != 0 || !scene) return;
-    const o = pick(ev),
-      act = hitAction(o?.userData);
-    if (act) onAction(...act);
+    tap = !!d && !d.moved && d.b == 0 && ev.button == 0;
+  };
+  const onClick = (ev) => {
+    const ok = tap;
+    tap = false;
+    if (ev.detail > 1) return cancelPending();
+    if (!ok || !scene) return;
+    const act = hitAction(pick(ev)?.userData);
+    cancelPending();
+    if (act)
+      pending = setTimeout(() => {
+        pending = 0;
+        onAction(...act);
+      }, DBL_MS);
   };
   const onLeave = () => {
     drag = null;
@@ -470,6 +491,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     render();
   };
   const onDbl = () => {
+    cancelPending();
     view.yaw = view.pitch = 0;
     view.zoom = 1;
     render();
@@ -479,6 +501,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("click", onClick);
   canvas.addEventListener("pointerleave", onLeave);
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("dblclick", onDbl);
@@ -523,6 +546,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       render();
     },
     resetView: onDbl,
+    viewState: () => ({ ...view }),
     // hibakereséshez és böngészőteszthez: szálvég/port és kötés képernyőpontja
     screenPoint(id) {
       const e =
@@ -538,12 +562,14 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       if (disposed) return;
       disposed = true;
       live--;
+      cancelPending();
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       ro?.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("click", onClick);
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("dblclick", onDbl);
