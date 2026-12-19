@@ -1,4 +1,5 @@
 import { G } from "./state.js";
+import { isFiber, isSplitter } from "./ids.js";
 import { $, sizes, splitterTypes, ui } from "./state.js";
 import {
   fib,
@@ -13,10 +14,10 @@ import { attrJson, btn, save, say } from "./runtime.js";
 import { ensureInventory, panel } from "./equipment.js";
 import { fiberColor, linkEnds, paszmaColor, splinePath } from "./traydraw.js";
 
-export const trayCableName = (e) => "C" + e.id;
+export const trayCableName = (e) => "K" + e.id;
 export const trayCableRoute = (e) => e.a + " → " + e.b;
 export const trayFiberPosition = (f) => {
-  let m = /^C[^·]+·P(\d+)·Sz(\d+)$/.exec(f);
+  let m = /^K[^·]+·P(\d+)·Sz(\d+)$/.exec(f);
   return m ? { p: +m[1], s: +m[2] } : null;
 };
 export function trayState(n) {
@@ -92,9 +93,9 @@ export function trayFiberStatus(n, f, otherCable) {
     let port = pending.pop();
     if (seen.has(port)) continue;
     seen.add(port);
-    let cable = /^(C\d+)·/.exec(port);
+    let cable = /^(K\d+)·/.exec(port);
     if (cable && !f.startsWith(cable[1] + "·")) cables.add(cable[1]);
-    let splitter = /^(D\d+)(?:·\d+)?$/.exec(port);
+    let splitter = /^(S\d+)(?:·\d+)?$/.exec(port);
     if (splitter) {
       splitters.add(splitter[1]);
       let size = n.sp[+splitter[1].slice(1) - 1] || 0;
@@ -108,7 +109,7 @@ export function trayFiberStatus(n, f, otherCable) {
     }
   }
   let names = [...cables].sort();
-  let selected = otherCable && cables.has("C" + otherCable);
+  let selected = otherCable && cables.has("K" + otherCable);
   return {
     kind: names.length && !selected ? "other" : "bound",
     label: names.length
@@ -138,7 +139,7 @@ export function tray() {
             e.id +
             '"' +
             (e.id == selected ? " selected" : "") +
-            ">C" +
+            ">K" +
             e.id +
             " · " +
             trayCableRoute(e) +
@@ -259,7 +260,7 @@ export function tray() {
       .join("");
   }
   function splitterCard(i, nested = false) {
-    let d = "D" + (i + 1),
+    let d = "S" + (i + 1),
       s = n.sp[i] || 0,
       depth = splitterDepth(n, d),
       inputLink = n.links.find((l) => l[1] == d),
@@ -268,7 +269,7 @@ export function tray() {
     let outputHtml = outputs
       .map((f) => {
         let target = n.links.find((l) => l[0] == f)?.[1];
-        let child = target?.startsWith("D")
+        let child = isSplitter(target)
           ? n.sp[+target.slice(1) - 1]
             ? splitterCard(+target.slice(1) - 1, true)
             : ""
@@ -334,8 +335,8 @@ export function tray() {
       : "";
   }
   let pairCount = n.links.filter((l) => l[1] != "CUT").length;
-  let leftName = leftEdge ? "C" + leftEdge.id : "nincs";
-  let rightName = rightEdge ? "C" + rightEdge.id : "nincs";
+  let leftName = leftEdge ? "K" + leftEdge.id : "nincs";
+  let rightName = rightEdge ? "K" + rightEdge.id : "nincs";
   let toolbar = [
     "<strong>" +
       leftName +
@@ -369,7 +370,7 @@ export function tray() {
     "</div>";
   let table = trayTable(n);
   panel(
-    "Szálkötés · " + G.sel,
+    "Szálkötés · " + G.sel + (n.boxId ? " · " + n.boxId : ""),
     '<div class="tray-toolbar">' +
       toolbar +
       "</div>" +
@@ -380,12 +381,12 @@ export function tray() {
       "</div><div><h3>Osztók</h3>" +
       n.sp
         .map((s, i) => i)
-        .filter((i) => splitterDepth(n, "D" + (i + 1)) == 1)
+        .filter((i) => splitterDepth(n, "S" + (i + 1)) == 1)
         .sort((a, b) => {
           let selected = (i) =>
             n.links.some(
               (l) =>
-                l[1] == "D" + (i + 1) && l[0].startsWith("C" + st.left + "·"),
+                l[1] == "S" + (i + 1) && l[0].startsWith("K" + st.left + "·"),
             );
           return Number(selected(b)) - Number(selected(a));
         })
@@ -418,7 +419,7 @@ export function drawTrayLines(n) {
     paths = "";
   n.links.forEach((l, i) => {
     let [f, t, type] = l;
-    if (t == "CUT" || (f.startsWith("D") && t.startsWith("D"))) return;
+    if (t == "CUT" || (isSplitter(f) && isSplitter(t))) return;
     let p = trayAnchor(f),
       q = trayAnchor(t);
     if (!p || !q) return;
@@ -471,8 +472,8 @@ export function trayTable(n) {
     .map((l, i) => {
       let [a, b, type] = l;
       if (n.tray?.tableFilter) {
-        let ac = a?.match(/^C(\d+)/)?.[1],
-          bc = b?.match(/^C(\d+)/)?.[1];
+        let ac = a?.match(/^K(\d+)/)?.[1],
+          bc = b?.match(/^K(\d+)/)?.[1];
         if (
           ac != n.tray.left &&
           ac != n.tray.right &&
@@ -573,7 +574,7 @@ export function trayConnect(a, aSide, b, bSide) {
   let n = node(G.sel);
   if (aSide == bSide)
     return say("A két végpontnak különböző oldalról kell érkeznie.");
-  if (bSide == 2 && /^D\d+$/.test(b)) {
+  if (bSide == 2 && /^S\d+$/.test(b)) {
     if (aSide != 0 && aSide != 2)
       return say(
         "Az osztóbemenetre bal oldali szál vagy elsőszintű kimenet köthető.",
@@ -582,7 +583,7 @@ export function trayConnect(a, aSide, b, bSide) {
       return say("Az osztóbemenet már foglalt.");
     if (n.links.some((l) => l[0] == a || l[1] == a))
       return say("A forrás már foglalt.");
-    let depth = a.startsWith("C") ? 1 : splitterDepth(n, a.split("·")[0]) + 1;
+    let depth = isFiber(a) ? 1 : splitterDepth(n, a.split("·")[0]) + 1;
     if (depth > 2)
       return say("Legfeljebb két szintű osztóhierarchia építhető.");
     traySnapshot(n);
@@ -592,13 +593,13 @@ export function trayConnect(a, aSide, b, bSide) {
     tray();
     return;
   }
-  if (aSide == 2 && /^D\d+$/.test(a)) {
+  if (aSide == 2 && /^S\d+$/.test(a)) {
     if (bSide != 0) return say("Az osztóbemenetre bal oldali szálat válassz.");
     if (n.links.some((l) => l[1] == a))
       return say("Az osztóbemenet már foglalt.");
     if (n.links.some((l) => l[0] == b || l[1] == b))
       return say("A forrás már foglalt.");
-    let depth = b.startsWith("C") ? 1 : splitterDepth(n, b.split("·")[0]) + 1;
+    let depth = isFiber(b) ? 1 : splitterDepth(n, b.split("·")[0]) + 1;
     if (depth > 2)
       return say("Legfeljebb két szintű osztóhierarchia építhető.");
     traySnapshot(n);
@@ -616,9 +617,9 @@ export function trayConnect(a, aSide, b, bSide) {
     right = aSide == 1 ? a : bSide == 1 ? b : null,
     output = aSide == 2 ? a : bSide == 2 ? b : null;
   if (output) {
-    let target = left && !left.startsWith("D") ? left : right;
+    let target = left && !isSplitter(left) ? left : right;
     if (!target) return say("Az osztókimenethez válassz kimenő szálat.");
-    if (!/^D\d+·/.test(output)) return say("Csak osztókimenet köthető.");
+    if (!/^S\d+·/.test(output)) return say("Csak osztókimenet köthető.");
     if (
       n.links.some(
         (l) =>
@@ -685,7 +686,7 @@ export function cutPort(f) {
 export function trayRemoveLink(i) {
   let n = node(G.sel);
   if (!n.links[i]) return;
-  if (/^D\d+$/.test(n.links[i][1]))
+  if (/^S\d+$/.test(n.links[i][1]))
     return trayRemoveSplitter(+n.links[i][1].slice(1) - 1);
   traySnapshot(n);
   n.links.splice(i, 1);
@@ -701,8 +702,8 @@ export function trayCutPair() {
     rc = String(st.right),
     removed = n.links.filter((l) => {
       if (l[1] == "CUT") return false;
-      let a = l[0].match(/^C(\d+)/)?.[1],
-        b = l[1].match(/^C(\d+)/)?.[1];
+      let a = l[0].match(/^K(\d+)/)?.[1],
+        b = l[1].match(/^K(\d+)/)?.[1];
       return (a == lc && b == rc) || (a == rc && b == lc);
     });
   if (!removed.length)
@@ -765,7 +766,7 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
     let parent = source.split("·")[0];
     if (splitterDepth(n, parent) != 1)
       return say("Második szintű osztó csak 1. szintű kimenetre illeszthető.");
-  } else if (!source.startsWith("C")) {
+  } else if (!isFiber(source)) {
     return say("Az első szintű osztót bal oldali kábelszálra illeszd.");
   }
   if (
@@ -781,11 +782,11 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
   n.sp.push(size);
   n.splitters ||= [];
   n.splitters[n.sp.length - 1] = {
-    id: "D" + n.sp.length,
+    id: "S" + n.sp.length,
     tech: splitterTypes[techIndex],
     size,
   };
-  n.links.push([source, "D" + n.sp.length, "Csatlakozó"]);
+  n.links.push([source, "S" + n.sp.length, "Csatlakozó"]);
   G.g.carried.splitters[techIndex][bagIndex]--;
   trace();
   save();
@@ -794,7 +795,7 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
 export function trayRemoveSplitter(i) {
   let n = node(G.sel);
   if (!n.sp[i]) return;
-  let d = "D" + (i + 1),
+  let d = "S" + (i + 1),
     depth = splitterDepth(n, d);
   if (!depth) return say("A leválasztandó osztó nincs illesztve.");
   traySnapshot(n);
@@ -811,7 +812,7 @@ export function detachSplitter(n, d) {
     for (let [source, target] of n.links)
       if (
         source.startsWith(parent + "·") &&
-        /^D\d+$/.test(target) &&
+        /^S\d+$/.test(target) &&
         !affected.has(target)
       ) {
         affected.add(target);

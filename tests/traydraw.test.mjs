@@ -11,14 +11,14 @@ import {
 
 test("a szál színe a pászmán belüli sorszám szerint (12 színes szabvány)", () => {
   assert.equal(FIBER_COLORS.length, 12);
-  assert.equal(fiberColor("C1·P1·Sz1"), FIBER_COLORS[0]);
-  assert.equal(fiberColor("C3·P2·Sz12"), FIBER_COLORS[11]);
-  assert.equal(fiberColor("C3·P2·Sz13"), FIBER_COLORS[0]);
-  assert.notEqual(fiberColor("C1·P1·Sz1"), fiberColor("C1·P1·Sz2"));
+  assert.equal(fiberColor("K1·P1·Sz1"), FIBER_COLORS[0]);
+  assert.equal(fiberColor("K3·P2·Sz12"), FIBER_COLORS[11]);
+  assert.equal(fiberColor("K3·P2·Sz13"), FIBER_COLORS[0]);
+  assert.notEqual(fiberColor("K1·P1·Sz1"), fiberColor("K1·P1·Sz2"));
 });
 test("osztóport semleges színű, a pászma saját színt kap", () => {
-  assert.equal(fiberColor("D1"), fiberColor("D2·3"));
-  assert.ok(!FIBER_COLORS.includes(fiberColor("D1")));
+  assert.equal(fiberColor("S1"), fiberColor("S2·3"));
+  assert.ok(!FIBER_COLORS.includes(fiberColor("S1")));
   assert.equal(paszmaColor(1), FIBER_COLORS[0]);
   assert.equal(paszmaColor(4), FIBER_COLORS[3]);
 });

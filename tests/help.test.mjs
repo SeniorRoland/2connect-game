@@ -47,8 +47,8 @@ test("a helyzet billentyűi: csomópont, kötéstálca, kábel, autó, raktér",
   assert.match(text({ near: { id: "O3", box: true } }), /E O3/);
   assert.match(text({ near: { id: "O3", box: true } }), /T kötéstálca/);
   assert.doesNotMatch(text({ near: { id: "O3" } }), /^T /m);
-  assert.match(text({ start: "K", hand: "Kábel 1×4" }), /X .*megszakítása/);
-  assert.match(text({ start: "K", hand: "Kábel 1×4" }), /E második vég/);
+  assert.match(text({ start: "KP", hand: "Kábel 1×4" }), /X .*megszakítása/);
+  assert.match(text({ start: "KP", hand: "Kábel 1×4" }), /E második vég/);
   assert.match(text({ nearVan: true }), /F beszállás/);
   assert.match(text({ nearRear: true }), /B hátsó ajtó/);
 });
@@ -59,7 +59,7 @@ test("térképen jelmagyarázat és visszalépés", () => {
   assert.match(t, /M vissza/);
 });
 test("helyzetfüggő E: kábelindítás a ponton, ajtó az autó hátuljánál", () => {
-  assert.match(text({ near: { id: "K", t: "K" } }), /E K: kábel indítása/);
+  assert.match(text({ near: { id: "KP", t: "K" } }), /E KP: kábel indítása/);
   assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
   assert.match(text({ nearRear: true }), /E hátsó ajtó, raktér/);
   assert.doesNotMatch(text({}), /^E /m);

@@ -1,4 +1,5 @@
 import { G } from "./state.js";
+import { HUB, isFiber, isSplitter } from "./ids.js";
 import { types } from "./state.js";
 import { say } from "./runtime.js";
 
@@ -9,14 +10,14 @@ export const node = (id) => G.g.nodes.find((n) => n.id == id),
     Array.from(
       { length: types[e.k][0] * types[e.k][1] },
       (_, j) =>
-        "C" +
+        "K" +
         e.id +
         "·P" +
         (1 + Math.floor(j / types[e.k][1])) +
         "·Sz" +
         (1 + (j % types[e.k][1])),
     );
-export const signalKey = (n, f) => (f.startsWith("D") ? n.id + "/" + f : f);
+export const signalKey = (n, f) => (isSplitter(f) ? n.id + "/" + f : f);
 export const apartmentCount = (n) => (n.t == "H" ? n.apartments || 1 : 1);
 export const houseFloors = (n) =>
   apartmentCount(n) > 1 ? Math.ceil(apartmentCount(n) / 2) : 1;
@@ -29,17 +30,17 @@ export const receivedFibers = (n) =>
 export const linkType = (a, b) =>
   b == "CUT"
     ? "Vágott"
-    : a.startsWith("D") || b.startsWith("D")
+    : isSplitter(a) || isSplitter(b)
       ? "Csatlakozó"
       : "Átmenő";
 export const splitterDepth = (n, d, seen = new Set()) => {
   let i = +d.slice(1) - 1;
-  if (!d.startsWith("D") || i < 0 || i >= n.sp.length || seen.has(d)) return 0;
+  if (!isSplitter(d) || i < 0 || i >= n.sp.length || seen.has(d)) return 0;
   seen.add(d);
   let source = n.links.find((l) => l[1] == d)?.[0];
   if (!source) return 0;
-  if (source.startsWith("C")) return 1;
-  if (source.startsWith("D")) {
+  if (isFiber(source)) return 1;
+  if (isSplitter(source)) {
     let parent = source.split("·")[0];
     let depth = splitterDepth(n, parent, seen);
     return depth ? depth + 1 : 0;
@@ -48,9 +49,9 @@ export const splitterDepth = (n, d, seen = new Set()) => {
 };
 export function trace() {
   G.live = new Set();
-  G.active = new Set(["K"]);
+  G.active = new Set([HUB]);
   let previous = new Map();
-  let q = out(node("K")).flatMap(fib);
+  let q = out(node(HUB)).flatMap(fib);
   function push(next, source, at) {
     if (!previous.has(next)) previous.set(next, { source, at });
     q.push(next);
@@ -66,9 +67,9 @@ export function trace() {
         if (b == "CUT") continue;
         if (
           signalKey(n, a) == f &&
-          !incoming(n).some((e) => e.bad && a.startsWith("C" + e.id + "·"))
+          !incoming(n).some((e) => e.bad && a.startsWith("K" + e.id + "·"))
         ) {
-          if (b.startsWith("D")) {
+          if (isSplitter(b)) {
             let i = +b.slice(1) - 1;
             if (i >= 0 && i < n.sp.length && splitterDepth(n, b) <= 2)
               for (let j = 1; j <= n.sp[i]; j++)
@@ -104,11 +105,11 @@ export function awardConnections(previous) {
       let f = pending.pop();
       if (seen.has(f)) continue;
       seen.add(f);
-      let cable = /^C(\d+)·/.exec(f);
+      let cable = /^K(\d+)·/.exec(f);
       if (cable) {
         let e = G.g.edges.find((item) => item.id == +cable[1]);
         if (e) {
-          let key = "C" + e.id,
+          let key = "K" + e.id,
             a = node(e.a),
             b = node(e.b);
           resources.add(key);
@@ -118,7 +119,7 @@ export function awardConnections(previous) {
           );
         }
       }
-      let splitter = /^([^/]+)\/(D\d+)·/.exec(f);
+      let splitter = /^([^/]+)\/(S\d+)·/.exec(f);
       if (splitter) {
         let n = node(splitter[1]),
           key = n.id + "/" + splitter[2];

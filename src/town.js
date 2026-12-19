@@ -1,4 +1,5 @@
 import { G } from "./state.js";
+import { HUB } from "./ids.js";
 import { pick } from "./state.js";
 import { init } from "./runtime.js";
 import {
@@ -313,7 +314,7 @@ function addNode(t, x, y) {
     t,
     x,
     y,
-    id: t + (t == "K" ? "" : 1 + G.g.nodes.filter((n) => n.t == t).length),
+    id: t == "K" ? HUB : t + (1 + G.g.nodes.filter((n) => n.t == t).length),
     roof: pick(["#c45538", "#516580", "#df7940", "#487a88"]),
     links: [],
     box: false,
@@ -391,7 +392,7 @@ export function freshClassic(count) {
   begin();
 }
 function begin() {
-  G.sel = "K";
+  G.sel = HUB;
   G.view = "home";
   G.start = null;
   G.dx = G.dy = G.rot = 0;

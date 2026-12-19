@@ -53,6 +53,8 @@ import * as helpModule from "./help.js";
 import { setupHelp } from "./help.js";
 import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
+import * as idsModule from "./ids.js";
+import { migrateIds } from "./ids.js";
 
 startRenderer();
 setupSky(scene3dModule.renderer);
@@ -65,7 +67,7 @@ try {
     hand: G.hand,
     start: G.start,
     mode: G.mode,
-  } = JSON.parse(localStorage.field3));
+  } = migrateIds(JSON.parse(localStorage.field3)));
   // Csak az 1-es (jelzés nélküli) mentés régi geometriájú; a 2-es és a 3-as nem.
   let oldGeometry = (G.g.townGeometry || 1) < 2;
   upgradeTown();
@@ -156,6 +158,7 @@ window.__game = Object.assign(
   menuModule,
   keyboardModule,
   pointerModule,
+  idsModule,
   occlusionModule,
   skyModule,
   qualityModule,

@@ -243,6 +243,7 @@ export function act() {
     if (!G.g.carried.boxes[0]) return say("Nincs kötődoboz az inventoriban.");
     n.box = true;
     n.boxType = "Kötődoboz";
+    n.boxId = "P" + (G.g.boxSerial = (G.g.boxSerial || 0) + 1);
     G.g.carried.boxes[0]--;
     G.hand = "";
     say("Kötődoboz felszerelve");
@@ -349,6 +350,7 @@ export function inspect(n) {
       (n.box
         ? "<p>" +
           (n.boxType || "Kötődoboz") +
+          (n.boxId ? " · " + n.boxId : "") +
           "</p>" +
           btn("Kötéstálca · T", "tray")
         : "OA".includes(n.t)
@@ -385,7 +387,7 @@ export function inspect(n) {
       [...incoming(n), ...out(n)]
         .map(
           (e) =>
-            "<p>C" +
+            "<p>K" +
             e.id +
             "　" +
             e.a +
@@ -418,7 +420,7 @@ export function cut(id) {
   G.g.edges = G.g.edges.filter((a) => a != e);
   for (let n of G.g.nodes) {
     let roots = n.links
-      .filter((l) => fibers.includes(l[0]) && /^D\d+$/.test(l[1]))
+      .filter((l) => fibers.includes(l[0]) && /^S\d+$/.test(l[1]))
       .map((l) => l[1]);
     for (let root of roots) detachSplitter(n, root);
     if (

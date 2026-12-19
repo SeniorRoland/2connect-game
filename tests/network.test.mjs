@@ -63,16 +63,16 @@ test("Hatlakásos házhoz hat külön élő szál szükséges", () => {
     box = node("O1");
   assert.equal(house.apartments, 6);
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 2 },
+    { id: 1, a: "KP", b: "O1", k: 2 },
     { id: 2, a: "O1", b: house.id, k: 2 },
   ];
   box.links = Array.from({ length: 5 }, (_, i) => [
-    `C1·P1·Sz${i + 1}`,
-    `C2·P1·Sz${i + 1}`,
+    `K1·P1·Sz${i + 1}`,
+    `K2·P1·Sz${i + 1}`,
   ]);
   trace();
   assert.equal(activeAt(house.id), false);
-  box.links.push(["C1·P1·Sz6", "C2·P1·Sz6"]);
+  box.links.push(["K1·P1·Sz6", "K2·P1·Sz6"]);
   trace();
   assert.equal(activeAt(house.id), true);
 });
@@ -82,7 +82,7 @@ test("Hatlakásos ház elutasítja a négyszálas, de elfogadja a hatszálas ká
   a.g.carried.cables[1] = 1;
   a.g.carried.cables[2] = 1;
   a.equip("cable", 0);
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
   a.setNear("O1");
   a.act();
@@ -131,18 +131,18 @@ test("Társasház csak elegendő külön szál jelével aktív és egyszer ad XP
     house = node("H4");
   assert.equal(house.apartments, 4);
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 1 },
+    { id: 1, a: "KP", b: "O1", k: 1 },
     { id: 2, a: "O1", b: "H4", k: 1 },
   ];
   let box = node("O1");
   box.links = Array.from({ length: 3 }, (_, i) => [
-    "C1·P1·Sz" + (i + 1),
-    "C2·P1·Sz" + (i + 1),
+    "K1·P1·Sz" + (i + 1),
+    "K2·P1·Sz" + (i + 1),
   ]);
   trace();
   assert.equal(activeAt("H4"), false);
   assert.equal(g.progress.xp, 0);
-  box.links.push(["C1·P1·Sz4", "C2·P1·Sz4"]);
+  box.links.push(["K1·P1·Sz4", "K2·P1·Sz4"]);
   trace();
   assert.equal(activeAt("H4"), true);
   let xp = g.progress.xp;
@@ -150,7 +150,7 @@ test("Társasház csak elegendő külön szál jelével aktív és egyszer ad XP
   box.links.pop();
   trace();
   assert.equal(activeAt("H4"), false);
-  box.links.push(["C1·P1·Sz4", "C2·P1·Sz4"]);
+  box.links.push(["K1·P1·Sz4", "K2·P1·Sz4"]);
   trace();
   assert.equal(g.progress.xp, xp);
   g.edges[1].bad = true;
@@ -172,12 +172,12 @@ function panelSetup(cableK, fibers) {
     box = node("O1");
   house.apartments = 20;
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 3 },
+    { id: 1, a: "KP", b: "O1", k: 3 },
     { id: 2, a: "O1", b: house.id, k: cableK },
   ];
   box.links = fibers.map((f) => [
-    "C1·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
-    "C2·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+    "K1·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+    "K2·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
   ]);
   trace();
   return { g, house, activeAt, trace, box };
@@ -210,31 +210,31 @@ test("A társasház XP-je minden élő szálán használt osztót elszámolja", 
   function score(splitters) {
     let { g, node, trace } = setup(),
       box = node("O1");
-    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("KP"), { x: 0, y: 0 });
     Object.assign(box, { x: 1, y: 0 });
     Object.assign(node("H4"), { x: 2, y: 0 });
     g.edges = [
-      { id: 1, a: "K", b: "O1", k: 1 },
+      { id: 1, a: "KP", b: "O1", k: 1 },
       { id: 2, a: "O1", b: "H4", k: 1 },
     ];
     if (splitters == 1) {
       box.sp = [4];
       box.links = [
-        ["C1·P1·Sz1", "D1"],
+        ["K1·P1·Sz1", "S1"],
         ...Array.from({ length: 4 }, (_, i) => [
-          "D1·" + (i + 1),
-          "C2·P1·Sz" + (i + 1),
+          "S1·" + (i + 1),
+          "K2·P1·Sz" + (i + 1),
         ]),
       ];
     } else {
       box.sp = [2, 2];
       box.links = [
-        ["C1·P1·Sz1", "D1"],
-        ["C1·P1·Sz2", "D2"],
-        ["D1·1", "C2·P1·Sz1"],
-        ["D1·2", "C2·P1·Sz2"],
-        ["D2·1", "C2·P1·Sz3"],
-        ["D2·2", "C2·P1·Sz4"],
+        ["K1·P1·Sz1", "S1"],
+        ["K1·P1·Sz2", "S2"],
+        ["S1·1", "K2·P1·Sz1"],
+        ["S1·2", "K2·P1·Sz2"],
+        ["S2·1", "K2·P1·Sz3"],
+        ["S2·2", "K2·P1·Sz4"],
       ];
     }
     trace();
@@ -286,14 +286,14 @@ test("XP az élő úttól függ, egyszeri, és a régi aktív házak nem kapnak 
   function connected(extraLength, legacy = false) {
     let a = setup(),
       { g, node, trace } = a;
-    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("KP"), { x: 0, y: 0 });
     Object.assign(node("O1"), { x: 1 + extraLength, y: 0 });
     Object.assign(node("H1"), { x: 2 + extraLength, y: 0 });
     g.edges = [
-      { id: 1, a: "K", b: "O1", k: 0 },
+      { id: 1, a: "KP", b: "O1", k: 0 },
       { id: 2, a: "O1", b: "H1", k: 0 },
     ];
-    node("O1").links = [["C1·P1·Sz1", "C2·P1·Sz1"]];
+    node("O1").links = [["K1·P1·Sz1", "K2·P1·Sz1"]];
     if (legacy) delete g.progress;
     trace();
     return a;
@@ -315,7 +315,7 @@ test("XP az élő úttól függ, egyszeri, és a régi aktív házak nem kapnak 
   assert.equal(old.g.progress.xp, 0);
   assert.equal(old.g.progress.rewarded[0], "H1");
   old.g.edges.push({ id: 3, a: "O1", b: "H2", k: 0 });
-  old.node("O1").links.push(["C1·P1·Sz2", "C3·P1·Sz1"]);
+  old.node("O1").links.push(["K1·P1·Sz2", "K3·P1·Sz1"]);
   old.g.edges[0].k = 1;
   old.trace();
   assert.ok(old.g.progress.xp > 0);
@@ -324,21 +324,21 @@ test("XP az élő úttól függ, egyszeri, és a régi aktív házak nem kapnak 
 test("XP megosztja a közös élő kábelt, dobozt és osztót", () => {
   function score(shared) {
     let { g, node, trace } = setup();
-    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("KP"), { x: 0, y: 0 });
     Object.assign(node("O1"), { x: 3, y: 0 });
     Object.assign(node("H1"), { x: 4, y: 0 });
     Object.assign(node("H2"), { x: 3, y: 1 });
     g.edges = [
-      { id: 1, a: "K", b: "O1", k: 0 },
+      { id: 1, a: "KP", b: "O1", k: 0 },
       { id: 2, a: "O1", b: "H1", k: 0 },
       { id: 3, a: "O1", b: "H2", k: 0, bad: !shared },
     ];
     Object.assign(node("O1"), {
       sp: [2],
       links: [
-        ["C1·P1·Sz1", "D1"],
-        ["D1·1", "C2·P1·Sz1"],
-        ["D1·2", "C3·P1·Sz1"],
+        ["K1·P1·Sz1", "S1"],
+        ["S1·1", "K2·P1·Sz1"],
+        ["S1·2", "K3·P1·Sz1"],
       ],
     });
     trace();
@@ -349,27 +349,27 @@ test("XP megosztja a közös élő kábelt, dobozt és osztót", () => {
 test("Az XP csak a használt osztókat és a választott kábel kapacitását számolja", () => {
   function score(kind, splitCount) {
     let { g, node, trace } = setup();
-    Object.assign(node("K"), { x: 0, y: 0 });
+    Object.assign(node("KP"), { x: 0, y: 0 });
     Object.assign(node("O1"), { x: 1, y: 0 });
     Object.assign(node("H1"), { x: 2, y: 0 });
     g.edges = [
-      { id: 1, a: "K", b: "O1", k: kind },
+      { id: 1, a: "KP", b: "O1", k: kind },
       { id: 2, a: "O1", b: "H1", k: 0 },
     ];
     let n = node("O1");
     n.sp = [2, 2, 8];
     n.links =
       splitCount == 0
-        ? [["C1·P1·Sz1", "C2·P1·Sz1"]]
+        ? [["K1·P1·Sz1", "K2·P1·Sz1"]]
         : splitCount == 1
           ? [
-              ["C1·P1·Sz1", "D1"],
-              ["D1·1", "C2·P1·Sz1"],
+              ["K1·P1·Sz1", "S1"],
+              ["S1·1", "K2·P1·Sz1"],
             ]
           : [
-              ["C1·P1·Sz1", "D1"],
-              ["D1·1", "D2"],
-              ["D2·1", "C2·P1·Sz1"],
+              ["K1·P1·Sz1", "S1"],
+              ["S1·1", "S2"],
+              ["S2·1", "K2·P1·Sz1"],
             ];
     trace();
     return g.progress.xp;
@@ -383,12 +383,12 @@ test("pászmahatár és egyedi szálazonosítók", () => {
   let { fib } = setup();
   let f = fib({ k: 3, id: 7 });
   assert.equal(new Set(f).size, 24);
-  assert.equal(f[6], "C7·P2·Sz1");
+  assert.equal(f[6], "K7·P2·Sz1");
 });
 test("1:2 osztás, ághiba, betáphiba és helyreállítás", () => {
   const { g, node, trace, activeAt } = setup();
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 2 },
+    { id: 1, a: "KP", b: "O1", k: 2 },
     { id: 2, a: "O1", b: "H1", k: 0 },
     { id: 3, a: "O1", b: "H2", k: 0 },
   ];
@@ -396,9 +396,9 @@ test("1:2 osztás, ághiba, betáphiba és helyreállítás", () => {
     box: true,
     sp: [2],
     links: [
-      ["C1·P2·Sz1", "D1"],
-      ["D1·1", "C2·P1·Sz1"],
-      ["D1·2", "C3·P1·Sz1"],
+      ["K1·P2·Sz1", "S1"],
+      ["S1·1", "K2·P1·Sz1"],
+      ["S1·2", "K3·P1·Sz1"],
     ],
   });
   function check(a, b) {
@@ -415,11 +415,11 @@ test("1:2 osztás, ághiba, betáphiba és helyreállítás", () => {
   node("O1").links.shift();
   check(false, false);
 });
-test("Külön dobozok D1 kimenetei nem adnak át jelet egymásnak", () => {
+test("Külön dobozok S1 kimenetei nem adnak át jelet egymásnak", () => {
   const { g, node, trace, activeAt } = setup();
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 0 },
-    { id: 2, a: "K", b: "O2", k: 0, bad: true },
+    { id: 1, a: "KP", b: "O1", k: 0 },
+    { id: 2, a: "KP", b: "O2", k: 0, bad: true },
     { id: 3, a: "O1", b: "H1", k: 0 },
     { id: 4, a: "O2", b: "H2", k: 0 },
   ];
@@ -428,8 +428,8 @@ test("Külön dobozok D1 kimenetei nem adnak át jelet egymásnak", () => {
       box: true,
       sp: [2],
       links: [
-        ["C" + i + "·P1·Sz1", "D1"],
-        ["D1·1", "C" + (i + 2) + "·P1·Sz1"],
+        ["K" + i + "·P1·Sz1", "S1"],
+        ["S1·1", "K" + (i + 2) + "·P1·Sz1"],
       ],
     });
   for (let i = 0; i < 2; i++) {
@@ -445,7 +445,7 @@ test("Külön dobozok D1 kimenetei nem adnak át jelet egymásnak", () => {
 test("Két osztószint képezhető, a harmadik szint nem", () => {
   const { g, node, trace, activeAt, splitterDepth } = setup();
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 2 },
+    { id: 1, a: "KP", b: "O1", k: 2 },
     { id: 2, a: "O1", b: "H1", k: 0 },
     { id: 3, a: "O1", b: "H2", k: 0 },
   ];
@@ -453,36 +453,36 @@ test("Két osztószint képezhető, a harmadik szint nem", () => {
     box: true,
     sp: [2, 4],
     links: [
-      ["C1·P1·Sz1", "D1"],
-      ["D1·1", "D2"],
-      ["D2·1", "C2·P1·Sz1"],
-      ["D2·2", "C3·P1·Sz1"],
+      ["K1·P1·Sz1", "S1"],
+      ["S1·1", "S2"],
+      ["S2·1", "K2·P1·Sz1"],
+      ["S2·2", "K3·P1·Sz1"],
     ],
   });
-  assert.equal(splitterDepth(node("O1"), "D1"), 1);
-  assert.equal(splitterDepth(node("O1"), "D2"), 2);
+  assert.equal(splitterDepth(node("O1"), "S1"), 1);
+  assert.equal(splitterDepth(node("O1"), "S2"), 2);
   trace();
   assert.equal(activeAt("H1"), true);
   assert.equal(activeAt("H2"), true);
 
   node("O1").sp.push(2);
-  node("O1").links.push(["D2·1", "D3"]);
-  assert.equal(splitterDepth(node("O1"), "D3"), 3);
-  node("O1").links = node("O1").links.filter((l) => l[1] != "D3");
+  node("O1").links.push(["S2·1", "S3"]);
+  assert.equal(splitterDepth(node("O1"), "S3"), 3);
+  node("O1").links = node("O1").links.filter((l) => l[1] != "S3");
 });
 test("Kötés típusai és vágott lezárás", () => {
   const { g, node, trace, activeAt } = setup();
   g.edges = [
-    { id: 1, a: "K", b: "O1", k: 2 },
+    { id: 1, a: "KP", b: "O1", k: 2 },
     { id: 2, a: "O1", b: "H1", k: 0 },
   ];
   Object.assign(node("O1"), {
     box: true,
     sp: [2],
     links: [
-      ["C1·P1·Sz1", "D1", "Csatlakozó"],
-      ["D1·1", "C2·P1·Sz1", "Csatlakozó"],
-      ["C1·P1·Sz2", "CUT", "Vágott"],
+      ["K1·P1·Sz1", "S1", "Csatlakozó"],
+      ["S1·1", "K2·P1·Sz1", "Csatlakozó"],
+      ["K1·P1·Sz2", "CUT", "Vágott"],
     ],
   });
   trace();
@@ -527,7 +527,7 @@ test("Akna–akna kábel csak betáplált aknából szabad célra építhető é
     third = { ...structuredClone(first), id: "A99", links: [], sp: [] };
   a.g.nodes.push(second, third);
   a.g.edges = [
-    { id: 1, a: "K", b: "O1", k: 0 },
+    { id: 1, a: "KP", b: "O1", k: 0 },
     { id: 2, a: "O1", b: first.id, k: 0 },
   ];
   a.g.serial = 2;
@@ -548,8 +548,8 @@ test("Akna–akna kábel csak betáplált aknából szabad célra építhető é
   assert.equal(a.g.edges.length, 3);
   assert.equal(a.g.edges[2].a, first.id);
   assert.equal(a.g.edges[2].b, "A98");
-  a.node("O1").links = [["C1·P1·Sz1", "C2·P1·Sz1"]];
-  first.links = [["C2·P1·Sz1", "C3·P1·Sz1"]];
+  a.node("O1").links = [["K1·P1·Sz1", "K2·P1·Sz1"]];
+  first.links = [["K2·P1·Sz1", "K3·P1·Sz1"]];
   a.trace();
   assert.equal(a.activeAt("A98"), true);
   a.g.edges[2].bad = true;
@@ -560,7 +560,7 @@ test("A megszakított kábel az inventoriban marad, és újra kezdhető", () => 
   let a = inventorySetup();
   a.g.carried.cables[0] = 1;
   a.equip("cable", 0);
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
   a.cancelCable();
   assert.equal(a.getStart(), null);
@@ -569,14 +569,14 @@ test("A megszakított kábel az inventoriban marad, és újra kezdhető", () => 
   assert.equal(a.getHand(), "Kábel 1×1");
   assert.match(a.getMessage(), /megszakítva/);
   a.act();
-  assert.equal(a.getStart(), "K");
+  assert.equal(a.getStart(), "KP");
 });
 test("Társasház elutasítja a kevés szálas kábelt, megfelelő kábellel építhető", () => {
   let a = inventorySetup();
   a.transfer("cable", 0, 0, 1);
   a.transfer("cable", 1, 0, 1);
   a.equip("cable", 0);
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
   a.setNear("O1");
   a.act();
@@ -602,17 +602,17 @@ test("Szálfoglaltság jelzi a másik kábelt és kizárja a kettős kötést", 
     n = a.node("O1");
   a.setSel("O1");
   n.links = [
-    ["C1·P1·Sz1", "C3·P1·Sz1"],
-    ["D1·1", "C2·P1·Sz1"],
+    ["K1·P1·Sz1", "K3·P1·Sz1"],
+    ["S1·1", "K2·P1·Sz1"],
   ];
   n.sp = [2];
-  assert.equal(a.trayFiberStatus(n, "C1·P1·Sz1", 2).kind, "other");
-  assert.match(a.trayFiberStatus(n, "C1·P1·Sz1", 2).label, /C3/);
-  assert.equal(a.trayFiberStatus(n, "C1·P1·Sz1", 3).kind, "bound");
-  a.trayConnect("D1·2", 2, "C2·P1·Sz1", 1);
+  assert.equal(a.trayFiberStatus(n, "K1·P1·Sz1", 2).kind, "other");
+  assert.match(a.trayFiberStatus(n, "K1·P1·Sz1", 2).label, /K3/);
+  assert.equal(a.trayFiberStatus(n, "K1·P1·Sz1", 3).kind, "bound");
+  a.trayConnect("S1·2", 2, "K2·P1·Sz1", 1);
   assert.equal(n.links.length, 2);
   assert.match(a.getMessage(), /foglalt/);
-  a.trayConnect("D1·2", 2, "C2·P1·Sz2", 1);
+  a.trayConnect("S1·2", 2, "K2·P1·Sz2", 1);
   assert.equal(n.links.length, 3);
 });
 test("Régi field3 inventori migráció megtartja a kézben lévő eszközt és a táskát", () => {
@@ -636,15 +636,15 @@ test("Több felszerelés felvétele, kiválasztása és felhasználása", () => 
   a.transfer("box", 0, 0, 1);
   a.transfer("box", 0, 0, 1);
   a.equip("cable", 2);
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
-  assert.equal(a.getStart(), "K");
+  assert.equal(a.getStart(), "KP");
   a.equip("cable", 0);
   assert.equal(a.g.tool, 2);
   a.cancel();
   assert.equal(a.g.carried.cables[2], 1);
   a.act();
-  assert.equal(a.getStart(), "K");
+  assert.equal(a.getStart(), "KP");
   a.setNear("O1");
   a.act();
   assert.equal(a.g.edges[0].k, 2);
@@ -673,12 +673,12 @@ test("Osztótípusok készlete, kaszkádolt leválasztás és visszavonás", () 
   a.transfer("splitter", 0, 0, 1);
   a.transfer("splitter", 1, 1, 1);
   a.setSel("O1");
-  a.trayInstall(1, "C1·P1·Sz1", 0, 0);
-  a.trayInstall(2, "D1·1", 1, 1);
+  a.trayInstall(1, "K1·P1·Sz1", 0, 0);
+  a.trayInstall(2, "S1·1", 1, 1);
   let n = a.node("O1");
   assert.equal(n.splitters[1].tech, "FBT");
   assert.equal(a.g.carried.splitters[1][1], 0);
-  a.trayInstall(2, "D2·1", 0, 0);
+  a.trayInstall(2, "S2·1", 0, 0);
   assert.equal(n.sp.length, 2);
   a.trayRemoveSplitter(0);
   assert.equal(a.g.carried.splitters[0][0], 1);
@@ -693,10 +693,10 @@ test("A betápkábel bontása az illesztett osztókat visszaadja", () => {
   const a = inventorySetup();
   a.transfer("splitter", 0, 0, 1);
   a.transfer("splitter", 1, 1, 1);
-  a.g.edges.push({ id: 1, a: "K", b: "O1", k: 2 });
+  a.g.edges.push({ id: 1, a: "KP", b: "O1", k: 2 });
   a.setSel("O1");
-  a.trayInstall(1, "C1·P1·Sz1", 0, 0);
-  a.trayInstall(2, "D1·1", 1, 1);
+  a.trayInstall(1, "K1·P1·Sz1", 0, 0);
+  a.trayInstall(2, "S1·1", 1, 1);
   a.cut(1);
   assert.equal(a.g.carried.splitters[0][0], 1);
   assert.equal(a.g.carried.splitters[1][1], 1);
@@ -758,23 +758,23 @@ test("A szerelő arca finoman fordul be, a rövidebb irányba", () => {
 test("Üres kézzel E: egyetlen kábeltípusnál azonnal indul a kábel", () => {
   let a = inventorySetup();
   a.g.carried.cables = [0, 0, 2, 0];
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
-  assert.equal(a.getStart(), "K");
+  assert.equal(a.getStart(), "KP");
   assert.equal(a.getHand(), "Kábel 2×6");
   assert.equal(a.g.tool, 2);
 });
 test("Üres kézzel E: több kábeltípusnál a kábelválasztó nyílik, nem indul kábel", () => {
   let a = inventorySetup();
   a.g.carried.cables = [1, 0, 2, 0];
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
   assert.equal(a.getStart(), null);
   assert.equal(a.getHand(), "");
   assert.equal(G.view, "chooser");
   // a választóból indítva a kábel a közeli pontról indul
   a.equipAndAct("cable", 0);
-  assert.equal(a.getStart(), "K");
+  assert.equal(a.getStart(), "KP");
   assert.equal(a.getHand(), "Kábel 1×1");
 });
 test("Üres kézzel E: háznál, betáplálatlan pontnál vagy kábel nélkül vizsgálat", () => {
@@ -787,7 +787,7 @@ test("Üres kézzel E: háznál, betáplálatlan pontnál vagy kábel nélkül v
     assert.equal(G.view, "node", id);
   }
   a.g.carried.cables = [0, 0, 0, 0];
-  a.setNear("K");
+  a.setNear("KP");
   a.act();
   assert.equal(G.view, "node");
 });
@@ -803,7 +803,7 @@ test("E az autó hátuljánál, pont nélkül: kinyitja a hátsó ajtót", () =>
   assert.equal(G.doorOpen, true);
   assert.equal(G.view, "bag");
   // pont közelében a pont az elsődleges
-  a.setNear("K");
+  a.setNear("KP");
   a.g.carried.cables = [0, 0, 0, 0];
   a.useKey();
   assert.equal(G.view, "node");

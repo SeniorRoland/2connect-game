@@ -247,7 +247,7 @@ export function frame(time) {
                 : "O • Útmutató és új játék");
   const footHtml =
     G.view == "map"
-      ? "K központ　 O oszlop　 A akna　 H ház　 M vissza"
+      ? "KP központ　 O oszlop　 A akna　 H ház　 M vissza"
       : "<b>" +
         (G.ride
           ? "F　Kiszállás"

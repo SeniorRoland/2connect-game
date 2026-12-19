@@ -28,7 +28,7 @@ test("minden panelgomb regisztrált műveletet hív", () => {
   grab(() => menu());
   const house = G.g.nodes.find((n) => n.t == "H");
   G.g.edges = [
-    { id: 1, a: "K", b: "O1", k: 2 },
+    { id: 1, a: "KP", b: "O1", k: 2 },
     { id: 2, a: "O1", b: house.id, k: 2, bad: true },
   ];
   node("O1").box = true;
