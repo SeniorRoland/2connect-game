@@ -32,8 +32,17 @@ export function helpEntries(s) {
         ["X", "kábel lehelyezésének megszakítása"],
       );
     else if (s.near)
-      out.push(["E", s.near.id + (s.hand ? ": felszerelés" : ": vizsgálat")]);
+      out.push([
+        "E",
+        s.near.id +
+          (s.hand
+            ? ": felszerelés"
+            : s.near.t == "H"
+              ? ": vizsgálat"
+              : ": kábel indítása vagy vizsgálat"),
+      ]);
     else if (s.hand) out.push(["E", "felszerelés a helyszínen"]);
+    else if (s.nearRear) out.push(["E", "hátsó ajtó, raktér"]);
     if (s.near?.box && !s.start) out.push(["T", "kötéstálca"]);
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
@@ -70,8 +79,7 @@ export function setupHelp() {
   const foot = document.querySelector("footer"),
     place = () =>
       (box.style.bottom =
-        Math.round(innerHeight - foot.getBoundingClientRect().top + 10) +
-        "px");
+        Math.round(innerHeight - foot.getBoundingClientRect().top + 10) + "px");
   if (foot && typeof ResizeObserver == "function") {
     new ResizeObserver(place).observe(foot);
     addEventListener("resize", place);

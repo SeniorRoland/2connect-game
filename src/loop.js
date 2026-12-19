@@ -239,7 +239,7 @@ export function frame(time) {
           : !G.g.edges.length && !G.hand
             ? G.doorOpen && G.mode == 1 && nearRear()
               ? "Nézz egy tárolóra • E választás"
-              : "B az autó hátuljánál • Nyisd ki a rakteret."
+              : "B vagy E az autó hátuljánál • Nyisd ki a rakteret."
             : G.start
               ? "E • Második vég rögzítése　X • Mégse"
               : G.hand

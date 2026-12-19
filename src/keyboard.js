@@ -3,22 +3,13 @@ import { G } from "./state.js";
 import { ui } from "./state.js";
 import { node } from "./network.js";
 import { cos, dist, hide, save, say, sin } from "./runtime.js";
-import { cargoTarget } from "./vehicle.js";
 import { canMove, isNewTown, sameGround } from "./terrain.js";
 import { mapHalf, solidDistance } from "./town.js";
-import {
-  act,
-  cancelCable,
-  inventory,
-  nearRear,
-  openCargo,
-  showCarried,
-} from "./equipment.js";
+import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
-import { markWork } from "./characters.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
 // oldala, a hátulja vagy az eleje; null, ha egyik sem szabad.
@@ -79,14 +70,7 @@ function onKeyDown(e) {
   if (k == "o") menu();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
-  if (k == "e") {
-    let cargo =
-      G.mode == 1 && !G.ride && G.doorOpen && nearRear() && !G.start
-        ? cargoTarget()
-        : null;
-    if (cargo) inventory(cargo);
-    else markWork(act);
-  }
+  if (k == "e") useKey();
   if (k == "t" && !G.ride && G.near?.box) {
     G.sel = G.near.id;
     G.chosen = "";
