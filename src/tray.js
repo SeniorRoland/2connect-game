@@ -169,13 +169,17 @@ export function trayFiberStatus(n, f, otherCable) {
   let seen = new Set(),
     pending = [f],
     cables = new Set(),
+    fibers = new Set(),
     splitters = new Set();
   while (pending.length) {
     let port = pending.pop();
     if (seen.has(port)) continue;
     seen.add(port);
     let cable = /^(K\d+)·/.exec(port);
-    if (cable && !f.startsWith(cable[1] + "·")) cables.add(cable[1]);
+    if (cable && !f.startsWith(cable[1] + "·")) {
+      cables.add(cable[1]);
+      fibers.add(port);
+    }
     let splitter = /^(S\d+)(?:·\d+)?$/.exec(port);
     if (splitter) {
       splitters.add(splitter[1]);
@@ -191,10 +195,16 @@ export function trayFiberStatus(n, f, otherCable) {
   }
   let names = [...cables].sort();
   let selected = otherCable && cables.has("K" + otherCable);
+  // a túloldali szálak teljes azonosítóval (kábel·pászma·szál); osztón át az
+  // első osztó jele elöl áll
+  let far = [...fibers].sort().join(", "),
+    first = [...splitters][0];
   return {
     kind: names.length && !selected ? "other" : "bound",
     label: names.length
-      ? (selected ? "Kötött · " : "Másik kábel · ") + names.join(", ")
+      ? (selected ? "Kötött · " : "Másik kábel · ") +
+        (first ? first + " → " : "") +
+        far
       : "Kötött · " + [...splitters].join(", "),
   };
 }

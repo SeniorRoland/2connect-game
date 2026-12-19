@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { trayLayout } from "../src/tray3dlayout.js";
+import { fiberColor } from "../src/traydraw.js";
+import * as THREE from "three";
 import {
   buildTrayScene,
   hitAction,
@@ -204,4 +206,25 @@ test("a kerülő kötés megrajzolt görbéje sem metszi az osztót", () => {
     if (p.x >= s.x0 && p.x <= s.x1)
       assert.ok(p.y > s.top || p.y < s.bottom, "a görbe az osztón kívül");
   }
+});
+
+test("3D kötés: a két végpont színe közti átmenet, mint 2D-ben", () => {
+  const scene = buildTrayScene(
+    trayLayout({ ...sample, links: [["K1·P1·Sz2", "K2·P1·Sz5", "Átmenő"]] }),
+  );
+  let look = null;
+  scene.traverse((o) => {
+    if (o.userData.kind == "link" && o.userData.index == 0)
+      look = o.children[0];
+  });
+  assert.ok(look.material.vertexColors, "csúcsszínek");
+  const c = look.geometry.attributes.color,
+    at = (i) => new THREE.Color(c.getX(i), c.getY(i), c.getZ(i)),
+    near = (a, b) =>
+      Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.02;
+  assert.ok(near(at(0), new THREE.Color(fiberColor("K1·P1·Sz2"))), "eleje");
+  assert.ok(
+    near(at(c.count - 1), new THREE.Color(fiberColor("K2·P1·Sz5"))),
+    "vége",
+  );
 });

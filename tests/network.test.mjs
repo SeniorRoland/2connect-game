@@ -608,6 +608,17 @@ test("Szálfoglaltság jelzi a másik kábelt és kizárja a kettős kötést", 
   n.sp = [2];
   assert.equal(a.trayFiberStatus(n, "K1·P1·Sz1", 2).kind, "other");
   assert.match(a.trayFiberStatus(n, "K1·P1·Sz1", 2).label, /K3/);
+  // a felirat a kapcsolódó pászma és szál azonosítóját is tartalmazza
+  assert.equal(
+    a.trayFiberStatus(n, "K1·P1·Sz1", 3).label,
+    "Kötött · K3·P1·Sz1",
+  );
+  n.links.push(["K1·P1·Sz2", "S1"]);
+  assert.equal(
+    a.trayFiberStatus(n, "K1·P1·Sz2", 2).label,
+    "Kötött · S1 → K2·P1·Sz1",
+  );
+  n.links.pop();
   assert.equal(a.trayFiberStatus(n, "K1·P1·Sz1", 3).kind, "bound");
   a.trayConnect("S1·2", 2, "K2·P1·Sz1", 1);
   assert.equal(n.links.length, 2);
