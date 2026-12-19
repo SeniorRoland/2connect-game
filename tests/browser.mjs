@@ -1529,7 +1529,10 @@ try {
   let v = await view3d();
   // a súgódoboz nem takarja a tálcapanelt
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => document.getElementById("help").hidden), true);
+  assert.equal(
+    await page.evaluate(() => document.getElementById("help").hidden),
+    true,
+  );
   assert.deepEqual(
     [v.canvases, v.visible, v.list, v.live, v.stored],
     [1, true, 0, 1, "3d"],
