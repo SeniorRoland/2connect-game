@@ -20,6 +20,7 @@ export function panel(title, body, head = "") {
   closePanelView();
   G.keys = {};
   ui.hidden = false;
+  ui.classList?.remove("wide"); // a szélesebb panelt a hívó kéri (szálkötés)
   // Ragadós fejléc: görgetéskor is látszik a cím és a bezárógomb.
   ui.innerHTML =
     '<div class="panel-head"><h2>' +

@@ -8,9 +8,8 @@ const CABLE_X = 1, // a blankolt köpeny vége
   CABLE_LEN = 0.5, // a köpeny kifelé ennyi
   TUBE_TO = 0.75,
   ROW = 0.5, // pászmasor-távolság
-  FAN_R = 0.22, // a legyező sugara a cső végétől
-  FAN_STEP = (10 * Math.PI) / 180, // szálanként 10°
-  FAN_Z = 0.015, // váltakozó mélység, hogy a szomszédok jobban elváljanak
+  FIBER_LEN = 0.36, // a szálak kivezetése a cső végétől befelé
+  FIBER_DY = 0.034, // a párhuzamos szálak köze
   LEVEL_X = { 1: -0.2, 2: 0.3 },
   PORT_DX = 0.12,
   PORT_DY = 0.07,
@@ -91,15 +90,14 @@ export function trayLayout({
           pos.set(f, [...to]);
           return;
         }
-        // legyező: ív a cső végétől befelé (a tálca közepe felé)
-        const a = ((fs.length - 1) / 2 - i) * FAN_STEP;
+        // párhuzamos kivezetés a cső végétől befelé, egymás alatt
         const e = {
           id: f,
           side,
           p,
-          x: sx * (TUBE_TO - FAN_R * Math.cos(a)),
-          y: y + FAN_R * Math.sin(a),
-          z: i % 2 ? FAN_Z : -FAN_Z,
+          x: sx * (TUBE_TO - FIBER_LEN),
+          y: y + ((fs.length - 1) / 2 - i) * FIBER_DY,
+          z: 0,
           root: [...to],
           color: fiberColor(f),
           state: cutSet.has(f) ? "cut" : touched.has(f) ? "bound" : "free",

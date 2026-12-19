@@ -7,6 +7,8 @@ import {
   disposeScene,
   pickTarget,
   canvasSize,
+  dragAction,
+  dblAction,
 } from "../src/tray3d.js";
 
 const fibers = (c, ps, per) => {
@@ -124,4 +126,43 @@ test("vászonméret: a magasság a szélességből jön, korlátok között; ké
   );
   // szűkítéskor a magasság is csökken (nincs beragadó régi magasság)
   assert.ok(canvasSize(400).h < canvasSize(800).h);
+});
+
+test("pászmacső: kattintható cél, egy kattintásra nincs művelet, duplára nyit/csuk", () => {
+  const scene = buildTrayScene(trayLayout(sample)),
+    tubes = [];
+  scene.traverse((o) => o.userData.kind == "tube" && tubes.push(o.userData));
+  assert.deepEqual(tubes.map((t) => t.key).sort(), ["0-P1", "0-P2", "1-P1"]);
+  const t = tubes.find((x) => x.key == "0-P2");
+  assert.equal(hitAction(t), null);
+  assert.deepEqual(dblAction(t), ["trayPaszma", "0-P2"]);
+  assert.equal(dblAction({ kind: "fiber", id: "K1·P1·Sz1", side: 0 }), null);
+  assert.equal(dblAction(null), null);
+});
+test("húzás: szál–szál és szál–port kötés, pászma–pászma 1:1, azonos oldal nem", () => {
+  const f = (id, side) => ({ kind: "fiber", id, side });
+  const tube = (side, p) => ({ kind: "tube", key: side + "-P" + p, side, p });
+  assert.deepEqual(dragAction(f("K1·P1·Sz3", 0), f("K2·P1·Sz4", 1)), [
+    "trayLink",
+    "K1·P1·Sz3",
+    0,
+    "K2·P1·Sz4",
+    1,
+  ]);
+  assert.deepEqual(
+    dragAction({ kind: "port", id: "S1·2" }, f("K2·P1·Sz1", 1)),
+    ["trayLink", "S1·2", 2, "K2·P1·Sz1", 1],
+  );
+  assert.deepEqual(dragAction(tube(1, 2), tube(0, 1)), [
+    "trayPaszmaPair",
+    1,
+    2,
+    0,
+    1,
+  ]);
+  assert.equal(dragAction(tube(0, 1), tube(0, 2)), null);
+  assert.equal(dragAction(f("K1·P1·Sz3", 0), f("K1·P1·Sz3", 0)), null);
+  assert.equal(dragAction(f("K1·P1·Sz3", 0), null), null);
+  assert.equal(dragAction(f("K1·P1·Sz3", 0), tube(1, 1)), null);
+  assert.equal(dragAction(f("K1·P1·Sz3", 0), { kind: "link", index: 0 }), null);
 });

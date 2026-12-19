@@ -14,30 +14,30 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 
 ## Kezelés
 
-| Billentyű | Funkció |
-|---|---|
-| W / A / S / D | Izometrikus nézetben gyalog mozgás a képernyőhöz képest felfelé, balra, lefelé, jobbra; a szerelő a haladás irányába fordul |
-| Shift + mozgás | Gyalog futás (a séta kétszeres tempójával), mindkét nézetben |
-| W / S | FPS-ben és járműben előre / hátra |
-| A / D | Gyalogos FPS-ben oldalazás, járműben kormányzás |
-| V | Izometrikus és belső nézet váltása |
-| Bal / jobb nyíl | Izometrikus kamera negyedfordulata áttűnéssel; szabad szögből a következő sarok nézetre |
-| Középső egérgomb húzva | Izometrikus szabad forgatás |
-| Bal egérgomb húzva | Izometrikus körülnézés; pár másodperc múlva magától visszatér a szerelőre |
-| Görgő | Izometrikus nagyítás, kicsinyítés |
-| + / − / 0 | Izometrikus nagyítás, kicsinyítés, alaphelyzet |
-| Kattintás, egér vagy négy nyíl | FPS-ben körülnézés gyalogosan |
-| F | Beszállás az autó közelében vagy kiszállás |
-| B | Hátsó ajtó nyitása vagy zárása gyalog az autó mögött; izometrikus nézetben a raktárpanel is megnyílik |
-| I | Inventori megtekintése; eszköz kiválasztása a slotra dupla kattintással |
-| E | Helyzettől függően: FPS-ben a célzott raktári tároló választója; hálózati pontnál a kiválasztott eszköz használata, üres kézzel kábel indítása (egy kábeltípusnál azonnal, többnél kábelválasztó) vagy vizsgálat; pont nélkül az autó hátuljánál a hátsó ajtó nyitása, illetve izometrikusan a raktérpanel |
-| X | Kábellehelyezés megszakítása, a kábel az inventoriban és kézben marad |
-| T | Kötéstálca a közeli doboznál |
-| M | Térkép megnyitása és bezárása |
-| H | Súgó be- és kikapcsolása: a jobb alsó sarokban a helyzethez illő billentyűk listája. Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (pl. E KP, F Beszállás, T Kötéstálca), és eltűnik, ha nincs ilyen; térképen a jelmagyarázat |
-| N | Hang némítása és visszakapcsolása (a hang az első kattintás vagy billentyű után indul) |
-| O | Menü: útmutató, hangerő, hibaszimuláció vagy új játék 1–20 házzal |
-| Esc vagy × | Egér felszabadítása, panel vagy térkép bezárása (a panel fejlécén a × görgetéskor is látszik) |
+| Billentyű                      | Funkció                                                                                                                                                                                                                                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W / A / S / D                  | Izometrikus nézetben gyalog mozgás a képernyőhöz képest felfelé, balra, lefelé, jobbra; a szerelő a haladás irányába fordul                                                                                                                                                                                |
+| Shift + mozgás                 | Gyalog futás (a séta kétszeres tempójával), mindkét nézetben                                                                                                                                                                                                                                               |
+| W / S                          | FPS-ben és járműben előre / hátra                                                                                                                                                                                                                                                                          |
+| A / D                          | Gyalogos FPS-ben oldalazás, járműben kormányzás                                                                                                                                                                                                                                                            |
+| V                              | Izometrikus és belső nézet váltása                                                                                                                                                                                                                                                                         |
+| Bal / jobb nyíl                | Izometrikus kamera negyedfordulata áttűnéssel; szabad szögből a következő sarok nézetre                                                                                                                                                                                                                    |
+| Középső egérgomb húzva         | Izometrikus szabad forgatás                                                                                                                                                                                                                                                                                |
+| Bal egérgomb húzva             | Izometrikus körülnézés; pár másodperc múlva magától visszatér a szerelőre                                                                                                                                                                                                                                  |
+| Görgő                          | Izometrikus nagyítás, kicsinyítés                                                                                                                                                                                                                                                                          |
+| + / − / 0                      | Izometrikus nagyítás, kicsinyítés, alaphelyzet                                                                                                                                                                                                                                                             |
+| Kattintás, egér vagy négy nyíl | FPS-ben körülnézés gyalogosan                                                                                                                                                                                                                                                                              |
+| F                              | Beszállás az autó közelében vagy kiszállás                                                                                                                                                                                                                                                                 |
+| B                              | Hátsó ajtó nyitása vagy zárása gyalog az autó mögött; izometrikus nézetben a raktárpanel is megnyílik                                                                                                                                                                                                      |
+| I                              | Inventori megtekintése; eszköz kiválasztása a slotra dupla kattintással                                                                                                                                                                                                                                    |
+| E                              | Helyzettől függően: FPS-ben a célzott raktári tároló választója; hálózati pontnál a kiválasztott eszköz használata, üres kézzel kábel indítása (egy kábeltípusnál azonnal, többnél kábelválasztó) vagy vizsgálat; pont nélkül az autó hátuljánál a hátsó ajtó nyitása, illetve izometrikusan a raktérpanel |
+| X                              | Kábellehelyezés megszakítása, a kábel az inventoriban és kézben marad                                                                                                                                                                                                                                      |
+| T                              | Kötéstálca a közeli doboznál                                                                                                                                                                                                                                                                               |
+| M                              | Térkép megnyitása és bezárása                                                                                                                                                                                                                                                                              |
+| H                              | Súgó be- és kikapcsolása: a jobb alsó sarokban a helyzethez illő billentyűk listája. Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (pl. E KP, F Beszállás, T Kötéstálca), és eltűnik, ha nincs ilyen; térképen a jelmagyarázat                                                                |
+| N                              | Hang némítása és visszakapcsolása (a hang az első kattintás vagy billentyű után indul)                                                                                                                                                                                                                     |
+| O                              | Menü: útmutató, hangerő, hibaszimuláció vagy új játék 1–20 házzal                                                                                                                                                                                                                                          |
+| Esc vagy ×                     | Egér felszabadítása, panel vagy térkép bezárása (a panel fejlécén a × görgetéskor is látszik)                                                                                                                                                                                                              |
 
 A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. Állj az autó mögé, és B-vel nyisd ki a hátsó ajtót. Izometrikus nézetben a teljes raktérpanel nyílik meg; FPS-ben nézz a feliratozott kábel-, kötődoboz- vagy osztótárolóra, majd E-vel nyisd meg annak választóját. A panel két oszlopában (Raktér, Inventori) minden tárgytípusnak egy slotja van: rajz, rövid azonosító (például 2×6, KD, FBT 1:4), típus és darabszám. A slotot egérrel áthúzhatod a másik oszlopba, vagy a slot Felvesz / Visszatesz gombjával egyesével pakolhatsz. Esc bezárja a panelt, az ajtó nyitva marad; mögötte B-vel zárható. Beszálláskor bezárul. I-vel az autótól távol is megtekintheted az inventoridat; kábelt vagy kötődobozt a slotjára duplán kattintva választasz ki, a kézben levő eszköz slotja kiemelve látszik. Az elkezdett kábel befejezéséig vagy visszavonásáig a raktér, az eszközváltás és a beszállás le van tiltva. A lehelyezést X-szel vagy az inventori megszakításgombjával állíthatod le; a kábel az inventoriban és kézben marad.
 
@@ -63,10 +63,10 @@ Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételk
 Építs második leágazást O2-ről egy másik házhoz, például K3 kábellel. B-vel az autóból vegyél fel egy PLC vagy FBT 1:2 osztót. O2-nél T, majd a szabad szál melletti megfelelő osztógomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója S1. A PLC és az FBT jelenleg azonos optikai szabályok szerint működik.
 
 | Bal oldal | Jobb oldal |
-|---|---|
-| K1·P1·Sz1 | S1 |
-| S1·1 | K2·P1·Sz1 |
-| S1·2 | K3·P1·Sz1 |
+| --------- | ---------- |
+| K1·P1·Sz1 | S1         |
+| S1·1      | K2·P1·Sz1  |
+| S1·2      | K3·P1·Sz1  |
 
 A ● a rendelkezésre álló jelet mutatja. A szín mellett mindig nézd a pászma és a szál számát is. Az osztó beszerelése önmagában nem kapcsolja össze a végpontokat.
 
@@ -80,9 +80,11 @@ A kötéstálca bal oldalon a bemenő szálakat, középen az osztókártyákat,
 
 ## 2D és 3D tálcanézet
 
-A tálca panelfejlécében a „2D” és „3D” gombbal válthatsz a lista és a térbeli nézet között; a böngésző megjegyzi a választást (a mentéstől külön). WebGL nélkül a 3D gomb letiltott. A 3D nézetben bal oldalon a bejövő, jobb oldalon a kimenő kábel látszik: a megblankolt szürke köpenyből kilépnek a színes pászmacsövek, azokból legyezőszerűen a szálak. A szabad szálvég világos, a vágott sötét, a kötött a saját színét viseli. Az osztók a két kábel között, szintenként állnak, bal oldalukon a zöld bemeneti, jobb oldalukon a kimeneti portokkal. A kábelválasztó, a szűrő és a pászmagombok (P1, P2…) a jelenet fölött, a kötések táblázata alatta marad.
+A tálca panelfejlécében a „2D” és „3D” gombbal válthatsz a lista és a térbeli nézet között; a böngésző megjegyzi a választást (a mentéstől külön). WebGL nélkül a 3D gomb letiltott. A 3D nézetben bal oldalon a bejövő, jobb oldalon a kimenő kábel látszik: a megblankolt szürke köpenyből kilépnek a színes pászmacsövek, azokból egymással párhuzamosan kivezetve a szálak. A szabad szálvég világos, a vágott sötét, a kötött a saját színét viseli. Az osztók a két kábel között, szintenként állnak, bal oldalukon a zöld bemeneti, jobb oldalukon a kimeneti portokkal. A szálkötés panel szélesebb, mint a többi, így a két kábel között több hely marad; a 2D nézetben a két szállista keskeny, a középső sáv kapja a helyet. A kábelválasztók a jelenet fölött, a kötések táblázata alatta marad.
 
-Kattints egy szálvégre vagy portra a kijelöléshez (sárgán kiemelődik), majd a párjára a kötéshez; ugyanarra újra kattintva elengeded. A kötésre (ívelt szálra) kattintva megszűnik, a Visszavonás visszaállítja. Kijelölt szabad bal oldali szálnál a jelenet alatt a vágottként jelölés és az osztó felszerelése is elérhető. Összecsukott pászmánál a kötés a pászmacső zárt végéhez fut. Jobb vagy középső gombbal húzva néhány fokkal forgathatod, görgővel nagyíthatod a jelenetet; dupla kattintás visszaállítja a nézetet. A kijelölés nézetváltáskor megmarad.
+Minden gomb egy eszköztáron van: bal oldalon az alapgombok (Szabad szálak 1:1, Kábelpár bontása, Visszavonás), függőleges vonallal elválasztva a két ikonos szűrő. Az első (két szálköteg egy kötéssel) a „csak a kötött szálak” szűrő: bekapcsolva kiemelt; a második kétállapotú gomb az összes pászmát kinyitja, ha van becsukott, különben mindet becsukja.
+
+Kattints egy szálvégre vagy portra a kijelöléshez (sárgán kiemelődik), majd a párjára a kötéshez; ugyanarra újra kattintva elengeded. A kötésre (ívelt szálra) kattintva megszűnik, a Visszavonás visszaállítja. Kijelölt szabad bal oldali szálnál a jelenet alatt a vágottként jelölés és az osztó felszerelése is elérhető. Kötni húzással is lehet: egy szálvéget vagy portot a párjára húzva; egy pászmacsövet a másik oldal pászmacsövére húzva a két pászma azonos sorszámú szabad szálai 1:1-ben kötődnek (egy Visszavonással visszavonható). Egy pászmát a csövére duplán kattintva nyitsz ki vagy csuksz be; összecsukott pászmánál a kötés a pászmacső zárt végéhez fut. Jobb gombbal húzva néhány fokkal forgathatod, középső gombbal húzva mozgathatod, görgővel nagyíthatod a jelenetet; üres helyen (vagy kötésen) dupla kattintás visszaállítja a nézetet. A kijelölés nézetváltáskor megmarad.
 
 Kötéstípusok: szál–szál kapcsolat „Átmenő”, szál–osztó vagy osztó–szál kapcsolat „Csatlakozó”. A még nem használt bal oldali szálon a „Vágott kötés” művelet „lezárt” állapotot hoz létre.
 

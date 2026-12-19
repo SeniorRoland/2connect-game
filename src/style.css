@@ -47,6 +47,10 @@ aside {
   overflow: auto;
   border: 1px solid #789;
 }
+/* szálkötés: szélesebb panel, több hely a két kábel között */
+aside.wide {
+  inset: 4% max(3%, (100% - 1500px)/2);
+}
 button {
   background: #26435e;
   color: white;
@@ -72,7 +76,11 @@ small {
 }
 .tray {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, 1.05fr) minmax(0, 1fr);
+  /* keskeny szállisták, a középső (osztó és kötés) sáv kapja a helyet */
+  grid-template-columns: minmax(150px, 260px) minmax(190px, 1fr) minmax(
+      150px,
+      260px
+    );
   gap: 12px;
   position: relative;
   align-items: start;
@@ -146,6 +154,23 @@ svg {
 }
 .tray-toolbar strong {
   width: 100%;
+}
+.tray-toolbar .tool-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 8px;
+  background: #789;
+}
+.tray-toolbar .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 9px;
+}
+/* a globális svg-szabály (abszolút, teljes méret) itt nem kell */
+.tray-toolbar .icon-btn svg {
+  position: static;
+  width: 20px;
+  height: 20px;
 }
 .tray-header {
   width: 100% !important;

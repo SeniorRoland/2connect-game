@@ -1606,6 +1606,8 @@ try {
     yaw: 0,
     pitch: 0,
     zoom: 1,
+    panX: 0,
+    panY: 0,
   });
   await tap3d(linkAt);
   assert.equal(await linked("K1·P1·Sz5", "K2·P1·Sz1"), false);
@@ -1622,11 +1624,33 @@ try {
         (l) => l[0] == "K1·P1·Sz5" && l[1] == "K2·P1·Sz1",
       ),
     );
-  await page
-    .locator("aside .tray3d-paszmak")
-    .getByRole("button", { name: /^P1/ })
-    .first()
-    .click();
+  // pászma nyitása/csukása: dupla kattintás a pászmacsövön
+  const dbl3dTube = async (key) => {
+    const p = await page.evaluate((key) => {
+      document
+        .querySelector("canvas.tray3d-canvas")
+        .scrollIntoView({ block: "nearest" });
+      return tray3dHandle().screenPointOfTube(key);
+    }, key);
+    assert.ok(p, "nincs pászmacső: " + key);
+    await page.mouse.dblclick(p.x, p.y);
+    await page.waitForTimeout((await page.evaluate(() => DBL_MS)) + 120);
+  };
+  assert.equal(await page.locator("aside .tray3d-paszmak").count(), 0);
+  // egy eszköztár: alapgombok | elválasztó | ikonos szűrők; nincs csere/alaphelyzet
+  const bar = page.locator("aside .tray-toolbar");
+  assert.equal(await bar.locator(".tool-sep").count(), 1);
+  assert.equal(await bar.locator("button.icon-btn").count(), 2);
+  assert.equal(
+    await page
+      .locator("aside")
+      .getByRole("button", {
+        name: /^(Oldalak cseréje|Alaphelyzet|Minden szál \/ Csak kötött)$/,
+      })
+      .count(),
+    0,
+  );
+  await dbl3dTube("0-P1");
   const folded = await page.evaluate(
     (i) => {
       document
@@ -1651,7 +1675,7 @@ try {
     .getByRole("button", { name: "Visszavonás" })
     .click();
   assert.ok(await linked("K1·P1·Sz5", "K2·P1·Sz1"));
-  await page.evaluate(() => trayPaszma("0-P1"));
+  await dbl3dTube("0-P1");
   assert.equal(
     await page.evaluate(() => node("O2").tray.collapsed.includes("0-P1")),
     false,
@@ -1667,6 +1691,74 @@ try {
   assert.ok(await linked("S1·3", "K2·P1·Sz1"));
   assert.equal(await page.evaluate(() => chosen), "");
   assert.equal((await view3d()).canvases, 1);
+  // húzásos kötés: szálvégről szálvégre
+  const drag3d = async (from, to) => {
+    const [a, b] = await page.evaluate(
+      ([from, to]) => {
+        document
+          .querySelector("canvas.tray3d-canvas")
+          .scrollIntoView({ block: "nearest" });
+        const h = tray3dHandle(),
+          pt = (x) =>
+            x.startsWith("tube:")
+              ? h.screenPointOfTube(x.slice(5))
+              : h.screenPoint(x);
+        return [pt(from), pt(to)];
+      },
+      [from, to],
+    );
+    assert.ok(a && b, "nincs húzási végpont: " + from + " → " + to);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(80);
+  };
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter(
+      (l) => !l.includes("K1·P1·Sz3") && !l.includes("K2·P1·Sz1"),
+    );
+    chosen = "";
+    tray();
+  });
+  await drag3d("K1·P1·Sz3", "K2·P1·Sz1");
+  assert.ok(await linked("K1·P1·Sz3", "K2·P1·Sz1"), "húzással kötött");
+  await page.evaluate(() => {
+    node("O2").links = node("O2").links.filter((l) => !l.includes("K2·P1·Sz1"));
+    tray();
+  });
+  // pászma–pászma húzás: a szabad párok 1:1-ben, egy visszavonással
+  const freeBefore = await page.evaluate(() => node("O2").links.length);
+  await drag3d("tube:0-P2", "tube:1-P1");
+  const made = await page.evaluate(
+    (n0) => node("O2").links.slice(n0),
+    freeBefore,
+  );
+  assert.ok(made.length > 0, "pászma–pászma kötések");
+  assert.ok(
+    made.every((l) => /^K1·P2·/.test(l[0]) && /^K2·P1·/.test(l[1])),
+    JSON.stringify(made),
+  );
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Visszavonás" })
+    .click();
+  assert.equal(await page.evaluate(() => node("O2").links.length), freeBefore);
+  // középső gombbal húzva a nézet elmozdul (pásztázás)
+  const box3d = await page.locator("canvas.tray3d-canvas").evaluate((c) => {
+    c.scrollIntoView({ block: "nearest" });
+    const r = c.getBoundingClientRect();
+    return { x: r.left + r.width * 0.9, y: r.top + 20 };
+  });
+  await page.mouse.move(box3d.x, box3d.y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(box3d.x - 60, box3d.y + 30, { steps: 4 });
+  await page.mouse.up({ button: "middle" });
+  const vs = await page.evaluate(() => tray3dHandle().viewState());
+  assert.ok(vs.panX > 0 && vs.panY > 0, "pásztázás: " + JSON.stringify(vs));
+  assert.equal(vs.yaw, 0, "a középső gomb nem forgat");
+  await page.evaluate(() => tray3dHandle().resetView());
   // nyitás-zárás háromszor: nem halmozódik vászon és WebGL-környezet
   for (let i = 0; i < 3; i++) {
     await page.locator("aside .panel-head button[data-action=hide]").click();

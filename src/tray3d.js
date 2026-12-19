@@ -122,10 +122,18 @@ export function buildTrayScene(layout) {
 
   // pászmacsövek
   for (const t of layout.tubes) {
-    const g = track(
-      new THREE.TubeGeometry(hCurve(t.from, t.to), 16, R.tube, 8),
+    const curve = hCurve(t.from, t.to);
+    const g = track(new THREE.TubeGeometry(curve, 16, R.tube, 8));
+    // a cső kattintható (dupla kattintás: nyit/csuk, húzás: pászma–pászma)
+    const hg = track(new THREE.TubeGeometry(curve, 16, R.tube * 2.2, 6));
+    scene.add(
+      target(hg, new THREE.Mesh(g, mat(t.color)), {
+        kind: "tube",
+        key: t.side + "-P" + t.p,
+        side: t.side,
+        p: t.p,
+      }),
     );
-    scene.add(new THREE.Mesh(g, mat(t.color)));
     // összecsukva zárt, kerek vég
     const cap = new THREE.Mesh(
       geo("cap", () => new THREE.SphereGeometry(R.tube, 12, 8)),
@@ -142,12 +150,12 @@ export function buildTrayScene(layout) {
   for (const e of layout.ends) {
     const p = [e.x, e.y, e.z],
       root = e.root || p;
-    const curve = new THREE.QuadraticBezierCurve3(
-      v3(root),
-      v3([(root[0] + e.x) / 2, root[1], (root[2] + e.z) / 2]),
-      v3(p),
-    );
-    const fg = track(new THREE.TubeGeometry(curve, 10, R.fiber, 5));
+    // a cső végéből rövid S-ívvel szétválnak, aztán párhuzamosan futnak
+    const knee = [root[0] + (p[0] - root[0]) * 0.45, p[1], p[2]];
+    const curve = new THREE.CurvePath();
+    curve.add(hCurve(root, knee));
+    curve.add(new THREE.LineCurve3(v3(knee), v3(p)));
+    const fg = track(new THREE.TubeGeometry(curve, 16, R.fiber, 5));
     scene.add(new THREE.Mesh(fg, mat(e.color)));
     const color = e.chosen
       ? COL.chosen
@@ -287,6 +295,24 @@ export function hitAction(d) {
   return null;
 }
 
+// Dupla kattintás: a pászmacsövön nyit/csuk; máshol nincs művelet.
+export function dblAction(d) {
+  return d?.kind == "tube" ? ["trayPaszma", d.key] : null;
+}
+
+// Húzás forrásról célra: szál/port → szál/port kötés, pászma → pászma 1:1.
+export function dragAction(a, b) {
+  if (!a || !b || a === b) return null;
+  const end = (d) =>
+    d.kind == "fiber" ? [d.id, d.side] : d.kind == "port" ? [d.id, 2] : null;
+  const ea = end(a),
+    eb = end(b);
+  if (ea && eb) return ea[0] == eb[0] ? null : ["trayLink", ...ea, ...eb];
+  if (a.kind == "tube" && b.kind == "tube" && a.side != b.side)
+    return ["trayPaszmaPair", a.side, a.p, b.side, b.p];
+  return null;
+}
+
 let glOk = null;
 export function webglAvailable() {
   if (glOk !== null) return glOk;
@@ -343,7 +369,20 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 50);
   const ray = new THREE.Raycaster(),
     ndc = new THREE.Vector2();
-  const view = { yaw: 0, pitch: 0, zoom: 1 };
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+  // húzásos kötés közben a forrástól az egérig futó gumiszál
+  const band = new THREE.Line(
+    new THREE.BufferGeometry().setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(6), 3),
+    ),
+    new THREE.LineBasicMaterial({ color: COL.hover }),
+  );
+  band.renderOrder = 10;
+  band.material.depthTest = false;
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
+    onPlane = new THREE.Vector3();
+  let worldPerPx = 0.003;
   let scene = null,
     bounds = null,
     layout = null,
@@ -374,8 +413,10 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       Math.max(h / 2 / t, w / 2 / (t * camera.aspect)) * 1.05 * view.zoom;
     const yaw = THREE.MathUtils.degToRad(view.yaw),
       pitch = THREE.MathUtils.degToRad(BASE_PITCH + view.pitch);
-    const cx = (b.minX + b.maxX) / 2,
-      cy = (b.minY + b.maxY) / 2;
+    const cx = (b.minX + b.maxX) / 2 + view.panX,
+      cy = (b.minY + b.maxY) / 2 + view.panY;
+    // középső gombos pásztázáshoz: világegység képpontonként
+    worldPerPx = (2 * dist * t) / (canvas.clientHeight || 300);
     camera.position.set(
       cx + dist * Math.sin(yaw) * Math.cos(pitch),
       cy + dist * Math.sin(pitch),
@@ -413,7 +454,20 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     ray.setFromCamera(ndc, camera);
     // a rajzolás rAF-ban jön; a mátrixok a raycasthoz is kellenek
     scene.updateMatrixWorld();
+    ray.ray.intersectPlane(plane, onPlane);
     return pickTarget(ray.intersectObjects(scene.children, true));
+  };
+  const showBand = (from, to) => {
+    const a = band.geometry.attributes.position;
+    a.setXYZ(0, from.x, from.y, from.z);
+    a.setXYZ(1, to.x, to.y, to.z);
+    a.needsUpdate = true;
+    if (scene && band.parent !== scene) scene.add(band);
+    render();
+  };
+  const hideBand = () => {
+    if (band.parent) band.parent.remove(band);
+    render();
   };
   const setHover = (o) => {
     if (o === hover) return;
@@ -426,26 +480,49 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     render();
   };
 
+  // bal gomb: kattintás vagy húzásos kötés; jobb: forgatás; középső: pásztázás
   const onDown = (ev) => {
+    let src = null,
+      from = null;
+    if (ev.button == 0 && scene) {
+      src = pick(ev);
+      if (src && src.userData.kind == "link") src = null;
+      if (src) from = onPlane.clone();
+    }
     drag = {
       x: ev.clientX,
       y: ev.clientY,
       b: ev.button,
       moved: false,
+      src,
+      from,
       ...view,
     };
     if (ev.button != 0) ev.preventDefault();
+    canvas.setPointerCapture?.(ev.pointerId);
   };
   const onMove = (ev) => {
     if (drag) {
       const dx = ev.clientX - drag.x,
         dy = ev.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-      if (drag.b == 1 || drag.b == 2) {
+      if (drag.b == 2) {
         const c = (v) => THREE.MathUtils.clamp(v, -MAX_ROT, MAX_ROT);
         view.yaw = c(drag.yaw - dx * 0.25);
         view.pitch = c(drag.pitch + dy * 0.25);
         render();
+        return;
+      }
+      if (drag.b == 1) {
+        view.panX = drag.panX - dx * worldPerPx;
+        view.panY = drag.panY + dy * worldPerPx;
+        render();
+        return;
+      }
+      if (drag.b == 0 && drag.src && drag.moved && scene) {
+        const o = pick(ev);
+        setHover(o && o.userData.kind != "link" ? o : null);
+        showBand(drag.from, onPlane);
         return;
       }
     }
@@ -463,6 +540,11 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     const d = drag;
     drag = null;
     tap = !!d && !d.moved && d.b == 0 && ev.button == 0;
+    if (d?.b == 0 && d.src && d.moved && scene) {
+      hideBand();
+      const act = dragAction(d.src.userData, pick(ev)?.userData);
+      if (act) onAction(...act);
+    }
   };
   const onClick = (ev) => {
     const ok = tap;
@@ -478,7 +560,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       }, DBL_MS);
   };
   const onLeave = () => {
-    drag = null;
+    if (drag) return; // a rögzített mutató a vásznon kívül is húz
     if (scene) setHover(null);
   };
   const onWheel = (ev) => {
@@ -490,11 +572,17 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     );
     render();
   };
-  const onDbl = () => {
-    cancelPending();
-    view.yaw = view.pitch = 0;
+  const resetView = () => {
+    view.yaw = view.pitch = view.panX = view.panY = 0;
     view.zoom = 1;
     render();
+  };
+  // dupla kattintás: a pászmacsövön nyit/csuk, üres helyen alaphelyzet
+  const onDbl = (ev) => {
+    cancelPending();
+    const act = ev && scene ? dblAction(pick(ev)?.userData) : null;
+    if (act) onAction(...act);
+    else resetView();
   };
   const noMenu = (ev) => ev.preventDefault();
 
@@ -545,7 +633,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       size();
       render();
     },
-    resetView: onDbl,
+    resetView,
     viewState: () => ({ ...view }),
     // hibakereséshez és böngészőteszthez: szálvég/port és kötés képernyőpontja
     screenPoint(id) {
@@ -553,6 +641,12 @@ export function mountTray3d(container, state, onAction, opts = {}) {
         layout?.ends.find((x) => x.id == id) ||
         layout?.ports.find((x) => x.id == id);
       return e ? project([e.x, e.y, e.z]) : null;
+    },
+    screenPointOfTube(key) {
+      const tb = layout?.tubes.find((x) => x.side + "-P" + x.p == key);
+      return tb
+        ? project(hCurve(tb.from, tb.to).getPoint(0.5).toArray())
+        : null;
     },
     screenPointOfLink(index) {
       const l = layout?.links.find((x) => x.index == index);
@@ -576,6 +670,8 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       canvas.removeEventListener("contextmenu", noMenu);
       if (scene) disposeScene(scene);
       scene = null;
+      band.geometry.dispose();
+      band.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

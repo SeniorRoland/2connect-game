@@ -97,21 +97,29 @@ test("nem látható végű kötés kimarad", () => {
   });
   assert.equal(l.links.length, 0);
 });
-test("legyező: a pászma szálai nem egy egyenesen, jól elválnak, a cső végéből indulnak", () => {
+test("párhuzamos kivezetés: a pászma szálai egy oszlopban, sorban, egyenlő közzel, a cső végéből", () => {
   const l = L();
   const es = l.ends.filter((e) => e.side == 0 && e.p == 1);
   const tube = l.tubes.find((t) => t.side == 0 && t.p == 1);
-  const xs = new Set(es.map((e) => e.x.toFixed(3)));
-  assert.ok(xs.size > 3, "a szálvégek x-e is változik (ív)");
-  for (const a of es)
-    for (const b of es)
-      if (a !== b)
-        assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > 0.03);
+  assert.equal(new Set(es.map((e) => e.x.toFixed(4))).size, 1, "egy oszlop");
+  assert.ok(es.every((e) => e.z == 0));
+  const ys = es.map((e) => e.y);
+  for (let i = 1; i < ys.length; i++) {
+    assert.ok(ys[i] < ys[i - 1], "Sz1 felül, sorban lefelé");
+    assert.ok(
+      Math.abs(ys[i - 1] - ys[i] - (ys[0] - ys[1])) < 1e-9,
+      "egyenlő köz",
+    );
+  }
+  assert.ok(ys[0] - ys[1] > 0.03, "jól elválnak");
   assert.ok(
     es.every((e) => e.x > tube.to[0]),
-    "a szálak befelé legyeznek",
+    "befelé vezetve",
   );
   assert.ok(es.every((e) => e.root && e.root[0] == tube.to[0]));
+  // a szomszéd pászma szálai nem lógnak bele
+  const p2 = l.ends.filter((e) => e.side == 0 && e.p == 2);
+  assert.ok(Math.min(...ys) > Math.max(...p2.map((e) => e.y)));
 });
 test("függőlegesen középre rendezett, az osztók is", () => {
   const l = L({ splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }] });
