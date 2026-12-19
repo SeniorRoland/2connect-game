@@ -175,8 +175,9 @@ test("támfal fölötti ház alulról nem érhető el, azonos szintről igen", (
     n = { t: "H", lot: i, x: lot.x, y: lot.y };
   G.me = { x: lot.x, y: -4.9 };
   assert.equal(levelAt(G.me.x, G.me.y), 1);
-  assert.ok(town.lotDistance(i, G.me.x, G.me.y) < 0.35, "a fal mögött közel");
-  assert.ok(reach(n) >= 0.77, "alulról: " + reach(n));
+  // a ház hátsó fala közel van, mégsem érhető el: más szinten áll
+  assert.ok(town.lotDistance(i, G.me.x, G.me.y) < 0.4, "a fal mögött közel");
+  assert.equal(reach(n), Infinity, "alulról: " + reach(n));
   // A ház előtt, a felső teraszon elérhető.
   const a = town.lotFacing(i),
     d = 0.95;
@@ -266,4 +267,28 @@ test("gyalog egy ház pontjának kissé oldalról: megkerüli", () => {
   }
   assert.ok(G.me.x > h.x + 0.1, "túljutott rajta: " + (G.me.x - h.x));
   assert.ok(closest > 0.39, "nem ment bele: " + closest);
+});
+
+test("épületek a falaik mentén járhatók körbe, nem egy nagy befoglaló téglalap mentén", () => {
+  town.fresh(8);
+  // a falak (lábazattal) félméretei a rajzolási irányban: u az út felé
+  const walls = { house: [0.73, 0.83], flat: [0.77, 1.02], panel: [0.5, 2.32] };
+  for (const kind of ["house", "flat", "panel"]) {
+    const i = LAYOUT.lots.findIndex((l) => l.kind == kind),
+      lot = LAYOUT.lots[i],
+      a = town.lotFacing(i),
+      [wu, wv] = walls[kind],
+      at = (du, dv) => [
+        lot.x + du * Math.cos(a) - dv * Math.sin(a),
+        lot.y + du * Math.sin(a) + dv * Math.cos(a),
+      ];
+    // oldalt és hátul a fal mellett 0,15-re szabad
+    assert.ok(town.solidDistance(...at(0, wv + 0.15)) > 0.1, kind + " oldalt");
+    assert.ok(
+      town.solidDistance(...at(-(wu + 0.15), 0)) > 0.1,
+      kind + " hátul",
+    );
+    // a falon belül tömör
+    assert.ok(town.solidDistance(...at(0, wv - 0.05)) < 0, kind + " belül");
+  }
 });

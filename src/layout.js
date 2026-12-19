@@ -25,6 +25,17 @@ export const LOT_FOOTPRINT = {
     flat: [0.92, 1.08],
     panel: [0.72, 2.32],
   },
+  // A talajszinten valóban falat jelentő alapterület (lábazattal) a mozgás
+  // ütközéséhez: a tetőpárkány, az erkélyek és az előtető fölött a szereplő
+  // elfér, így az épület a falai mentén járható körbe. A panelház utcai
+  // lépcsőháza külön téglalap (PANEL_STAIRS).
+  BUILDING_SOLID = {
+    house: [0.73, 0.83],
+    flat: [0.77, 1.02],
+    panel: [0.5, 2.32],
+  },
+  // [u közép, u fél, v fél] a panelház rajzolási irányában
+  PANEL_STAIRS = [0.54, 0.08, 0.24],
   PROP_FOOTPRINT = {
     church: [0.75, 1.05],
     fountain: [0.62, 0.62],
