@@ -65,6 +65,14 @@ Forrás: a gyökérben levő `plan.md` (javítási jegyzet). Állapot: develop, 
 31. **Az oszlop azonosítója nem vált zöldre.** Aknából oszlopra kötött kábelnél az elkészült szálkötés után is marad az oszlop címkéjének régi színe. Hibakeresés: a címke színe hogyan számolja a folytonosságot az akna–oszlop (levezetéses) kapcsolatnál. A javításhoz pozitív és elutasított teszteset kell.
 32. **Oszlopról társasházra nem köthető kábel.** A játék nem engedi. Hibakeresés: szabály tiltja-e (pl. a kézben lévő kábel kevesebb szálú, mint a lakásszám, vagy a társasház csak földalatti bekötést fogad), vagy hibás a feltétel. Ha szabály, a játéknak meg kell mondania az okát; ha hiba, javítani kell pozitív és elutasított tesztesettel.
 
+### I) Észrevételek (2026-12-19, a 10. szakasz után)
+33. **A régi súgódoboz felesleges.** A jobb alsó sarokban felugró súgó (H) megszűnhet, de az éppen végrehajtható funkciók kijelzése maradjon (az alsó sáv kiemelt sora). A H billentyű, a menü szövege, a kézikönyv és a súgótesztek is igazodnak.
+34. **A rámpa még mindig hibás.** Mintha egyszerre látszana a régi lépcsős és az új sima rámpa. Ha izometrikusan a szerelő a rámpa aljához közel sétál, a rámpa lépcsőzetesre vált, és kb. a feléig az is marad. A támfal vibrál, átlátszik rajta a zöld talaj. Valószínű ok (ellenőrizendő): a rámpa alatti teraszlapok lépcsős kockái és a takarási áttetszőség (a szerelő talajánál magasabb kis kockák áttetszővé válnak), illetve a támfal és a talaj egybeeső lapjai. Hibakeresés a böngészőben, regressziós teszttel.
+35. **Az autók még nem jók.** A méretük nem igazodik a szerelőhöz, a kerekük nem kerek (dobozokból áll), és a lejtőn vízszintesek maradnak (a közlekedő és a parkoló autó nem bólint, mint a szerelőautó). Kerek kerékhez a dobozos rajz mellé henger kell (közös, példányosított geometria).
+36. **A szökőkút vize sokszög.** A medence vízfelülete két elforgatott négyzetből áll, ezért nem tölti ki a kerek (nyolcszögű) medencét. Kerek vagy a peremhez illesztett vízlap kell.
+37. **Az autókon ne lehessen átmenni; a sofőrök dudáljanak és szidják a gyalogost.** Ha a szerelő a közlekedő autó elé lép, dudaszó és buborékszöveg. Az ütközést minden nézetben és irányból ellenőrizni kell (oldalról, hátulról, FPS-ben is).
+38. **3D szálkötés.** A tálca 3D-s nézetet kap: bal oldalon a bejövő kábel kábelszerűen, a megblankolt kábel színes pászmái és azokon belül a színes szálak szépen kirendezve; jobb oldalon ugyanígy a kimenő kábelek. Az osztó 3D-s test, bal oldalán egy bemeneti port, jobb oldalán N kimeneti port. A kötések spline-szerű szálak. A 7a grafikus tálcáját váltja; a kötési szabályok és a mentés nem változnak.
+
 ## 3. Javaslatok a nyitott pontokra
 
 (A döntések megszülettek: a központ azonosítója KP, a kábel K, az osztó S, a doboz P; a futás Shift; a kábelválasztó az E-re nyílik, ha többféle kábel van az inventoriban.)
@@ -89,10 +97,16 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 | 8 | `feature/csuszas` | csúszás a tárgyak mentén (H26), vibráló illesztések (H30), az oszlopcímke színe akna–oszlop kötésnél (H31), oszlop–társasház kábel (H32) | kicsi | – |
 | 9 | `feature/jarmuvek` | autók a petike mintájára (H27), kisebb szerelőautó a sávszélességhez (H29) | közepes | – |
 | 10 | `feature/elet` | madarak a petike mintájára, szökőkút vize, hangok, közlekedő autók (H28) | közepes–nagy | 9 (az autómodellek) |
+| 11 | `feature/sugo` | a súgódoboz megszüntetése, a végrehajtható funkciók kijelzése marad (I33) | kicsi | – |
+| 12 | `feature/rampa` | rámpa és lépcső keveredése, átváltás közeledéskor, vibráló támfal (I34) | közepes (hibakeresés) | – |
+| 13 | `feature/autok-2` | autóméret a szerelőhöz, kerek kerék, bólintás a lejtőn (I35); ütközés, dudálás, sofőrök szövege (I37); kerek vízfelület a szökőkútban (I36) | közepes | – |
+| 14 | `feature/talca-3d` | 3D-s szálkötés: kábelek, pászmák, szálak, osztók portokkal, spline kötések (I38) | nagy, önálló tervezés | 11 (panel), a tálca tesztjei |
 
 **Állapot (2026-12-19, develop `4261b18`):** az 1–10. szakasz kész és a develop-ba olvadt; a 7. szakasz két részben (7a grafikus tálca, 7b új azonosítók K/S/P/KP és mentés-átalakítás). A 3. szakasz a petike minőségi szintjeit is átvette (quality.js); a felhők izometrikusan nem látszanak. Nyitott: a 8. szakaszból a H31 és a H32, mert egyik sem volt előidézhető; a javításhoz a játék üzenete vagy képernyőkép kell. A develop nincs pusholva és a main-be sem olvadt.
 
 **Ismert apróságok:** két közlekedő autó a kereszteződésben keresztirányban áthaladhat egymáson; néhány parkoló autó nem pontosan a felfestett hely közepén áll. Kézzel nem próbált: a hangok hallható része, a klasszikus település akna–ház csöve, a kábelválasztó, mobil/érintés.
+
+**A 11–14. sorrendje:** a 11. gyors és a többit nem zavarja. A 12. és a 13. látható hibákat javít, egymástól függetlenek. A 14. a legnagyobb: előtte rövid tervezés (mockup), mert a 7a tálcáját cseréli; a szabályok és a mentés maradnak, így mentés-átalakítás nem kell. A H31/H32 továbbra is a játék üzenetére vagy képernyőképre vár.
 
 **Az új szakaszok helye:** a 8. kicsi és bosszantó hibákat javít, ezért a 4. elé javasolt. A 9–10. a 4–7.-től független, bármikor jöhet; a 10. a 9. autómodelljeire épül.
 
@@ -104,6 +118,12 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 - A 4. és a 2. szakasz egymástól függetlenül, párhuzamosan is futhat külön munkamenetben.
 
 ## 5. Kérdések a felhasználónak (a szakaszok indulása előtt)
+
+**A 11–14. szakaszhoz (nyitott):**
+6. **I33:** a jobb alsó felugró súgó szűnjön meg, és az alsó sáv maradjon a helyzethez illő kiemeléssel; vagy fordítva, az alsó sáv tűnjön el, és a helyzethez illő lista maradjon?
+7. **I37:** a sofőrök szövege valódi káromkodás legyen, vagy cenzúrázott („#@%&!”, „Hé, nem látod?!”) – a játék magyar, korhatár nélküli?
+8. **I38:** a 3D-s tálca a panelben (külön kis 3D-s jelenet, egérrel forgatható) jelenjen meg, vagy a játéktérben, a doboz előtt? A kötés továbbra is kattintással (szál → szál) vagy húzással készüljön?
+9. **I35:** a szerelőhöz igazított autóméret a valós arány legyen (kb. 2,5 szerelőnyi hosszú, másfél szerelőnyi magas), vagy a játékos léptékben kicsit nagyobb?
 
 Mind megválaszolva; a válaszok: G22 → KP; H28 → madár, víz, autók, léptek, N némítás és hangerő a menüben. A többi a szakaszok egyeztetésén dőlt el.
 
