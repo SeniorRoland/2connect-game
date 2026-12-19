@@ -1249,28 +1249,45 @@ try {
   await page.waitForFunction(() =>
     vehicleDoors.every(({ hinge }) => hinge.rotation.z !== 0),
   );
-  assert.equal(await page.locator(".cargo-display > div").count(), 3);
-  await page
-    .locator("aside p")
-    .filter({ hasText: "2 × 6 · autó" })
-    .getByRole("button", { name: "Felvesz" })
-    .click();
-  await page
-    .locator("aside p")
-    .filter({ hasText: "FBT 1:4" })
-    .getByRole("button", { name: "Felvesz" })
-    .click();
+  // grafikus inventori: tárgytípusonként egy slot, rajzzal és darabszámmal
+  const stockSlot = (code) =>
+    page.locator('aside [data-store="stock"] .slot[data-code="' + code + '"]');
+  const carriedSlot = (code) =>
+    page.locator(
+      'aside [data-store="carried"] .slot[data-code="' + code + '"]',
+    );
+  assert.equal(
+    await page.locator('aside [data-store="stock"] .slot').count(),
+    11,
+  );
+  assert.equal(await stockSlot("2×6").locator("svg").count(), 1);
+  await stockSlot("2×6").getByRole("button", { name: "Felvesz" }).click();
+  // húzás a raktérből az inventoriba
+  await stockSlot("FBT 1:4").dragTo(
+    page.locator('aside [data-store="carried"]'),
+  );
+  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
+  assert.match(await carriedSlot("FBT 1:4").innerText(), /1 db/);
+  // vissza is húzható, aztán újra fel
+  await carriedSlot("FBT 1:4").dragTo(
+    page.locator('aside [data-store="stock"]'),
+  );
+  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  await stockSlot("FBT 1:4").dragTo(
+    page.locator('aside [data-store="carried"]'),
+  );
   await page
     .locator("aside")
     .getByRole("button", { name: "Inventori megtekintése · I" })
     .click();
-  assert.ok(
-    await page.locator("aside").getByText("FBT 1:4 · 1 db").isVisible(),
+  // kiválasztás dupla kattintással; a slot kiemelődik
+  await page.locator('aside .slot[data-code="2×6"]').dblclick();
+  assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
+  await page.evaluate(() => showCarried());
+  assert.equal(
+    await page.locator("aside .slot.selected").getAttribute("data-code"),
+    "2×6",
   );
-  await page
-    .locator("aside")
-    .getByRole("button", { name: "Kábel 2 × 6 · 1 db" })
-    .click();
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
   const savedRoads = await page.evaluate(() => {
     save();
@@ -1520,9 +1537,9 @@ try {
   await page.keyboard.press("b");
   assert.equal(await page.locator("aside").isHidden(), true);
   for (const [kind, title, row] of [
-    ["cable", "Kábelek", "1 × 1 · autó"],
-    ["box", "Kötődobozok", "Kötődoboz · autó"],
-    ["splitter", "Osztók", "PLC 1:2 · autó"],
+    ["cable", "Kábelek", "1×1"],
+    ["box", "Kötődobozok", "KD"],
+    ["splitter", "Osztók", "PLC 1:2"],
   ]) {
     await page.evaluate((kind) => {
       let target = cargoGroups[kind].userData.target;
@@ -1535,9 +1552,17 @@ try {
     await page.waitForFunction((kind) => cargoTarget() === kind, kind);
     await page.keyboard.press("e");
     assert.ok(await page.locator("aside h2").getByText(title).isVisible());
-    const item = page.locator("aside p").filter({ hasText: row });
-    await item.getByRole("button", { name: "Felvesz" }).click();
-    await item.getByRole("button", { name: "Visszatesz" }).click();
+    // csak a célzott tároló slotjai látszanak
+    assert.equal(
+      await page.locator('aside [data-store="stock"] .slot').count(),
+      { cable: 4, box: 1, splitter: 6 }[kind],
+    );
+    const slot = (side) =>
+      page.locator(
+        'aside [data-store="' + side + '"] .slot[data-code="' + row + '"]',
+      );
+    await slot("stock").getByRole("button", { name: "Felvesz" }).click();
+    await slot("carried").getByRole("button", { name: "Visszatesz" }).click();
     await page.keyboard.press("Escape");
   }
   // Szereplők: csontvázas modellek a kockás figurák helyett.

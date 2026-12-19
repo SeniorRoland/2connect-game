@@ -9,7 +9,8 @@ import {
   receivedFibers,
   trace,
 } from "./network.js";
-import { btn, hide, save, say } from "./runtime.js";
+import { attrJson, btn, hide, save, say } from "./runtime.js";
+import { itemIcon, slotList, slotOfHand } from "./slots.js";
 import { cargoLabel } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
@@ -99,113 +100,80 @@ export function transfer(kind, i, tech, direction) {
   save();
   inventory();
 }
+// Egy slot: rajz, azonosító, típus, darabszám. A raktérpanelen húzható
+// (data-move, data-from), az inventoriban dupla kattintással kiválasztható
+// (data-dbl). `extra`: a slot gombjai (billentyűzetes tartalék).
+function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
+  return (
+    '<div class="slot' +
+    (s.count ? "" : " empty") +
+    (selected ? " selected" : "") +
+    '" data-code="' +
+    s.code +
+    "\" data-move='" +
+    attrJson([s.kind, s.i, s.tech]) +
+    "' data-from=\"" +
+    from +
+    '"' +
+    (s.count ? ' draggable="true"' : "") +
+    (dbl && s.count
+      ? ' data-dbl="equip" data-args=\'' + attrJson([s.kind, s.i]) + "'"
+      : "") +
+    ">" +
+    itemIcon(s) +
+    "<b>" +
+    s.code +
+    "</b><small>" +
+    s.type +
+    '</small><span class="count">' +
+    s.count +
+    " db</span>" +
+    extra +
+    "</div>"
+  );
+}
+// Nyitott raktér: balra az autó raktere, jobbra az inventori; a slotok
+// húzással pakolhatók (vagy a slot gombjaival).
 export function inventory(section = G.cargoSection) {
   if (G.ride || !G.doorOpen || !nearRear())
     return say("A raktérhez nyisd ki a hátsó ajtót, és állj mögé.");
   G.cargoSection = section;
   ensureInventory();
   G.view = "bag";
-  let row = (name, stock, carried, kind, i, tech = 0) =>
-    "<p>" +
-    name +
-    " · autó: " +
-    stock +
-    " · inventori: " +
-    carried +
-    btn("Felvesz", "transfer", kind, i, tech, 1) +
-    btn("Visszatesz", "transfer", kind, i, tech, -1) +
-    "</p>";
+  const column = (side, title, label, direction) =>
+    '<section class="store" data-store="' +
+    side +
+    '" aria-label="' +
+    title +
+    '"><h3>' +
+    title +
+    '</h3><div class="slots">' +
+    slotList(G.g, side, section)
+      .map((s) =>
+        slotHtml(s, side, {
+          extra: s.count
+            ? btn(label, "transfer", s.kind, s.i, s.tech, direction)
+            : "",
+        }),
+      )
+      .join("") +
+    "</div></section>";
   panel(
     section
       ? cargoLabel(section) + " · raktér és inventori"
       : "Nyitott hátsó raktér és inventori",
-    '<div class="cargo-display" aria-label="A raktér tartalma">' +
-      '<div><span class="cargo-icon">◉</span><b>Kábeldobok</b><br>' +
-      G.g.stock.reduce((a, b) => a + b, 0) +
-      ' db</div><div><span class="cargo-icon">▣</span><b>Kötődobozok</b><br>' +
-      G.g.boxes +
-      ' db</div><div><span class="cargo-icon">⑂</span><b>Osztók</b><br>' +
-      [...G.g.split, ...G.g.splitFBT].reduce((a, b) => a + b, 0) +
-      " db</div></div>" +
-      "<p>Több felszerelést is felvehetsz. Kiválasztás: I.</p>" +
-      (!section || section == "cable"
-        ? "<h3>Kábelek</h3>" +
-          types
-            .map((t, i) =>
-              row(
-                t.join(" × "),
-                G.g.stock[i],
-                G.g.carried.cables[i],
-                "cable",
-                i,
-              ),
-            )
-            .join("")
-        : "") +
-      (!section || section == "box"
-        ? "<h3>Passzív berendezések</h3>" +
-          row(boxTypes[0], G.g.boxes, G.g.carried.boxes[0], "box", 0)
-        : "") +
-      (!section || section == "splitter"
-        ? "<h3>Osztók</h3>" +
-          splitterTypes
-            .map((tech, t) =>
-              sizes
-                .map((s, i) =>
-                  row(
-                    tech + " 1:" + s,
-                    (t == 0 ? G.g.split : G.g.splitFBT)[i],
-                    G.g.carried.splitters[t][i],
-                    "splitter",
-                    i,
-                    t,
-                  ),
-                )
-                .join(""),
-            )
-            .join("")
-        : "") +
+    "<p>Húzd a tárgyat a raktérből az inventoriba, vagy vissza. Kiválasztás: I, majd dupla kattintás a slotra.</p>" +
+      '<div class="stores">' +
+      column("stock", "Raktér", "Felvesz", 1) +
+      column("carried", "Inventori", "Visszatesz", -1) +
+      "</div>" +
       btn("Inventori megtekintése · I", "showCarried"),
   );
 }
 export function showCarried() {
   ensureInventory();
   G.view = "inventory";
-  let cableButtons = types
-    .map((t, i) =>
-      G.g.carried.cables[i]
-        ? btn(
-            "Kábel " + t.join(" × ") + " · " + G.g.carried.cables[i] + " db",
-            "equip",
-            "cable",
-            i,
-          )
-        : "",
-    )
-    .join("");
-  let boxButtons = boxTypes
-    .map((name, i) =>
-      G.g.carried.boxes[i]
-        ? btn(name + " · " + G.g.carried.boxes[i] + " db", "equip", "box", i)
-        : "",
-    )
-    .join("");
-  let splitters = splitterTypes
-    .map((tech, t) =>
-      sizes
-        .map(
-          (size, i) =>
-            "<p>" +
-            tech +
-            " 1:" +
-            size +
-            " · " +
-            G.g.carried.splitters[t][i] +
-            " db</p>",
-        )
-        .join(""),
-    )
-    .join("");
+  const selected = slotOfHand(G.hand, G.g.tool);
   panel(
     "Inventori",
     "<p>Kiválasztva: " +
@@ -214,14 +182,25 @@ export function showCarried() {
       (G.start
         ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable")
         : "") +
-      "<h3>Kábelek</h3>" +
-      (cableButtons || "<p>Nincs kábel.</p>") +
-      "<h3>Passzív berendezések</h3>" +
-      (boxButtons || "<p>Nincs passzív berendezés.</p>") +
-      "<h3>Osztók</h3>" +
-      splitters +
+      "<p>Kábelt vagy kötődobozt a slotjára duplán kattintva választasz ki; az osztót a kötéstálcán használod.</p>" +
+      '<div class="slots">' +
+      slotList(G.g, "carried")
+        .map((s) =>
+          slotHtml(s, "carried", {
+            selected: s.code == selected,
+            dbl: s.kind != "splitter",
+          }),
+        )
+        .join("") +
+      "</div>" +
       btn("Kiválasztás megszüntetése", "equip", "none", 0),
   );
+}
+// Húzás a raktérpanelen: a slot a másik oszlopba ejtve átkerül.
+export function dropSlot(move, from, to) {
+  if (!move || from == to) return;
+  const [kind, i, tech] = move;
+  transfer(kind, i, tech, to == "carried" ? 1 : -1);
 }
 export function cancelCable() {
   if (!G.start) return;
