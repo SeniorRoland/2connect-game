@@ -195,17 +195,14 @@ export function trayFiberStatus(n, f, otherCable) {
   }
   let names = [...cables].sort();
   let selected = otherCable && cables.has("K" + otherCable);
-  // a túloldali szálak teljes azonosítóval (kábel·pászma·szál); osztón át az
-  // első osztó jele elöl áll
-  let far = [...fibers].sort().join(", "),
-    first = [...splitters][0];
+  // közvetlen szálkötésnél a túloldali szál teljes azonosítója; osztóhoz
+  // kötve a közvetlen port: bemenetnél az osztó jele (S1), kimenetnél a
+  // port száma is (S1·3)
+  let peer = link[0] == f ? link[1] : link[0],
+    shown = isSplitter(peer) ? peer : [...fibers].sort().join(", ");
   return {
     kind: names.length && !selected ? "other" : "bound",
-    label: names.length
-      ? (selected ? "Kötött · " : "Másik kábel · ") +
-        (first ? first + " → " : "") +
-        far
-      : "Kötött · " + [...splitters].join(", "),
+    label: (names.length && !selected ? "Másik kábel · " : "Kötött · ") + shown,
   };
 }
 export function tray() {

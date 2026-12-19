@@ -614,10 +614,9 @@ test("Szálfoglaltság jelzi a másik kábelt és kizárja a kettős kötést", 
     "Kötött · K3·P1·Sz1",
   );
   n.links.push(["K1·P1·Sz2", "S1"]);
-  assert.equal(
-    a.trayFiberStatus(n, "K1·P1·Sz2", 2).label,
-    "Kötött · S1 → K2·P1·Sz1",
-  );
+  // osztó bemenetére kötve csak az osztó jele, kimenetére a port száma is
+  assert.equal(a.trayFiberStatus(n, "K1·P1·Sz2", 2).label, "Kötött · S1");
+  assert.equal(a.trayFiberStatus(n, "K2·P1·Sz1", 1).label, "Kötött · S1·1");
   n.links.pop();
   assert.equal(a.trayFiberStatus(n, "K1·P1·Sz1", 3).kind, "bound");
   a.trayConnect("S1·2", 2, "K2·P1·Sz1", 1);
