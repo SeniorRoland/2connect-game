@@ -11,6 +11,7 @@ import {
 } from "./network.js";
 import { attrJson, btn, save, say } from "./runtime.js";
 import { ensureInventory, panel } from "./equipment.js";
+import { fiberColor, linkEnds, paszmaColor, splinePath } from "./traydraw.js";
 
 export const trayCableName = (e) => "C" + e.id;
 export const trayCableRoute = (e) => e.a + " → " + e.b;
@@ -197,9 +198,11 @@ export function tray() {
         return (
           '<details data-paszma="' +
           key +
+          '" style="--paszma-color:' +
+          paszmaColor(p) +
           '"' +
           (open ? " open" : "") +
-          '><summary data-action="trayTogglePaszma">' +
+          '><summary data-action="trayTogglePaszma"><span class="paszma-tube"></span>' +
           "P" +
           p +
           " · " +
@@ -228,21 +231,18 @@ export function tray() {
                 side +
                 '" data-drop>' +
                 '<span class="fiber-line" style="--fiber-color:' +
-                [
-                  "#5cbcff",
-                  "#ff9c43",
-                  "#6ddb85",
-                  "#c885e8",
-                  "#f0e576",
-                  "#eeeeee",
-                ][(pos.s - 1) % 6] +
+                fiberColor(f) +
                 '"></span><span>Sz' +
                 pos.s +
                 "</span>" +
                 (cut
                   ? '<span class="cut-marker">Vágott ×</span>'
                   : used
-                    ? '<span class="bound-marker">' + status.label + "</span>"
+                    ? '<span class="bound-marker" title="' +
+                      status.label +
+                      '">' +
+                      status.label +
+                      "</span>"
                     : side == 0
                       ? '<span class="cut-action" data-action="trayCut" data-args=\'' +
                         attrJson([f]) +
@@ -316,9 +316,22 @@ export function tray() {
       '<span class="unlink" data-action="trayRemoveSplitter" data-args="[' +
       i +
       ']" title="Osztó leválasztása">×</span></button>' +
+      '<div class="split-outs">' +
       outputHtml +
-      "</section>"
+      "</div></section>"
     );
+  }
+  // a kábelköteg hengere; a pászmák hengerei belőle futnak ki
+  function bundle(edge, fibers) {
+    return edge
+      ? '<div class="cable-bundle"><b>C' +
+          edge.id +
+          "</b> " +
+          fibers.length +
+          " szál · " +
+          trayCableRoute(edge) +
+          "</div>"
+      : "";
   }
   let pairCount = n.links.filter((l) => l[1] != "CUT").length;
   let leftName = leftEdge ? "C" + leftEdge.id : "nincs";
@@ -339,6 +352,7 @@ export function tray() {
   ].join("");
   let leftHeader =
     "<div class=tray-header><h3>Kiinduló kábel</h3>" +
+    bundle(leftEdge, left) +
     cableOptions(incoming(n), st.left, 0) +
     btn("Minden szál / Csak kötött", "traySetFilter") +
     btn("Pászmák kinyitása", "trayExpandPaszmas", true) +
@@ -346,6 +360,7 @@ export function tray() {
     "</div>";
   let rightHeader =
     "<div class=tray-header><h3>Csatlakozó kábel</h3>" +
+    bundle(rightEdge, right) +
     cableOptions(
       out(n).filter((e) => e.id != st.left),
       st.right,
@@ -386,41 +401,70 @@ export function tray() {
   );
   drawTrayLines(n);
 }
+// A kötések spline-ként, a két szál színe közötti átmenettel; összecsukott
+// pászmánál a pászma fejlécéhez húzva. A vonalra kattintva a kötés bontható.
+function trayAnchor(id) {
+  const element = $(id);
+  if (!element) return null;
+  return (
+    element.closest("details:not([open])")?.querySelector("summary") || element
+  );
+}
 export function drawTrayLines(n) {
-  let svg = ui.querySelector("svg"),
+  let svg = ui.querySelector(".tray > svg"),
     r = svg?.getBoundingClientRect();
   if (!svg) return;
-  svg.innerHTML = n.links
-    .filter(
-      (l) => l[1] != "CUT" && !(l[0].startsWith("D") && l[1].startsWith("D")),
-    )
-    .map((l) => {
-      let [f, t, type] = l,
-        p = $(f),
-        q = $(t);
-      if (!p || !q) return "";
-      let pb = p.getBoundingClientRect(),
-        qb = q.getBoundingClientRect();
-      let c =
-        "line-" +
-        (type == "Csatlakozó" ? "split" : type == "Vágott" ? "cut" : "through");
-      return (
-        '<line class="' +
-        c +
-        '" x1="' +
-        (pb.left + pb.width - r.left) +
-        '" y1="' +
-        (pb.top + pb.height / 2 - r.top) +
-        '" x2="' +
-        (qb.left - r.left) +
-        '" y2="' +
-        (qb.top + qb.height / 2 - r.top) +
-        '" stroke="#52efcb" stroke-width="3"/><title>' +
-        type +
-        "</title>"
-      );
-    })
-    .join("");
+  let defs = "",
+    paths = "";
+  n.links.forEach((l, i) => {
+    let [f, t, type] = l;
+    if (t == "CUT" || (f.startsWith("D") && t.startsWith("D"))) return;
+    let p = trayAnchor(f),
+      q = trayAnchor(t);
+    if (!p || !q) return;
+    let { x1, y1, x2, y2, flip } = linkEnds(
+        p.getBoundingClientRect(),
+        q.getBoundingClientRect(),
+      ),
+      [from, to] = flip
+        ? [fiberColor(t), fiberColor(f)]
+        : [fiberColor(f), fiberColor(t)],
+      d = splinePath(x1 - r.left, y1 - r.top, x2 - r.left, y2 - r.top),
+      folded = p.tagName == "SUMMARY" || q.tagName == "SUMMARY";
+    defs +=
+      '<linearGradient id="tray-g' +
+      i +
+      '" gradientUnits="userSpaceOnUse" x1="' +
+      (x1 - r.left) +
+      '" y1="0" x2="' +
+      (x2 - r.left) +
+      '" y2="0"><stop offset="0" stop-color="' +
+      from +
+      '"/><stop offset="1" stop-color="' +
+      to +
+      '"/></linearGradient>';
+    paths +=
+      '<path class="tray-link' +
+      (folded ? " folded" : "") +
+      (type == "Csatlakozó" ? " split" : "") +
+      '" d="' +
+      d +
+      '" stroke="url(#tray-g' +
+      i +
+      ')"/>' +
+      '<path class="link-hit" d="' +
+      d +
+      '" data-action="trayRemoveLink" data-args="[' +
+      i +
+      ']"><title>' +
+      type +
+      " · " +
+      f +
+      " – " +
+      t +
+      " · kattints a bontáshoz</title></path>";
+  });
+  svg.innerHTML = "<defs>" + defs + "</defs>" + paths;
 }
 export function trayTable(n) {
   let rows = n.links

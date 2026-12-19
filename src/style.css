@@ -423,3 +423,115 @@ footer,
   padding: 4px 8px;
   font-size: 12px;
 }
+
+/* Grafikus szálkötés: kábelköteg-henger, pászmahengerek, kompakt szálak,
+   spline kötések (kattintásra bontás), kicsi osztó. */
+.tray > svg {
+  overflow: visible;
+}
+.tray-link {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.tray-link.folded {
+  stroke-dasharray: 6 4;
+}
+.link-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 11;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.link-hit:hover {
+  stroke: #ff6b6b55;
+}
+.cable-bundle {
+  margin: 4px 0;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: linear-gradient(#5c6b76, #2a343b 55%, #1d2429);
+  color: #e8eef2;
+  font-size: 12px;
+  box-shadow: inset 0 2px 0 #ffffff30;
+}
+.tray details {
+  border-left-color: var(--paszma-color, #718695);
+  padding: 2px 3px 2px 6px;
+}
+.tray details summary {
+  padding: 3px;
+}
+.paszma-tube {
+  display: inline-block;
+  width: 26px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 5px;
+  vertical-align: middle;
+  background: linear-gradient(#ffffff55, var(--paszma-color) 40%, #00000055);
+}
+.tray .fiber {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  padding: 3px 6px;
+  margin: 1px 0;
+}
+.tray .fiber .bound-marker {
+  display: inline;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+.fiber-line {
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+}
+.tray > div:last-child .fiber {
+  flex-direction: row-reverse;
+}
+.tray > div:last-child .fiber .bound-marker {
+  text-align: left;
+}
+.tray .splitter {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 2px 6px;
+  padding: 4px;
+}
+.tray .splitter h3 {
+  grid-column: 1 / -1;
+  margin: 1px 0 3px;
+  font-size: 12px;
+}
+.tray .split-input {
+  align-self: center;
+  padding: 4px;
+  font-size: 11px;
+}
+.tray .split-outs .split-output {
+  padding: 2px 5px;
+  font-size: 11px;
+  margin: 1px 0;
+}
+.tray .split-outs .splitter.nested {
+  grid-column: 1 / -1;
+}
+/* a szál műveletei a sor szélén, hogy a gomb közepe a kötést jelentse */
+.tray .fiber .cut-action,
+.tray .fiber .cut-marker,
+.tray .fiber .splitter-toggle {
+  margin: 0 0 0 auto;
+}
+.tray > div:last-child .fiber .cut-action,
+.tray > div:last-child .fiber .cut-marker {
+  margin: 0 auto 0 0;
+}
