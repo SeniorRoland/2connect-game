@@ -266,11 +266,6 @@ svg {
 .fiber.other .bound-marker {
   color: #ffcf82;
 }
-.tray .splitter.nested {
-  margin-left: 8px;
-  background: #3a301d;
-  border-left-color: #ff9623;
-}
 .level-badge {
   background: #63edcc;
   color: #102338;
@@ -546,9 +541,6 @@ footer,
   padding: 2px 5px;
   font-size: 11px;
   margin: 1px 0;
-}
-.tray .split-outs .splitter.nested {
-  grid-column: 1 / -1;
 }
 /* a szál műveletei a sor szélén, hogy a gomb közepe a kötést jelentse */
 .tray .fiber .cut-action,
