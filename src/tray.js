@@ -410,7 +410,6 @@ export function tray() {
   let table = trayTable(n);
   let mode = trayViewMode(),
     gl = webglAvailable();
-  G.trayMode = mode;
   let viewToggle =
     '<span class="view-toggle">' +
     withAttrs(

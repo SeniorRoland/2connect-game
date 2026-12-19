@@ -6,26 +6,9 @@ import { G } from "./state.js";
 
 const STORE = "2connect-help";
 
-// s: { view, mode, ride, start, hand, near, nearRear, nearVan, trayMode }
+// s: { view, mode, ride, start, hand, near, nearRear, nearVan }
 // Eredmény: [billentyű, leírás] párok.
 export function helpEntries(s) {
-  if (s.view == "tray")
-    return [
-      ...(s.trayMode == "3d"
-        ? [
-            ["Kattintás", "szálvég vagy port kijelölése, a párjára kötés"],
-            ["Kattintás a kötésre", "bontás"],
-            ["Jobb vagy középső gombbal húzva", "forgatás"],
-            ["Görgő", "nagyítás"],
-            ["Dupla kattintás", "nézet alaphelyzetbe"],
-          ]
-        : [
-            ["Kattintás · húzás", "két végpont összekötése"],
-            ["Kattintás a vonalra", "bontás"],
-          ]),
-      ["2D · 3D", "nézetváltás a panelfejlécben"],
-      ["Esc · ×", "tálca bezárása"],
-    ];
   if (s.view == "map")
     return [
       ["Zöld", "van jel"],

@@ -298,10 +298,8 @@ export function frame(time) {
       near: G.near,
       nearRear: nearRear(),
       nearVan: dist(G.me, G.van) < VAN.board,
-      trayMode: G.trayMode,
     },
-    (ui.hidden && (G.view == "play" || G.view == "map")) ||
-      (!ui.hidden && G.view == "tray"),
+    ui.hidden && (G.view == "play" || G.view == "map"),
   );
   requestAnimationFrame(frame);
 }

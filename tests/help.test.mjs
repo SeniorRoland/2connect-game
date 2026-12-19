@@ -64,20 +64,3 @@ test("helyzetfüggő E: kábelindítás a ponton, ajtó az autó hátuljánál",
   assert.match(text({ nearRear: true }), /E hátsó ajtó, raktér/);
   assert.doesNotMatch(text({}), /^E /m);
 });
-
-test("kötéstálca: 3D-ben kattintás, bontás, forgatás, nagyítás, alaphelyzet; 2D-ben húzás", () => {
-  const t3 = text({ view: "tray", trayMode: "3d" });
-  assert.match(t3, /Kattintás .*kötés/);
-  assert.match(t3, /Kattintás a kötésre bontás/);
-  assert.match(t3, /Jobb vagy középső gombbal húzva forgatás/);
-  assert.match(t3, /Görgő nagyítás/);
-  assert.match(t3, /Dupla kattintás .*alaphelyzet/);
-  assert.match(t3, /2D · 3D/);
-  assert.doesNotMatch(t3, /W A S D/);
-  const t2 = text({ view: "tray", trayMode: "2d" });
-  assert.match(t2, /húzás/);
-  assert.match(t2, /2D · 3D/);
-  assert.doesNotMatch(t2, /Görgő/);
-  // A panel nyitva tartása alatt a H nem működik, ezért nem is ajánljuk.
-  assert.doesNotMatch(t3, /^H /m);
-});
