@@ -793,7 +793,31 @@ try {
   await page.waitForFunction(() =>
     /Húzás\s*Körülnézés/.test(document.querySelector("footer").textContent),
   );
+  // súgó (petike mintájára): H kapcsolja, a helyzethez illő billentyűkkel
+  const helpBox = page.locator("#help");
+  assert.ok(await helpBox.isVisible(), "a súgó alapból látszik");
+  assert.match(await helpBox.innerText(), /Shift\s*futás/);
+  assert.match(await helpBox.innerText(), /O\s*menü/);
   await page.keyboard.press("h");
+  await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // H elrejti
+  await page.keyboard.press("h");
+  await helpBox.waitFor({ state: "visible", timeout: 2000 }); // H újra mutatja
+  // O: menü; a panel fejléce ragadós, benne a bezárógomb
+  await page.keyboard.press("o");
+  await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // panel alatt nincs súgó
+  const head = await page.evaluate(() => {
+    const h = document.querySelector("aside .panel-head");
+    return {
+      sticky: getComputedStyle(h).position,
+      title: h.querySelector("h2").textContent,
+      close: h.querySelector("button[data-action=hide]")?.textContent,
+    };
+  });
+  assert.deepEqual(head, {
+    sticky: "sticky",
+    title: "Terepszolgálat",
+    close: "×Bezárás · Esc",
+  });
   const help = await page.locator("aside").innerText();
   assert.match(help, /középső egérgomb/i);
   assert.match(help, /húzással körülnézhetsz/i);

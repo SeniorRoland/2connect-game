@@ -49,6 +49,8 @@ import * as terrainModule from "./terrain.js";
 import * as propsModule from "./props.js";
 import * as skyModule from "./sky.js";
 import * as qualityModule from "./quality.js";
+import * as helpModule from "./help.js";
+import { setupHelp } from "./help.js";
 import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 
@@ -129,6 +131,7 @@ cv.onwheel = (e) => {
 };
 setInterval(save, 2000);
 setupActions(ui);
+setupHelp();
 setupKeyboard();
 setupPointer();
 setupLoop();
@@ -156,6 +159,7 @@ window.__game = Object.assign(
   occlusionModule,
   skyModule,
   qualityModule,
+  helpModule,
   loopModule,
   actionsModule,
   cameraModule,

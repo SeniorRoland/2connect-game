@@ -1,9 +1,10 @@
 import { damp, updateCamera } from "./camera.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
-import { $, c, cv } from "./state.js";
+import { $, c, cv, ui } from "./state.js";
 import { cos, dist, hypot, say, sin } from "./runtime.js";
 import { watchFrame } from "./quality.js";
+import { renderHelp } from "./help.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
 import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
@@ -243,8 +244,8 @@ export function frame(time) {
               ? "E • Második vég rögzítése　X • Mégse"
               : G.hand
                 ? "E • Felszerelés a helyszínen"
-                : "H • Útmutató és új játék");
-  document.querySelector("footer").innerHTML =
+                : "O • Útmutató és új játék");
+  const footHtml =
     G.view == "map"
       ? "K központ　 O oszlop　 A akna　 H ház　 M vissza"
       : "<b>" +
@@ -271,7 +272,25 @@ export function frame(time) {
           : G.ride
             ? "W S　Mozgás　 A D　Kormányzás"
             : "W A S D　Mozgás a képernyő irányában　 Shift　Futás　 ← → Forgatás　 Húzás　Körülnézés") +
-        "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Menü";
+        "　 V　Nézet　 I　Inventori　 M　Térkép　 H　Súgó　 O　Menü";
+  // a billentyű és a felirata közt nem tördel, csak a párok között
+  document.querySelector("footer").innerHTML = footHtml.replace(
+    /　(?! )/g,
+    "&nbsp;&nbsp;",
+  );
+  renderHelp(
+    {
+      view: G.view,
+      mode: G.mode,
+      ride: G.ride,
+      start: G.start,
+      hand: G.hand,
+      near: G.near,
+      nearRear: nearRear(),
+      nearVan: dist(G.me, G.van) < 0.88,
+    },
+    ui.hidden && (G.view == "play" || G.view == "map"),
+  );
   requestAnimationFrame(frame);
 }
 export function setupLoop() {

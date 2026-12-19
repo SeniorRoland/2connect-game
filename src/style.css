@@ -29,7 +29,8 @@ footer {
   bottom: 15px;
   left: 50%;
   transform: translateX(-50%);
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 72px);
   text-align: center;
   line-height: 2;
 }
@@ -319,4 +320,65 @@ header,
 footer,
 #tip {
   pointer-events: none;
+}
+
+/* Panelfejléc: görgetéskor is látszik a cím és a bezárógomb (×). */
+.panel-head {
+  position: sticky;
+  top: -14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -14px -20px 10px;
+  padding: 10px 14px 8px 20px;
+  background: #102338;
+  border-bottom: 1px solid #789;
+}
+.panel-head h2 {
+  margin: 0;
+}
+.panel-head button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Súgó (petike mintájára): billentyűlista a jobb alsó sarokban. */
+#help {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  max-width: min(360px, 44vw);
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #102338d9;
+  font-size: 13.5px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+#help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  margin: 0;
+}
+#help dt {
+  color: #ffd166;
+  font-weight: bold;
+  text-align: right;
+  white-space: nowrap;
+}
+#help dd {
+  margin: 0;
 }

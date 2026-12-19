@@ -17,12 +17,16 @@ import { markWork } from "./characters.js";
 export function panel(title, body) {
   G.keys = {};
   ui.hidden = false;
+  // Ragadós fejléc: görgetéskor is látszik a cím és a bezárógomb.
   ui.innerHTML =
-    '<div style="float:right">' +
-    btn("Bezárás · Esc", "hide") +
-    "</div><h2>" +
+    '<div class="panel-head"><h2>' +
     title +
     "</h2>" +
+    btn(
+      '<span aria-hidden="true">×</span><span class="sr">Bezárás · Esc</span>',
+      "hide",
+    ) +
+    "</div>" +
     body;
 }
 export function ensureInventory() {
