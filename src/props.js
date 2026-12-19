@@ -356,7 +356,9 @@ function plateCubes([x0, y0, x1, y1, level]) {
 // `solid`: soha nem áttetsző (rámpa, lépcső, támfal, rámpafal). A rámpa
 // dőlt burkolata alatt a töltés lépcsős szeletei, a támfal mögött a terasz
 // zöld oldala van: áttetszőként ezek látszottak és villództak (12. szakasz).
-let statics, reach, solid = false;
+let statics,
+  reach,
+  solid = false;
 function put(x, y, h, a, b, l, col, r = 0, tx = 0, ty = 0) {
   statics.push([x, y, h, a, b, l, col, r, reach, tx, ty, solid]);
 }
@@ -647,7 +649,6 @@ const propHeight = {
   playground: 0.5,
   plaza: 0.5,
 };
-const carColors = [0xc0392b, 0x2e6fb7, 0xe8e4da, 0x3d4450, 0xd4a017];
 const models = {
   plaza(m, p) {
     const [hu, hv] = PROP_FOOTPRINT.plaza;
@@ -723,8 +724,10 @@ const models = {
         0.14,
         stone,
       );
-    for (const r of [0, Math.PI / 4])
-      modelAt(p.x, p.y, r)(0, 0, 0.01, 0.4, 0.4, 0.09, 0x5aaed0);
+    // a víz kerek lap a medencében (keskeny sávokból, a szélük a perem alá
+    // ér; két elforgatott négyzet nyolcágú csillagként nem töltötte ki)
+    for (let yc = -0.535; yc < 0.56; yc += 0.05)
+      m(0, yc, 0.01, Math.sqrt(0.56 ** 2 - yc ** 2), 0.025, 0.09, 0x5aaed0);
     m(0, 0, 0, 0.09, 0.09, 0.32, stone);
     for (const r of [0, Math.PI / 4])
       modelAt(p.x, p.y, r)(0, 0, 0.3, 0.2, 0.2, 0.04, stone);
@@ -748,48 +751,15 @@ const models = {
     m(0, 0.085, 0.1, 0.25, 0.012, 0.08, wood);
     for (const s of [-1, 1]) m(s * 0.22, 0.01, 0, 0.015, 0.08, 0.12, metal);
   },
-  // Kombi a petike-a-parkban autója szerint (hosszú, egyenes tetővonal,
-  // üvegezett utastér oszlopokkal, tetősín, lámpák, lökhárítók, rendszámtábla),
-  // a településhez méretezve: kisebb a szerelőautónál, elfér egy parkolóhelyen.
-  car(m, p, i) {
-    const color = carColors[i % carColors.length],
-      L = 0.31, // fél hossz (az orr +u felé)
-      W = 0.13, // fél szélesség
-      BELT = 0.135,
-      ROOF = 0.235,
-      trim = 0x16181c,
-      chrome = 0xb9bec4,
-      glass = 0x9cc3d5;
-    m(0, 0, 0.04, L, W, BELT - 0.04, color); // a karosszéria alsó része
-    for (const s of [-1, 1]) {
-      m(s * (L - 0.004), 0, 0.03, 0.012, W - 0.008, 0.032, trim); // lökhárító
-      m(s * 0.2, 0, 0.0, 0.046, W - 0.003, 0.03, 0x1a1a1a); // tengely
-      for (const u of [0.2, -0.2]) {
-        m(u, s * (W - 0.006), 0, 0.045, 0.02, 0.09, 0x1a1a1a); // gumi
-        m(u, s * (W + 0.015), 0.022, 0.025, 0.003, 0.046, 0x8d939a); // felni
-      }
-      m(L + 0.001, s * 0.085, 0.098, 0.004, 0.028, 0.02, 0xf5f2e8); // fényszóró
-      m(-L - 0.001, s * 0.1, 0.1, 0.004, 0.022, 0.026, 0xc0262a); // hátsó lámpa
-      m(0.135, s * (W + 0.012), 0.128, 0.012, 0.012, 0.014, color); // tükör
-      m(-0.045, s * (W - 0.02), ROOF + 0.012, 0.18, 0.004, 0.006, chrome); // tetősín
-      // oszlopok: A, B, C, D
-      for (const u of [0.165, 0.03, -0.105, -0.225])
-        m(u, s * (W - 0.006), BELT, 0.008, 0.007, ROOF - BELT, color);
-    }
-    m(0.175, 0, BELT, 0.02, W - 0.014, 0.075, glass); // szélvédő
-    m(-0.03, 0, BELT, 0.195, W - 0.01, ROOF - BELT, glass); // utastér üvege
-    m(-0.03, 0, ROOF, 0.205, W - 0.004, 0.014, color); // tető
-    m(0.245, 0, BELT - 0.004, 0.065, W - 0.004, 0.006, color); // motorháztető
-    m(L + 0.002, 0, 0.07, 0.003, 0.055, 0.026, trim); // hűtőrács
-    for (const s of [-1, 1])
-      m(s * (L + 0.003), 0, 0.04, 0.002, 0.04, 0.018, 0xf2f2f2); // rendszám
-  },
+  // A parkoló autó térbeli test (cars.js), itt nincs dobozos rajza.
+  car() {},
   parking(m) {
     const [hu, hv] = PROP_FOOTPRINT.parking;
     m(0, 0, -0.009, hu, hv, 0.01, 0x5f6873);
-    for (let k = 1; k < 12; k++)
-      for (const v of [-0.35, 0.35])
-        m(-hu + 0.4 * k, v, 0.001, 0.012, 0.3, 0.002, 0xf2f2f2);
+    // valós méretű helyek (2,7 × 5 m): két sor, köztük a forgalmi sáv
+    for (let k = 1; k * 0.5 < 2 * hu; k++)
+      for (const v of [-0.9, 0.9])
+        m(-hu + 0.5 * k, v, 0.001, 0.012, 0.45, 0.002, 0xf2f2f2);
     m(2.15, 1.25, 0, 0.015, 0.015, 0.45, 0x777b80);
     m(2.15, 1.25, 0.38, 0.01, 0.09, 0.09, 0x2f6db5);
   },
@@ -851,8 +821,6 @@ const models = {
       m(0.4 + s * 0.3, 0.5, 0.095, 0.008, 0.02, 0.06, metal);
   },
 };
-// Közlekedő autó (ambient.js): ugyanaz a kombi, mint a parkolóban.
-export const drawCar = (m, i) => models.car(m, null, i);
 // A díszletek a kamera közelében (FPS-ben a nagyok a messzi sugárig), a
 // takarásban részt véve. A talajszintű
 // burkolat (tér, parkoló) nem válik áttetszővé.

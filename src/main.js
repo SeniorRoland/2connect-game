@@ -58,6 +58,7 @@ import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
 import * as ambientModule from "./ambient.js";
 import * as audioModule from "./audio.js";
+import * as carsModule from "./cars.js";
 import { setupAudio } from "./audio.js";
 import { migrateIds } from "./ids.js";
 
@@ -168,6 +169,7 @@ window.__game = Object.assign(
   vanModule,
   ambientModule,
   audioModule,
+  carsModule,
   occlusionModule,
   skyModule,
   qualityModule,

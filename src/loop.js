@@ -82,11 +82,8 @@ export function moveTo(p, prev) {
     Math.abs(q.x) < mapHalf &&
     Math.abs(q.y) < mapHalf &&
     terrainAllows(G.me, q, G.ride, a, prev) &&
-    // közlekedő autóba nem megy bele (ha épp benne áll, kiléphet)
-    !(
-      trafficBlocks(q, G.ride ? 0.2 : 0.05) &&
-      !trafficBlocks(G.me, G.ride ? 0.2 : 0.05)
-    ) &&
+    // közlekedő autóba nem megy bele; ha mégis benne áll, csak távolodhat
+    !trafficBlocks(q, G.ride ? 0.2 : 0.1, G.me) &&
     !G.g.nodes.some(
       (n) =>
         "HK".includes(n.t) &&
