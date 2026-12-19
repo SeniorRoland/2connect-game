@@ -301,11 +301,23 @@ const FOV = 35,
   ZOOM_MAX = 2.5;
 
 // A tálca 3D nézete a konténerben. A state a trayLayout bemenete.
-export function mountTray3d(container, state, onAction) {
+// A vászon mérete: a magasság a szélességből (kért magasság nélkül),
+// így a konténer magassága (és párnázása) nem hat vissza rá.
+export function canvasSize(width, height) {
+  const w = Math.round(width) || 600;
+  const h = height > 0 ? Math.round(height) : Math.round(w * 0.6);
+  return { w, h: height > 0 ? h : Math.min(560, Math.max(200, h)) };
+}
+
+// opts.height: rögzített vászonmagasság (px); nélküle a szélesség 0,6-szorosa.
+export function mountTray3d(container, state, onAction, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
   canvas.className = "tray3d";
+  // a játék globális canvas-szabálya (absolute, inset 0) itt nem kell
+  canvas.style.position = "relative";
+  canvas.style.inset = "auto";
   canvas.style.display = "block";
   canvas.style.width = "100%";
   canvas.style.touchAction = "none";
@@ -321,12 +333,19 @@ export function mountTray3d(container, state, onAction) {
     drag = null,
     frame = 0;
 
+  let lastW = -1;
   const size = () => {
-    const w = container.clientWidth || 600,
-      h = container.clientHeight || Math.round(w * 0.6);
+    // a vászon a tartalomdoboz szélességét veszi fel (width: 100%)
+    const { w, h } = canvasSize(
+      canvas.clientWidth || container.clientWidth,
+      opts.height,
+    );
+    if (w == lastW) return false;
+    lastW = w;
     renderer.setSize(w, h, false);
     canvas.style.height = h + "px";
     camera.aspect = w / h;
+    return true;
   };
   const place = () => {
     const b = bounds,
@@ -452,9 +471,9 @@ export function mountTray3d(container, state, onAction) {
 
   let ro = null;
   if (typeof ResizeObserver != "undefined") {
+    // csak szélességváltozásra méretez újra (nincs visszacsatolás)
     ro = new ResizeObserver(() => {
-      size();
-      render();
+      if (size()) render();
     });
     ro.observe(container);
   }

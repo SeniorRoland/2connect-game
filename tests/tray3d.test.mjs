@@ -6,6 +6,7 @@ import {
   hitAction,
   disposeScene,
   pickTarget,
+  canvasSize,
 } from "../src/tray3d.js";
 
 const fibers = (c, ps, per) => {
@@ -109,4 +110,18 @@ test("találat: a szálvég és a port megelőzi az előtte húzódó kötést",
   assert.equal(pickTarget(hits(jacket, link)), link);
   assert.equal(pickTarget(hits(jacket)), null);
   assert.equal(pickTarget([]), null);
+});
+test("vászonméret: a magasság a szélességből jön, korlátok között; kért magasság elsőbb", () => {
+  assert.deepEqual(canvasSize(600), { w: 600, h: 360 });
+  assert.deepEqual(canvasSize(1000), canvasSize(1000)); // determinisztikus
+  assert.equal(canvasSize(2000).h, 560, "felső korlát");
+  assert.equal(canvasSize(100).h, 200, "alsó korlát");
+  assert.deepEqual(canvasSize(500, 420), { w: 500, h: 420 });
+  assert.deepEqual(
+    canvasSize(0),
+    { w: 600, h: 360 },
+    "0 szélesség → alapérték",
+  );
+  // szűkítéskor a magasság is csökken (nincs beragadó régi magasság)
+  assert.ok(canvasSize(400).h < canvasSize(800).h);
 });
