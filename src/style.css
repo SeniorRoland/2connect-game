@@ -47,27 +47,6 @@ aside {
   overflow: auto;
   border: 1px solid #789;
 }
-.cargo-display {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px;
-  background: #293d47;
-  border: 3px solid #718790;
-  border-radius: 8px;
-}
-.cargo-display > div {
-  flex: 1 1 130px;
-  padding: 8px;
-  background: #172b35;
-  border-radius: 6px;
-}
-.cargo-icon {
-  display: inline-block;
-  color: #65efc5;
-  font-size: 24px;
-  margin-right: 10px;
-}
 button {
   background: #26435e;
   color: white;
@@ -381,4 +360,66 @@ footer,
 }
 #help dd {
   margin: 0;
+}
+
+/* Grafikus inventori: slotok rajzzal, azonosítóval, típussal, darabszámmal. */
+.stores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.store {
+  padding: 8px 10px 10px;
+  background: #172b35;
+  border: 2px dashed #3c5868;
+  border-radius: 10px;
+}
+.store h3 {
+  margin: 4px 0 8px;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 4px 6px;
+  background: #26435e;
+  border: 2px solid #ffffff20;
+  border-radius: 9px;
+  text-align: center;
+  user-select: none;
+}
+.slot[draggable="true"],
+.slot[data-dbl] {
+  cursor: grab;
+}
+.slot.empty {
+  opacity: 0.38;
+}
+.slot.selected {
+  border-color: #65efc5;
+  box-shadow: 0 0 0 2px #65efc566;
+}
+.slot svg {
+  position: static;
+  width: 48px;
+  height: 48px;
+}
+.slot small {
+  color: #b8c7d2;
+  font-size: 11.5px;
+}
+.slot .count {
+  font-weight: bold;
+  font-size: 13px;
+}
+.slot button {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  font-size: 12px;
 }

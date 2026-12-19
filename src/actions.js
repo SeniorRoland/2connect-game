@@ -13,6 +13,7 @@ import {
   repair,
   showCarried,
   transfer,
+  dropSlot,
 } from "./equipment.js";
 import {
   tray,
@@ -88,14 +89,42 @@ export function setupActions(root) {
     let value = element.type == "checkbox" ? element.checked : element.value;
     actions[element.dataset.change](value, ...argsOf(element));
   });
+  // dupla kattintás (inventori slot kiválasztása)
+  root.addEventListener("dblclick", (e) => {
+    let element = e.target.closest("[data-dbl]");
+    if (!element || !root.contains(element)) return;
+    actions[element.dataset.dbl](...argsOf(element), e, element);
+  });
   root.addEventListener("dragstart", (e) => {
+    let slot = e.target.closest("[draggable][data-move]");
+    if (slot) {
+      e.dataTransfer.setData(
+        "text/plain",
+        JSON.stringify({
+          move: JSON.parse(slot.dataset.move),
+          from: slot.dataset.from,
+        }),
+      );
+      e.dataTransfer.effectAllowed = "move";
+      return;
+    }
     let element = e.target.closest("[draggable][data-side]");
     if (element) trayDragStart(e, element.id, +element.dataset.side);
   });
   root.addEventListener("dragover", (e) => {
-    if (e.target.closest("[data-drop]")) e.preventDefault();
+    if (e.target.closest("[data-drop], [data-store]")) e.preventDefault();
   });
   root.addEventListener("drop", (e) => {
+    let store = e.target.closest("[data-store]");
+    if (store) {
+      e.preventDefault();
+      let data = {};
+      try {
+        data = JSON.parse(e.dataTransfer.getData("text/plain"));
+      } catch {}
+      dropSlot(data.move, data.from, store.dataset.store);
+      return;
+    }
     let element = e.target.closest("[data-drop]");
     if (element) trayDrop(e, element.id, +element.dataset.side);
   });
