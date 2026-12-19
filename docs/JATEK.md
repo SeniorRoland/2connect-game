@@ -35,7 +35,8 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 | T | Kötéstálca a közeli doboznál |
 | M | Térkép megnyitása és bezárása |
 | H | Súgó be- és kikapcsolása: a jobb alsó sarokban a helyzethez illő billentyűk listája |
-| O | Menü: útmutató, hibaszimuláció vagy új játék 1–20 házzal |
+| N | Hang némítása és visszakapcsolása (a hang az első kattintás vagy billentyű után indul) |
+| O | Menü: útmutató, hangerő, hibaszimuláció vagy új játék 1–20 házzal |
 | Esc vagy × | Egér felszabadítása, panel vagy térkép bezárása (a panel fejlécén a × görgetéskor is látszik) |
 
 A képernyő alján ellenőrizd a kiválasztott pont azonosítóját. Állj az autó mögé, és B-vel nyisd ki a hátsó ajtót. Izometrikus nézetben a teljes raktérpanel nyílik meg; FPS-ben nézz a feliratozott kábel-, kötődoboz- vagy osztótárolóra, majd E-vel nyisd meg annak választóját. A panel két oszlopában (Raktér, Inventori) minden tárgytípusnak egy slotja van: rajz, rövid azonosító (például 2×6, KD, FBT 1:4), típus és darabszám. A slotot egérrel áthúzhatod a másik oszlopba, vagy a slot Felvesz / Visszatesz gombjával egyesével pakolhatsz. Esc bezárja a panelt, az ajtó nyitva marad; mögötte B-vel zárható. Beszálláskor bezárul. I-vel az autótól távol is megtekintheted az inventoridat; kábelt vagy kötődobozt a slotjára duplán kattintva választasz ki, a kézben levő eszköz slotja kiemelve látszik. Az elkezdett kábel befejezéséig vagy visszavonásáig a raktér, az eszközváltás és a beszállás le van tiltva. A lehelyezést X-szel vagy az inventori megszakításgombjával állíthatod le; a kábel az inventoriban és kézben marad.

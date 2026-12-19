@@ -67,6 +67,8 @@ Forrás: a gyökérben levő `plan.md` (javítási jegyzet). Állapot: develop, 
 
 ## 3. Javaslatok a nyitott pontokra
 
+(A döntések megszülettek: a központ azonosítója KP, a kábel K, az osztó S, a doboz P; a futás Shift; a kábelválasztó az E-re nyílik, ha többféle kábel van az inventoriban.)
+
 - **Kábeltípus választása (15.):** az E az utoljára használt kábeltípust veszi elő. Ha abból nincs, vagy ez az első kábel, megnyílik egy gyors választó a kábeltípusokkal (számbillentyűvel vagy dupla kattintással). Egy billentyűvel (pl. Q vagy görgő a kézben) a típus lehelyezés közben is váltható. Így a gyakori eset egy gombnyomás marad.
 - **Futás (2.):** Shift, a gyaloglás kb. kétszeresével. Autóban nincs hatása.
 - **Új azonosítók (22.):** a központ legyen „KP”, vagy maradjon „K”, és a kábel kapjon más betűt (pl. „KB”). Ezt neked kell eldöntened.
@@ -88,7 +90,9 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 | 9 | `feature/jarmuvek` | autók a petike mintájára (H27), kisebb szerelőautó a sávszélességhez (H29) | közepes | – |
 | 10 | `feature/elet` | madarak a petike mintájára, szökőkút vize, hangok, közlekedő autók (H28) | közepes–nagy | 9 (az autómodellek) |
 
-**Állapot:** az 1–3. szakasz kész és a develop-ba olvadt. A 3. szakasz a petike minőségi szintjeit is átvette (quality.js); a felhők izometrikusan nem látszanak.
+**Állapot (2026-12-19, develop `4261b18`):** az 1–10. szakasz kész és a develop-ba olvadt; a 7. szakasz két részben (7a grafikus tálca, 7b új azonosítók K/S/P/KP és mentés-átalakítás). A 3. szakasz a petike minőségi szintjeit is átvette (quality.js); a felhők izometrikusan nem látszanak. Nyitott: a 8. szakaszból a H31 és a H32, mert egyik sem volt előidézhető; a javításhoz a játék üzenete vagy képernyőkép kell. A develop nincs pusholva és a main-be sem olvadt.
+
+**Ismert apróságok:** két közlekedő autó a kereszteződésben keresztirányban áthaladhat egymáson; néhány parkoló autó nem pontosan a felfestett hely közepén áll. Kézzel nem próbált: a hangok hallható része, a klasszikus település akna–ház csöve, a kábelválasztó, mobil/érintés.
 
 **Az új szakaszok helye:** a 8. kicsi és bosszantó hibákat javít, ezért a 4. elé javasolt. A 9–10. a 4–7.-től független, bármikor jöhet; a 10. a 9. autómodelljeire épül.
 
@@ -100,6 +104,8 @@ Minden szakasz külön `feature/<név>` ágon készül, a develop-ból. Mindegyi
 - A 4. és a 2. szakasz egymástól függetlenül, párhuzamosan is futhat külön munkamenetben.
 
 ## 5. Kérdések a felhasználónak (a szakaszok indulása előtt)
+
+Mind megválaszolva; a válaszok: G22 → KP; H28 → madár, víz, autók, léptek, N némítás és hangerő a menüben. A többi a szakaszok egyeztetésén dőlt el.
 
 1. **A4:** hol tapasztalod, hogy egy tárgy akkor is áttetsző, amikor nem takarja a karaktert? Melyik nézetben, és milyen tárgynál?
 2. **G22:** milyen azonosítót kapjon a központ, ha a kábel K-betűs lesz?
