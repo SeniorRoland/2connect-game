@@ -831,3 +831,10 @@ footer,
 .tray .fiber.on small {
   color: #102338;
 }
+/* rámutatás a tálca soraiban: visszafogott kék, nem az ikonok türkize */
+.tray .fiber:hover:not(.on),
+.tray .split-input:hover:not(.on),
+.tray .split-output:hover:not(.on) {
+  background: #2b5273;
+  color: #fff;
+}

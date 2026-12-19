@@ -1454,6 +1454,18 @@ try {
   });
   assert.notEqual(sel2d.bg, "rgb(99, 237, 204)", "nem türkiz a kijelölés");
   assert.notEqual(sel2d.bg, sel2d.icon, "az ikon elüt a háttértől");
+  // rámutatáskor sem türkiz a sor (bal és jobb oldali lista)
+  for (const id of ["K1·P1·Sz4", "K2·P1·Sz1"]) {
+    await page.locator(`[id="${id}"] .fiber-line`).hover();
+    assert.notEqual(
+      await page.evaluate(
+        (id) => getComputedStyle(document.getElementById(id)).backgroundColor,
+        id,
+      ),
+      "rgb(99, 237, 204)",
+      id + ": rámutatáskor nem türkiz",
+    );
+  }
   const menu2d = page.locator("aside .tray .tray-menu");
   assert.ok(await menu2d.isVisible(), "a kijelölt szálnak menüje van");
   assert.equal(
