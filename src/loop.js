@@ -6,7 +6,7 @@ import { cos, dist, hypot, say, sin } from "./runtime.js";
 import { watchFrame } from "./quality.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
-import { isoHeading, turnToward, walkTarget } from "./movement.js";
+import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
@@ -85,6 +85,10 @@ export function moveTo(p, prev) {
     );
   if (!G.ride || !isNewTown()) {
     if (allowed(p, G.angle)) G.me = p;
+    else if (!G.ride) {
+      const slid = slide(G.me, p, (q) => allowed(q, G.angle));
+      if (slid) G.me = slid;
+    }
     return;
   }
   const turned = G.angle;

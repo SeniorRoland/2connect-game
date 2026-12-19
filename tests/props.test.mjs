@@ -182,3 +182,10 @@ test("a telek rajzolási iránya az út felé néz, a panelház hosszanti oldala
       assert.ok(Math.abs(Math.sin(a - lot.a)) > 0.99, `${i}. panelház`);
   }
 });
+
+test("az út rétegei egymástól legalább 0,004-re vannak (nem villódznak)", async () => {
+  const { CURB_TOP, ASPHALT_TOP, MARK_TOP } = await import("../src/props.js");
+  const tops = [0, CURB_TOP, ASPHALT_TOP, MARK_TOP];
+  for (let i = 1; i < tops.length; i++)
+    assert.ok(tops[i] - tops[i - 1] >= 0.004 - 1e-9, "réteg " + i);
+});

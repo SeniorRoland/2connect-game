@@ -173,29 +173,48 @@ function rampSides(r) {
         );
     }
 }
-// Rámpa: rövid szeletekből álló lejtős útlap (töltés, járda, szegély, aszfalt).
+// Rámpa: rövid szeletekből álló töltés, rajta egy-egy dőlt lap a járdának, a
+// szegélynek és az aszfaltnak (a lépcsőzetes szeletek homloka csíkként
+// villódzott).
 function drawRamp(r) {
   const f = rampFrame(r),
     n = Math.round(f.len / 0.1);
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n,
-      h = f.h(t),
       [x, y] = f.point(t, 0);
-    const box = (width, bottom, height, color) =>
-      put(
-        x,
-        y,
-        bottom,
-        f.alongY ? width : f.len / n / 2 + 0.005,
-        f.alongY ? f.len / n / 2 + 0.005 : width,
-        height,
-        color,
-      );
-    box(f.half, -0.15, h - 0.012 + 0.15, SHOULDER);
-    box(shoulderHalf, h - 0.012, 0.012, SHOULDER);
-    box(roadHalf + 0.05, h - 0.011, 0.012, CURB);
-    box(roadHalf, h - 0.01, 0.012, ASPHALT);
+    put(
+      x,
+      y,
+      -0.15,
+      f.alongY ? f.half : f.len / n / 2 + 0.005,
+      f.alongY ? f.len / n / 2 + 0.005 : f.half,
+      f.h(t) - 0.012 + 0.15 - Math.abs(f.h(1) - f.h(0)) / n,
+      SHOULDER,
+    );
   }
+  const rise = f.h(1) - f.h(0),
+    slope = Math.atan2(rise, f.len),
+    along = Math.hypot(f.len, rise) / 2,
+    [x, y] = f.point(0.5, 0),
+    mid = f.h(0.5);
+  // three-koordinátában a világ y tükrözött: y mentén emelkedve x körül
+  // negatív, x mentén emelkedve y körül negatív a dőlés
+  const lay = (width, top, color) =>
+    put(
+      x,
+      y,
+      mid + top - 0.012,
+      f.alongY ? width : along,
+      f.alongY ? along : width,
+      0.012,
+      color,
+      0,
+      f.alongY ? -slope : 0,
+      f.alongY ? 0 : -slope,
+    );
+  lay(shoulderHalf, 0, SHOULDER);
+  lay(roadHalf + 0.05, CURB_TOP, CURB);
+  lay(roadHalf, ASPHALT_TOP, ASPHALT);
 }
 // Lépcső: 6 fok, a fokok teteje a rámpa vonalát követi; világos élkővel.
 function drawStairs(r) {
@@ -224,13 +243,19 @@ function drawStairs(r) {
     box(higher * (along - 0.025), top - 0.004, 0.006, 0.025, 0xd8d3c8);
   }
 }
+// Az út rétegeinek teteje a talaj fölött. A rétegek közti 0,004 FPS-ben
+// távolról is a mélységpuffer pontossága fölött van (0,001 villódzott, főleg
+// a rámpáknál és a kereszteződésekben).
+export const CURB_TOP = 0.004,
+  ASPHALT_TOP = 0.008,
+  MARK_TOP = 0.012;
 // Utak: járda, világos szegélysáv, aszfalt és felezővonal a terep magasságán.
 // A rámpán levő szakaszokat a drawRamp rajzolja.
 function roadCubes() {
   for (const [half, h, color] of [
     [shoulderHalf, -0.012, SHOULDER],
-    [roadHalf + 0.05, -0.011, CURB],
-    [roadHalf, -0.01, ASPHALT],
+    [roadHalf + 0.05, CURB_TOP - 0.012, CURB],
+    [roadHalf, ASPHALT_TOP - 0.012, ASPHALT],
   ])
     for (const road of LAYOUT.roads)
       for (let i = 1; i < road.length; i++) {
@@ -267,10 +292,10 @@ function roadCubes() {
       put(
         mx,
         my,
-        groundH(mx, my) + 0.003,
+        groundH(mx, my) + MARK_TOP - 0.004,
         Math.hypot(xx - x, yy - y) / 2,
         0.009,
-        0.002,
+        0.004,
         MARK,
         Math.atan2(yy - y, xx - x),
       );
@@ -329,8 +354,8 @@ function plateCubes([x0, y0, x1, y1, level]) {
 // A terep és az utak kockái abszolút magassággal; az alaprajz statikus, ezért
 // egyszer készülnek el, a rajzolás csak válogat közülük.
 let statics, reach;
-function put(x, y, h, a, b, l, col, r = 0) {
-  statics.push([x, y, h, a, b, l, col, r, reach]);
+function put(x, y, h, a, b, l, col, r = 0, tx = 0, ty = 0) {
+  statics.push([x, y, h, a, b, l, col, r, reach, tx, ty]);
 }
 function staticCubes() {
   if (statics) return statics;
@@ -366,7 +391,7 @@ export function drawTerrain(near, blocks = () => false) {
         c[8] <= 1 &&
         top - meH > 0.1 &&
         blocks([c[0], c[1], 0, c[3], c[4]], top - groundH(c[0], c[1]));
-      cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
+      cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[9], c[10]);
     }
   G.fading = false;
 }

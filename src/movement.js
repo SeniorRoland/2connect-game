@@ -20,3 +20,26 @@ export const WALK_SPEED = 0.4;
 // a sebességből adódik (characters.js stepRate, stride)
 export const RUN_FACTOR = 2;
 export const walkTarget = (keys) => WALK_SPEED * (keys.shift ? RUN_FACTOR : 1);
+
+// Csúszás akadály mentén: ha a `from` → `to` lépés tilos, az elforgatott
+// irányokat próbálja (15°-onként legfeljebb 85°-ig, mindkét oldalra), a lépést
+// az elforgatás koszinuszával rövidítve. Így ferdén nekimenve a fal vagy tárgy
+// mentén halad tovább, szemből nekimenve megáll. `ok(q)`: szabad-e a hely.
+export const SLIDE_ANGLES = [15, 30, 45, 60, 75, 85].map(
+  (d) => (d * Math.PI) / 180,
+);
+export function slide(from, to, ok) {
+  const dx = to.x - from.x,
+    dy = to.y - from.y;
+  for (const a of SLIDE_ANGLES)
+    for (const s of [a, -a]) {
+      const c = Math.cos(s),
+        sn = Math.sin(s),
+        q = {
+          x: from.x + c * (dx * c - dy * sn),
+          y: from.y + c * (dx * sn + dy * c),
+        };
+      if (ok(q)) return q;
+    }
+  return null;
+}
