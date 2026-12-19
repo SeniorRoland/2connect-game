@@ -7,7 +7,6 @@ import { LAYOUT } from "./layout.js";
 import { roadHalf, roads } from "./town.js";
 import { groundH, isNewTown } from "./terrain.js";
 import { modelAt } from "./scenery.js";
-import { drawCar } from "./props.js";
 import { cos, dist, sin } from "./runtime.js";
 
 G.traffic = [];
@@ -15,10 +14,41 @@ G.birds = [];
 G.drops = [];
 G.soundEvents = [];
 let ambientMap;
-const CAR_LEN = 0.31,
-  CAR_HALF = 0.13,
+// A kombi mérete (cars.js), a szerelőhöz (≈ 0,32 magas, 1,8 m) igazítva:
+// kb. 4,1 m hosszú, 1,6 m széles, 1,5 m magas; a kerék sugara 0,33 m.
+export const CAR = {
+  L: 0.37,
+  W: 0.145,
+  BELT: 0.15,
+  ROOF: 0.27,
+  R: 0.06,
+  AXLE: 0.25,
+};
+const CAR_LEN = CAR.L,
+  CAR_HALF = CAR.W,
   CRUISE = 0.9,
   EDGE = 14;
+// A kocsi magassága és bólintása a lejtőn: a talaj az első és a hátsó
+// tengelynél (a three-beli +y körüli negatív szög emeli az orrot, mint a
+// szerelőautónál).
+export function carPose(x, y, a) {
+  const front = groundH(x + CAR.AXLE * cos(a), y + CAR.AXLE * sin(a)),
+    back = groundH(x - CAR.AXLE * cos(a), y - CAR.AXLE * sin(a));
+  return {
+    z: (front + back) / 2,
+    pitch: front != back ? -Math.atan2(front - back, 2 * CAR.AXLE) : 0,
+  };
+}
+// A sofőrök (cenzúrázott) szövegei, ha a szerelő vagy a furgon elállja az utat.
+export const CURSES = [
+  "#@%&!",
+  "Hé, nem látod, hogy jövök?!",
+  "Menj már arrébb!",
+  "Az áldóját!",
+  "Ez nem zebra!",
+  "Na mi lesz már?!",
+  "%&@# szerelők!",
+];
 
 // Csak a térkép egyik szélétől a másikig futó utakon jár forgalom: a kocsi a
 // szélen tűnik el, és a szélről érkezik.
@@ -66,12 +96,25 @@ const ahead = (car, p, room) => {
   const { u, v } = local(car, p);
   return u > 0 && u < room && Math.abs(v) < 0.32;
 };
+// A szerelő (furgon) a kocsi útjában: előtte, vagy a teste mellett olyan
+// közel, hogy a kocsi elsodorná (akkor sem halad tovább, ha oldalról lépett
+// mellé).
+const inPath = (car, p, room, side) => {
+  const { u, v } = local(car, p);
+  return u > -CAR_LEN - side && u < room && Math.abs(v) < CAR_HALF + side;
+};
 // Egy pont a kocsi testében van-e (a szerelő és a furgon ütközéséhez).
-export function trafficBlocks(p, margin) {
-  return G.traffic.some((car) => {
-    const { u, v } = local(car, p);
+// `from`: az előző hely; ha az is a kocsiban van, a távolodó lépés szabad.
+export function trafficBlocks(p, margin, from) {
+  const inside = (car, q) => {
+    const { u, v } = local(car, q);
     return Math.abs(u) < CAR_LEN + margin && Math.abs(v) < CAR_HALF + margin;
-  });
+  };
+  return G.traffic.some(
+    (car) =>
+      inside(car, p) &&
+      !(from && inside(car, from) && dist(p, car) > dist(from, car)),
+  );
 }
 function resetAmbient() {
   ambientMap = G.g;
@@ -120,9 +163,11 @@ export function stepTraffic(dt) {
   const list = G.traffic,
     blockedBy = (a, b) => ahead(a, b, 0.95);
   for (const car of list) {
-    const people = [G.ride ? null : G.me, G.van].filter(Boolean),
+    const byPlayer =
+        (!G.ride && inPath(car, G.me, 0.85, 0.14)) ||
+        inPath(car, G.van, 0.95, 0.24),
       stop =
-        people.some((p) => ahead(car, p, 0.85)) ||
+        byPlayer ||
         list.some(
           (o) =>
             o !== car &&
@@ -130,11 +175,28 @@ export function stepTraffic(dt) {
             !(blockedBy(o, car) && car.i < o.i),
         ),
       target = stop ? 0 : car.cruise;
+    // dudál és szitkozódik, amikor miatta kell megállnia (álló helyzetben
+    // néhány másodpercenként újra)
+    car.sayT = Math.max(0, (car.sayT || 0) - dt);
+    car.honkT = Math.max(0, (car.honkT || 0) - dt);
+    if (byPlayer && car.honkT <= 0) {
+      car.honkT = 3.5 + Math.random() * 2;
+      car.say = CURSES[Math.floor(Math.random() * CURSES.length)];
+      car.sayT = 2.2;
+      G.soundEvents.push({
+        type: "honk",
+        x: car.x,
+        y: car.y,
+        twice: Math.random() < 0.5,
+      });
+    }
+    if (!byPlayer) car.honkT = Math.min(car.honkT, 0.6);
     car.speed +=
       Math.sign(target - car.speed) *
       Math.min(Math.abs(target - car.speed), 1.6 * dt);
     const road = roads()[car.road];
     car.t += (car.dir * car.speed * dt) / roadLength(road);
+    car.spin = ((car.spin || 0) + (car.speed * dt) / CAR.R) % (Math.PI * 2);
     if (car.t > 1 || car.t < 0) {
       // a térkép szélén eltűnik, és egy másik átmenő úton érkezik vissza
       const through = throughRoads();
@@ -246,11 +308,6 @@ export function stepAmbient(dt) {
 // Rajz a renderer képkockájában (a díszletekhez hasonlóan dobozokból).
 export function drawAmbient(near, t) {
   if (ambientMap !== G.g) return; // még az előző térkép szereplői
-  for (const car of G.traffic) {
-    if (!near(car.x, car.y, 0.6)) continue;
-    G.lift = groundH(car.x, car.y);
-    drawCar(modelAt(car.x, car.y, car.a), car.color);
-  }
   for (const [i, b] of G.birds.entries()) {
     if (!near(b.x, b.y, 0.2)) continue;
     G.lift = groundH(b.x, b.y) + b.z;

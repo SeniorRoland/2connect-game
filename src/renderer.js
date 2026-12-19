@@ -45,6 +45,7 @@ import {
 } from "./props.js";
 import { life } from "./population.js";
 import { drawAmbient } from "./ambient.js";
+import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
 import { color } from "./map.js";
@@ -644,6 +645,11 @@ export function scene() {
   updateVehicle(!G.ride && blocks(G.van.x, G.van.y, ...VAN.occlude));
   if (!G.ride)
     tag(G.van, groundH(G.van.x, G.van.y) + VAN.label, "2Connect", "#123450");
+  updateCars();
+  // a dudáló sofőr szövege a kocsi fölött
+  for (const car of G.traffic)
+    if (car.sayT > 0 && near(car.x, car.y, 0.5))
+      tag(car, groundH(car.x, car.y) + 0.42, car.say, "#b23a2a", true);
   G.fading = false;
   if (!G.ride && G.mode != 1 && G.figuresFailed) {
     G.lift = groundH(G.me.x, G.me.y);

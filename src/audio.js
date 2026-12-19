@@ -163,6 +163,33 @@ const flap = (gain) => {
     burst(800, 0.05, 0.12 * gain * (1 - i * 0.1), i * 0.075);
 };
 
+// Duda: két, kissé elhangolt négyszögjel szűrve; egy hosszú vagy két rövid.
+function honk(gain, twice) {
+  if (gain < 0.01) return;
+  for (const [delay, dur] of twice
+    ? [
+        [0, 0.14],
+        [0.2, 0.18],
+      ]
+    : [[0, 0.55]])
+    for (const f of [392, 494]) {
+      const t = ctx.currentTime + delay,
+        o = ctx.createOscillator(),
+        low = ctx.createBiquadFilter(),
+        g = ctx.createGain();
+      o.type = "square";
+      o.frequency.value = f;
+      low.type = "lowpass";
+      low.frequency.value = 1800;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.06 * gain, t + 0.02);
+      g.gain.setValueAtTime(0.06 * gain, t + dur - 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(low).connect(g).connect(master);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+}
 let birdClock = 1.5,
   stepClock = 0;
 // Képkockánként: a környezet hangjai a szerelő (vezetés közben az autó) helyéhez.
@@ -174,6 +201,7 @@ export function audioTick(dt) {
     t = ctx.currentTime;
   for (const e of events)
     if (e.type == "flap") flap(distanceGain(dist(e, here), 4));
+    else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
   // madarak a közeli fákon
   if ((birdClock -= dt) <= 0) {
     birdClock = 1 + Math.random() * 2.5;
