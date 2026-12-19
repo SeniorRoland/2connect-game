@@ -1737,6 +1737,14 @@ try {
     tray();
   });
   await click3d("S1·3");
+  // a port menüje nem takarhatja a pár másik végét
+  assert.equal(
+    await page.evaluate(() => {
+      const p = tray3dHandle().screenPoint("K2·P1·Sz1");
+      return !!document.elementFromPoint(p.x, p.y)?.closest(".tray-menu");
+    }),
+    false,
+  );
   await click3d("K2·P1·Sz1");
   assert.ok(await linked("S1·3", "K2·P1·Sz1"));
   assert.equal(await page.evaluate(() => chosen), "");

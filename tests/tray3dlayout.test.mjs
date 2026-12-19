@@ -161,3 +161,99 @@ test("kijelölt osztóport kiemelve, a többi nem", () => {
     ["S1·2"],
   );
 });
+
+// --- osztók: hely, magasság, kerülés ---
+const two = {
+  splitters: [
+    { id: "S1", size: 4, tech: "PLC", level: 1 },
+    { id: "S2", size: 4, tech: "PLC", level: 2 },
+  ],
+  links: [
+    ["K1·P1·Sz5", "S1", "Csatlakozó"],
+    ["S1·3", "S2", "Csatlakozó"],
+  ],
+};
+const portOf = (l, id) => l.ports.find((p) => p.id == id);
+const xs = (l, side) => l.ends.filter((e) => e.side == side).map((e) => e.x);
+test("kétszintű osztónál a két kábel automatikusan távolodik, az osztók nem lógnak a szálvégekbe", () => {
+  const one = L({ splitters: [two.splitters[0]], links: [two.links[0]] });
+  assert.deepEqual(
+    one.cables.map((c) => c.x),
+    [-1, 1],
+    "egy szintnél marad a régi távolság",
+  );
+  const l = L(two);
+  assert.ok(l.cables[0].x < -1 && l.cables[1].x > 1, "kétszintűnél szélesebb");
+  const leftEnd = Math.max(...xs(l, 0)),
+    rightEnd = Math.min(...xs(l, 1)),
+    s1in = portOf(l, "S1").x,
+    s1out = portOf(l, "S1·1").x,
+    s2in = portOf(l, "S2").x,
+    s2out = portOf(l, "S2·1").x;
+  assert.ok(
+    s1in - leftEnd >= 0.18,
+    "hely a bal szálvégek és az 1. szint között",
+  );
+  assert.ok(s2in - s1out >= 0.25, "hely a két szint között");
+  assert.ok(
+    rightEnd - s2out >= 0.18,
+    "hely a 2. szint és a jobb szálvégek között",
+  );
+  // a pászmacsövek és a szálvégek a kábellel együtt mozdulnak
+  const t = l.tubes.find((x) => x.side == 1);
+  assert.ok(t.from[0] == l.cables[1].x && t.to[0] > 0.75);
+});
+test("az osztó bemenete a kiinduló szál (illetve osztókimenet) magasságában áll", () => {
+  const l = L(two);
+  const src = l.ends.find((e) => e.id == "K1·P1·Sz5");
+  assert.ok(Math.abs(portOf(l, "S1").y - src.y) < 1e-9, "1. szint a szálhoz");
+  assert.ok(
+    Math.abs(portOf(l, "S2").y - portOf(l, "S1·3").y) < 1e-9,
+    "2. szint a kimenethez",
+  );
+});
+test("egymáshoz közeli forrású osztók nem fedik egymást", () => {
+  const l = L({
+    splitters: [
+      { id: "S1", size: 8, tech: "PLC", level: 1 },
+      { id: "S2", size: 8, tech: "PLC", level: 1 },
+    ],
+    links: [
+      ["K1·P1·Sz1", "S1", "Csatlakozó"],
+      ["K1·P1·Sz2", "S2", "Csatlakozó"],
+    ],
+  });
+  const [a, b] = l.splitters;
+  const upper = a.top > b.top ? a : b,
+    lower = upper == a ? b : a;
+  assert.ok(upper.bottom > lower.top, "átfedés nélkül egymás alatt");
+});
+test("a kötés kikerüli az útjába eső osztót, a szabad út egyenes marad", () => {
+  const l = L({
+    ...two,
+    links: [
+      ...two.links,
+      ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],
+      ["K1·P2·Sz12", "K2·P1·Sz12", "Átmenő"],
+    ],
+  });
+  const boxes = l.splitters;
+  const through = l.links.find((k) => k.index == 2);
+  // a kötés útvonala (végpontok + kerülőpontok) egyik osztót sem metszi
+  const pts = [through.a, ...through.via, through.b];
+  for (const s of boxes)
+    for (let i = 1; i < pts.length; i++) {
+      const [p, q] = [pts[i - 1], pts[i]];
+      if (Math.max(p[0], q[0]) < s.x0 || Math.min(p[0], q[0]) > s.x1) continue;
+      // a dobozon átmenő szakasz vízszintes és a dobozon kívül fut
+      // a dobozon áthaladó szakasz teljes magassága a dobozon kívül esik
+      if (p[0] <= s.x0 && q[0] >= s.x1)
+        assert.ok(
+          Math.min(p[1], q[1]) > s.top || Math.max(p[1], q[1]) < s.bottom,
+          s.id + " kikerülve",
+        );
+    }
+  assert.ok(through.via.length >= 2, "kerülőpontok");
+  const far = l.links.find((k) => k.index == 3);
+  assert.equal(far.via.length, 0, "távoli kötésnél nincs kerülés");
+});

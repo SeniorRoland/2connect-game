@@ -511,6 +511,15 @@ export function tray() {
     );
     let box = ui.querySelector(".tray3d"),
       state = tray3dState(n, st, leftEdge, left, rightEdge, right);
+    // a menü ezeket a végpontokat próbálja szabadon hagyni
+    menuTargets = [
+      ...(state.left?.fibers || []),
+      ...(state.right?.fibers || []),
+      ...state.splitters.flatMap((s) => [
+        s.id,
+        ...Array.from({ length: s.size }, (_, j) => s.id + "·" + (j + 1)),
+      ]),
+    ];
     if (view3d) {
       view3d.moveTo(box);
       view3d.update(state);
@@ -523,6 +532,7 @@ export function tray() {
               ui.querySelector(".tray3d"),
               (id) => view3d?.screenPoint(id),
               true,
+              menuTargets,
             ),
         });
       } catch {
@@ -585,6 +595,7 @@ export function tray() {
 }
 // A 3D kirendezés bemenete a tálca állapotából; a „Csak kötött” szűrő itt is
 // csak a kötésben (vagy vágottként) szereplő szálakat mutatja.
+let menuTargets = [];
 function tray3dState(n, st, leftEdge, left, rightEdge, right) {
   let shown = (arr) =>
     st.filter == "all"
@@ -674,7 +685,9 @@ function trayMenu(n) {
 // A menüt a kijelölt végpont mellé teszi a konténerben (a konténer határain belül).
 // outward: 3D-ben kifelé nyílik (bal szálnál balra, jobbnál jobbra, portnál
 // lefelé), hogy ne takarja a pár másik végét a tálca közepén.
-function placeTrayMenu(box, pointOf, outward = false) {
+// targets: 3D-ben a jelenet kattintható végpontjai; a menü abba a jelölt
+// helyzetbe kerül (kifelé, befelé, alá, fölé), amelyik a legkevesebbet takarja.
+function placeTrayMenu(box, pointOf, outward = false, targets = []) {
   let menu = box?.querySelector(".tray-menu");
   if (!menu) return;
   let p = pointOf(G.chosen),
@@ -682,18 +695,52 @@ function placeTrayMenu(box, pointOf, outward = false) {
   if (!p) return (menu.hidden = true);
   let w = menu.offsetWidth,
     h = menu.offsetHeight,
-    x = p.x - b.left + 14,
-    y = p.y - b.top - 10;
-  let side = G.trayChosenSide;
-  if (outward && side == 2) {
-    x = p.x - b.left - w / 2;
-    y = p.y - b.top + 16;
-  } else if (outward ? side == 0 : side == 1 || x + w > b.width)
-    // a végpont bal oldalára
-    x = (p.left ?? p.x) - b.left - w - 14;
-  menu.style.left = Math.max(4, Math.min(x, b.width - w - 4)) + "px";
-  menu.style.top =
-    Math.max(4, Math.min(y, Math.max(4, b.height - h - 4))) + "px";
+    px = p.x - b.left,
+    py = p.y - b.top,
+    side = G.trayChosenSide;
+  const clamp = ([x, y]) => [
+    Math.max(4, Math.min(x, b.width - w - 4)),
+    Math.max(4, Math.min(y, Math.max(4, b.height - h - 4))),
+  ];
+  const right = [px + 14, py - 10],
+    left = [(p.left ?? p.x) - b.left - w - 14, py - 10],
+    below = [px - w / 2, py + 16],
+    above = [px - w / 2, py - h - 16];
+  let pos;
+  if (!outward) pos = side == 1 || right[0] + w > b.width ? left : right;
+  else {
+    // végül a vászon sarkai, ha a végpont mellett minden hely takarna
+    const corners = [
+      [b.width - w - 4, b.height - h - 4],
+      [4, b.height - h - 4],
+      [b.width - w - 4, 4],
+      [4, 4],
+    ];
+    const order = (
+      side == 0
+        ? [left, below, above, right]
+        : side == 1
+          ? [right, below, above, left]
+          : [below, above, left, right]
+    ).concat(corners);
+    const pts = targets
+      .filter((id) => id != G.chosen)
+      .map(pointOf)
+      .filter(Boolean)
+      .map((q) => [q.x - b.left, q.y - b.top]);
+    const covers = ([x, y]) =>
+      pts.filter(
+        ([qx, qy]) =>
+          qx > x - 8 && qx < x + w + 8 && qy > y - 8 && qy < y + h + 8,
+      ).length;
+    // a legkevesebbet takaró; egyenlőségnél a sorrendben korábbi
+    pos = order
+      .map(clamp)
+      .reduce((best, c) => (covers(c) < covers(best) ? c : best));
+  }
+  pos = clamp(pos);
+  menu.style.left = pos[0] + "px";
+  menu.style.top = pos[1] + "px";
 }
 export function trayPaszma(key) {
   let st = trayState(node(G.sel));

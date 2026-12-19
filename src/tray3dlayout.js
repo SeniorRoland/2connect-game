@@ -13,7 +13,16 @@ const CABLE_X = 1, // a blankolt köpeny vége
   LEVEL_X = { 1: -0.2, 2: 0.3 },
   PORT_DX = 0.12,
   PORT_DY = 0.07,
-  SPL_GAP = 0.12;
+  SPL_GAP = 0.12,
+  // kétszintű osztónál ennyi hely kell: szálvég | 1. szint | 2. szint | szálvég
+  GAP_END = 0.22,
+  GAP_LV = 0.3,
+  // a kötés ennyire kerüli az osztót (függőlegesen / vízszintesen)
+  AVOID_DY = 0.05,
+  // az osztó felirata a doboz fölött (0,06-ig); a néző felé emelt kötés a
+  // felülről néző kamerán lejjebb látszik, ezért fölötte bővebb a ráhagyás
+  LABEL_DY = 0.11,
+  AVOID_DX = 0.04;
 
 const FIBER_RE = /^K(\d+)·P(\d+)·Sz(\d+)$/;
 
@@ -45,13 +54,22 @@ export function trayLayout({
     }
   }
 
+  // a két kábel közti hely: kétszintű osztónál automatikusan nő
+  const has2 = splitters.some((s) => s.level == 2),
+    baseHalf = TUBE_TO - FIBER_LEN,
+    half = has2 ? Math.max(baseHalf, GAP_END + PORT_DX + GAP_LV / 2) : baseHalf,
+    shift = half - baseHalf;
+  const levelX = has2
+    ? { 1: -half + GAP_END, 2: -half + GAP_END + PORT_DX + GAP_LV }
+    : LEVEL_X;
+
   [left, right].forEach((cable, side) => {
     if (!cable) return;
     const sx = side ? 1 : -1;
     out.cables.push({
       side,
       id: cable.id,
-      x: sx * CABLE_X,
+      x: sx * (CABLE_X + shift),
       y: 0,
       z: 0,
       radius: CABLE_R,
@@ -74,8 +92,8 @@ export function trayLayout({
         // a cső a köpeny keresztmetszetén belül indul
         yIn = mid ? (k / mid) * CABLE_R * 0.7 : 0,
         isCol = col.has(`${side}-P${p}`),
-        from = [sx * CABLE_X, yIn, 0],
-        to = [sx * TUBE_TO, y, 0];
+        from = [sx * (CABLE_X + shift), yIn, 0],
+        to = [sx * (TUBE_TO + shift), y, 0];
       out.tubes.push({
         side,
         p,
@@ -95,7 +113,7 @@ export function trayLayout({
           id: f,
           side,
           p,
-          x: sx * (TUBE_TO - FIBER_LEN),
+          x: sx * half,
           y: y + ((fs.length - 1) / 2 - i) * FIBER_DY,
           z: 0,
           root: [...to],
@@ -109,17 +127,47 @@ export function trayLayout({
     });
   });
 
-  // osztók: szintenként oszlop, egymás alatt, az oszlop középre áll
+  // osztók: szintenként oszlop. A bemenet a kiinduló szál (2. szintnél az
+  // 1. szintű osztókimenet) magasságában áll; ha két osztó ütközne, a lejjebb
+  // kívánkozó lejjebb csúszik. Forrás nélkül az oszlop középre áll.
   const byLevel = { 1: [], 2: [] };
   for (const s of splitters) byLevel[s.level == 2 ? 2 : 1].push(s);
+  const srcY = (id) => {
+    const l = links.find((k) => k[1] == id && k[1] != "CUT");
+    return l && pos.has(l[0]) ? pos.get(l[0])[1] : null;
+  };
   for (const lv of [1, 2]) {
-    const list = byLevel[lv],
-      x = LEVEL_X[lv];
-    if (!list.length) continue;
-    const hs = list.map((s) => (s.size - 1) * PORT_DY),
-      total = hs.reduce((a, b) => a + b, 0) + SPL_GAP * (list.length - 1);
-    let y0 = total / 2;
-    list.forEach((s, n) => {
+    const x = levelX[lv];
+    if (!byLevel[lv].length) continue;
+    const list = byLevel[lv].map((s) => ({
+      s,
+      h: (s.size - 1) * PORT_DY,
+      want: srcY(s.id),
+    }));
+    const tops = new Map();
+    if (list.every((it) => it.want == null)) {
+      const total =
+        list.reduce((a, it) => a + it.h, 0) + SPL_GAP * (list.length - 1);
+      let y0 = total / 2;
+      for (const it of list) {
+        tops.set(it, y0);
+        y0 -= it.h + SPL_GAP;
+      }
+    } else {
+      // felülről lefelé: a kívánt hely, de legfeljebb az előző alá
+      let floor = Infinity;
+      for (const it of [...list].sort(
+        (a, b) => (b.want ?? 0) - (a.want ?? 0),
+      )) {
+        const y0 = Math.min((it.want ?? 0) + it.h / 2, floor);
+        tops.set(it, y0);
+        floor = y0 - it.h - SPL_GAP;
+      }
+    }
+    list.forEach((it) => {
+      const s = it.s,
+        h = it.h,
+        y0 = tops.get(it);
       const add = (id, kind, px, py) => {
         out.ports.push({
           id,
@@ -133,7 +181,6 @@ export function trayLayout({
         });
         pos.set(id, [px, py, 0]);
       };
-      const h = hs[n];
       out.splitters.push({
         id: s.id,
         label: `${s.tech || "PLC"} 1:${s.size}`,
@@ -146,7 +193,6 @@ export function trayLayout({
       add(s.id, "in", x, y0 - h / 2);
       for (let j = 1; j <= s.size; j++)
         add(`${s.id}·${j}`, "out", x + PORT_DX, y0 - (j - 1) * PORT_DY);
-      y0 -= h + SPL_GAP;
     });
   }
 
@@ -162,6 +208,7 @@ export function trayLayout({
       index,
       a,
       b,
+      via: avoid(a, b, l, out.splitters),
       color: FIBER_RE.test(l[0]) ? fiberColor(l[0]) : fiberColor(l[1]),
       ctrl: [
         [a[0] + d, a[1], a[2]],
@@ -170,6 +217,47 @@ export function trayLayout({
     });
   });
   return out;
+}
+
+// Kerülőpontok, hogy a kötés ne menjen át osztón. A kötés vízszintes
+// érintőjű ívként fut; ha egy útjába eső (nem a saját végpontjához tartozó)
+// osztó magasságát metszené, az osztó fölött vagy alatt vízszintesen elhalad.
+const smooth = (t) => t * t * (3 - 2 * t);
+function avoid(a, b, link, boxes) {
+  const flip = a[0] > b[0],
+    p = flip ? b : a,
+    q = flip ? a : b,
+    own = (id, s) => id == s.id || id.startsWith(s.id + "·");
+  const obs = boxes
+    .filter((s) => !own(link[0], s) && !own(link[1], s))
+    .map((s) => ({
+      x0: s.x0 - PORT_DX / 2 - AVOID_DX,
+      x1: s.x1 + PORT_DX / 2 + AVOID_DX,
+      top: s.top + AVOID_DY + LABEL_DY,
+      bottom: s.bottom - AVOID_DY,
+    }))
+    .filter((o) => o.x1 > p[0] && o.x0 < q[0])
+    .sort((u, v) => u.x0 - v.x0);
+  const via = [];
+  let cur = p;
+  for (const o of obs) {
+    const yAt = (x) => {
+      const t = Math.min(1, Math.max(0, (x - cur[0]) / (q[0] - cur[0] || 1)));
+      return cur[1] + (q[1] - cur[1]) * smooth(t);
+    };
+    const ys = [0, 0.25, 0.5, 0.75, 1].map((k) =>
+      yAt(o.x0 + (o.x1 - o.x0) * k),
+    );
+    if (Math.min(...ys) > o.top || Math.max(...ys) < o.bottom) continue;
+    // a közelebbi oldalon kerül
+    const mid = yAt((o.x0 + o.x1) / 2),
+      y = mid - o.bottom < o.top - mid ? o.bottom : o.top;
+    const w1 = [Math.max(o.x0, cur[0] + 0.02), y, 0],
+      w2 = [Math.min(o.x1, q[0] - 0.02), y, 0];
+    via.push(w1, w2);
+    cur = w2;
+  }
+  return flip ? via.reverse() : via;
 }
 
 // A kirendezés befoglaló téglalapja (x–y síkban) a kamera beállításához.
