@@ -1,0 +1,288 @@
+// Élet a településen (10. szakasz): közlekedő autók, galambok a szökőkút
+// körül, csobogó víz. Mellékhatás nélkül: a lépést a loop, a rajzot a
+// renderer képkockája hívja; a hangokat G.soundEvents eseményként adja át
+// az audio.js-nek.
+import { G } from "./state.js";
+import { LAYOUT } from "./layout.js";
+import { roadHalf, roads } from "./town.js";
+import { groundH, isNewTown } from "./terrain.js";
+import { modelAt } from "./scenery.js";
+import { drawCar } from "./props.js";
+import { cos, dist, sin } from "./runtime.js";
+
+G.traffic = [];
+G.birds = [];
+G.drops = [];
+G.soundEvents = [];
+let ambientMap;
+const CAR_LEN = 0.31,
+  CAR_HALF = 0.13,
+  CRUISE = 0.9,
+  EDGE = 14;
+
+// Csak a térkép egyik szélétől a másikig futó utakon jár forgalom: a kocsi a
+// szélen tűnik el, és a szélről érkezik.
+export function throughRoads() {
+  const atEdge = ([x, y]) => Math.max(Math.abs(x), Math.abs(y)) > EDGE;
+  return roads()
+    .map((r, i) => [r, i])
+    .filter(([r]) => atEdge(r[0]) && atEdge(r[r.length - 1]))
+    .map(([, i]) => i);
+}
+const roadLength = (road) =>
+  road.reduce(
+    (sum, p, i) =>
+      i ? sum + Math.hypot(p[0] - road[i - 1][0], p[1] - road[i - 1][1]) : 0,
+    0,
+  );
+// Jobb kéz szabály: a menetirány szerinti jobb sáv közepe.
+export function lanePoint(road, t, dir) {
+  const position = Math.max(0, Math.min(1, t)) * (road.length - 1),
+    index = Math.min(road.length - 2, Math.floor(position)),
+    f = position - index,
+    [ax, ay] = road[index],
+    [bx, by] = road[index + 1],
+    dx = bx - ax,
+    dy = by - ay,
+    length = Math.hypot(dx, dy) || 1,
+    offset = (-dir * roadHalf) / 2;
+  return {
+    x: ax + dx * f - (dy / length) * offset,
+    y: ay + dy * f + (dx / length) * offset,
+    a: Math.atan2(dy * dir, dx * dir),
+  };
+}
+// A kocsi helyi koordinátái (u előre, v balra) egy ponthoz képest.
+const local = (car, p) => {
+  const dx = p.x - car.x,
+    dy = p.y - car.y;
+  return {
+    u: dx * cos(car.a) + dy * sin(car.a),
+    v: -dx * sin(car.a) + dy * cos(car.a),
+  };
+};
+// Az előtte haladó (vagy álló) akadály: szerelő, furgon, másik kocsi.
+const ahead = (car, p, room) => {
+  const { u, v } = local(car, p);
+  return u > 0 && u < room && Math.abs(v) < 0.32;
+};
+// Egy pont a kocsi testében van-e (a szerelő és a furgon ütközéséhez).
+export function trafficBlocks(p, margin) {
+  return G.traffic.some((car) => {
+    const { u, v } = local(car, p);
+    return Math.abs(u) < CAR_LEN + margin && Math.abs(v) < CAR_HALF + margin;
+  });
+}
+function resetAmbient() {
+  ambientMap = G.g;
+  G.traffic = [];
+  G.birds = [];
+  G.drops = [];
+  if (!isNewTown()) return;
+  const through = throughRoads();
+  for (let i = 0; i < 4 && through.length; i++) {
+    const road = through[i % through.length],
+      dir = i % 2 ? -1 : 1,
+      t = [0.15, 0.6, 0.85, 0.35][i];
+    G.traffic.push({
+      i,
+      road,
+      dir,
+      t,
+      speed: CRUISE,
+      cruise: CRUISE * (0.85 + 0.1 * i),
+      color: 5 + i,
+      ...lanePoint(roads()[road], t, dir),
+    });
+  }
+  for (const f of fountains())
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + 0.4,
+        r = 0.85 + (k % 3) * 0.12,
+        home = { x: f.x + r * cos(a), y: f.y + r * sin(a) };
+      G.birds.push({
+        ...home,
+        home,
+        z: 0,
+        a: a + 1.3,
+        state: "idle",
+        t: k * 0.37,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+      });
+    }
+}
+export const fountains = () =>
+  isNewTown() ? LAYOUT.props.filter((p) => p.type == "fountain") : [];
+
+export function stepTraffic(dt) {
+  const list = G.traffic,
+    blockedBy = (a, b) => ahead(a, b, 0.95);
+  for (const car of list) {
+    const people = [G.ride ? null : G.me, G.van].filter(Boolean),
+      stop =
+        people.some((p) => ahead(car, p, 0.85)) ||
+        list.some(
+          (o) =>
+            o !== car &&
+            blockedBy(car, o) &&
+            !(blockedBy(o, car) && car.i < o.i),
+        ),
+      target = stop ? 0 : car.cruise;
+    car.speed +=
+      Math.sign(target - car.speed) *
+      Math.min(Math.abs(target - car.speed), 1.6 * dt);
+    const road = roads()[car.road];
+    car.t += (car.dir * car.speed * dt) / roadLength(road);
+    if (car.t > 1 || car.t < 0) {
+      // a térkép szélén eltűnik, és egy másik átmenő úton érkezik vissza
+      const through = throughRoads();
+      car.road = through[(through.indexOf(car.road) + 1) % through.length];
+      car.t = car.dir > 0 ? 0 : 1;
+    }
+    Object.assign(car, lanePoint(roads()[car.road], car.t, car.dir));
+  }
+}
+export function stepBirds(dt) {
+  const threat = G.ride ? G.van : G.me,
+    reach = G.ride ? 0.9 : 0.5;
+  for (const b of G.birds) {
+    b.t -= dt;
+    if (b.state == "idle") {
+      if (b.t <= 0) {
+        b.a += (Math.random() - 0.5) * 2.4;
+        b.t = 0.6 + Math.random() * 1.8;
+      }
+      b.x += cos(b.a) * 0.05 * dt;
+      b.y += sin(b.a) * 0.05 * dt;
+      if (dist(b, b.home) > 0.22)
+        b.a = Math.atan2(b.home.y - b.y, b.home.x - b.x);
+      if (dist(b, threat) < reach) {
+        // felrebben, a fenyegetéstől elfelé
+        const away =
+          Math.atan2(b.y - threat.y, b.x - threat.x) + (Math.random() - 0.5);
+        Object.assign(b, {
+          state: "fly",
+          t: 4 + Math.random() * 2,
+          a: away,
+          vx: cos(away) * 0.9,
+          vy: sin(away) * 0.9,
+          vz: 0.55,
+        });
+        G.soundEvents.push({ type: "flap", x: b.x, y: b.y });
+      }
+    } else if (b.state == "fly") {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.z = Math.min(1.4, b.z + b.vz * dt);
+      if (b.t <= 0) b.state = "return";
+    } else {
+      const dx = b.home.x - b.x,
+        dy = b.home.y - b.y,
+        d = Math.hypot(dx, dy),
+        sp = Math.min(0.9, d * 1.5 + 0.1);
+      b.a = Math.atan2(dy, dx);
+      if (d > 0.02) {
+        b.x += (dx / d) * sp * dt;
+        b.y += (dy / d) * sp * dt;
+      }
+      b.z = Math.max(0, b.z - Math.max(0.1, b.z) * 1.2 * dt);
+      if (d < 0.03 && b.z < 0.01 && dist(b.home, threat) > reach + 0.2)
+        Object.assign(b, { state: "idle", z: 0, t: 1 });
+    }
+  }
+}
+// Szökőkút: a felső csőből a felső medencébe, onnan az alsóba hulló cseppek.
+const JET = 0.46,
+  UPPER = 0.34,
+  POOL = 0.1;
+let jetClock = 0;
+export function stepFountains(dt) {
+  const near = fountains().filter((f) => dist(f, G.me) < 12);
+  // messziről érkezve nem pótolja a kimaradt cseppeket
+  jetClock = Math.max(-0.1, jetClock - dt);
+  while (jetClock < 0 && near.length) {
+    jetClock += 0.03;
+    for (const f of near) {
+      const a = Math.random() * Math.PI * 2,
+        b = Math.random() * Math.PI * 2,
+        s = 0.12 + Math.random() * 0.08;
+      G.drops.push({
+        x: f.x,
+        y: f.y,
+        z: JET,
+        vx: cos(a) * s,
+        vy: sin(a) * s,
+        vz: 0.5 + Math.random() * 0.12,
+        floor: UPPER,
+      });
+      G.drops.push({
+        x: f.x + cos(b) * 0.21,
+        y: f.y + sin(b) * 0.21,
+        z: UPPER,
+        vx: cos(b) * 0.1,
+        vy: sin(b) * 0.1,
+        vz: 0.05,
+        floor: POOL,
+      });
+    }
+  }
+  G.drops = G.drops.filter((d) => {
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.vz -= 1.6 * dt;
+    d.z += d.vz * dt;
+    return d.z > d.floor;
+  });
+}
+export function stepAmbient(dt) {
+  if (ambientMap !== G.g) resetAmbient();
+  if (G.view != "play") return;
+  stepTraffic(dt);
+  stepBirds(dt);
+  stepFountains(dt);
+}
+// Rajz a renderer képkockájában (a díszletekhez hasonlóan dobozokból).
+export function drawAmbient(near, t) {
+  if (ambientMap !== G.g) return; // még az előző térkép szereplői
+  for (const car of G.traffic) {
+    if (!near(car.x, car.y, 0.6)) continue;
+    G.lift = groundH(car.x, car.y);
+    drawCar(modelAt(car.x, car.y, car.a), car.color);
+  }
+  for (const [i, b] of G.birds.entries()) {
+    if (!near(b.x, b.y, 0.2)) continue;
+    G.lift = groundH(b.x, b.y) + b.z;
+    // a valós méretnél kicsit nagyobb, hogy felülről is látszódjon
+    const at = modelAt(b.x, b.y, b.a),
+      m = (u, v, h, w, d, l, k) =>
+        at(u * 1.8, v * 1.8, h * 1.8, w * 1.8, d * 1.8, l * 1.8, k),
+      flying = b.state != "idle" && b.z > 0.005,
+      peck = flying ? 0 : Math.max(0, sin(t * 6 + i)) * 0.008,
+      flap = flying ? sin(t * 28 + i) * 0.012 : 0;
+    m(0, 0, 0.008, 0.02, 0.012, 0.02, 0x9aa0a8); // test
+    m(-0.026, 0, 0.016, 0.01, 0.008, 0.006, 0x6c7178); // farok
+    m(0.02, 0, 0.026 - peck, 0.008, 0.008, 0.014, 0x6a6f8a); // fej
+    m(0.03, 0, 0.032 - peck, 0.004, 0.003, 0.004, 0xe8a87c); // csőr
+    for (const s of [-1, 1]) {
+      m(
+        0,
+        s * (flying ? 0.026 : 0.012),
+        0.02 + flap,
+        flying ? 0.014 : 0.016,
+        flying ? 0.016 : 0.004,
+        0.004,
+        0x8a919a,
+      ); // szárny
+      if (!flying) m(0.004, s * 0.006, 0, 0.002, 0.002, 0.008, 0xd9775a); // láb
+    }
+  }
+  G.lift = 0;
+  for (const d of G.drops) {
+    if (!near(d.x, d.y, 0.1)) continue;
+    G.lift = groundH(d.x, d.y);
+    modelAt(d.x, d.y, 0)(0, 0, d.z, 0.006, 0.006, 0.012, 0x8fd8ff);
+  }
+  G.lift = 0;
+}

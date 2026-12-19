@@ -56,6 +56,9 @@ import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
+import * as ambientModule from "./ambient.js";
+import * as audioModule from "./audio.js";
+import { setupAudio } from "./audio.js";
 import { migrateIds } from "./ids.js";
 
 startRenderer();
@@ -136,6 +139,7 @@ cv.onwheel = (e) => {
 setInterval(save, 2000);
 setupActions(ui);
 setupHelp();
+setupAudio();
 setupKeyboard();
 setupPointer();
 setupLoop();
@@ -162,6 +166,8 @@ window.__game = Object.assign(
   pointerModule,
   idsModule,
   vanModule,
+  ambientModule,
+  audioModule,
   occlusionModule,
   skyModule,
   qualityModule,

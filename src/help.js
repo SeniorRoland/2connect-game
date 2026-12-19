@@ -63,6 +63,7 @@ export function helpEntries(s) {
     );
   out.push(
     ["M", "térkép"],
+    ["N", G.sound?.muted ? "hang be" : "hang némítása"],
     ["O", "menü, útmutató, új játék"],
     ["H", "súgó elrejtése"],
   );
