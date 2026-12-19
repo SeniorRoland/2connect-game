@@ -1,3 +1,4 @@
+import { VAN } from "./van.js";
 export function vehicleStep(speed, steer, throttle, steering, dt) {
   const approach = (value, target, amount) =>
     value < target
@@ -12,5 +13,9 @@ export function vehicleStep(speed, steer, throttle, steering, dt) {
       (opposing ? 3 : 1.2) * dt,
     );
   } else speed = approach(speed, 0, 0.9 * dt);
-  return { speed, steer, turn: ((speed * Math.tan(steer)) / 0.58) * dt };
+  return {
+    speed,
+    steer,
+    turn: ((speed * Math.tan(steer)) / VAN.wheelbase) * dt,
+  };
 }

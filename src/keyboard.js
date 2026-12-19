@@ -1,4 +1,5 @@
 import { turnBy, zoomReset, zoomStep } from "./camera.js";
+import { VAN } from "./van.js";
 import { G } from "./state.js";
 import { ui } from "./state.js";
 import { node } from "./network.js";
@@ -18,10 +19,10 @@ export function exitPoint() {
     from = { x: G.me.x, y: G.me.y };
   return (
     [
-      [-sin(a) * 0.42, cos(a) * 0.42],
-      [sin(a) * 0.42, -cos(a) * 0.42],
-      [-cos(a) * 0.68, -sin(a) * 0.68],
-      [cos(a) * 0.68, sin(a) * 0.68],
+      [-sin(a) * VAN.exitSide, cos(a) * VAN.exitSide],
+      [sin(a) * VAN.exitSide, -cos(a) * VAN.exitSide],
+      [-cos(a) * VAN.exitEnd, -sin(a) * VAN.exitEnd],
+      [cos(a) * VAN.exitEnd, sin(a) * VAN.exitEnd],
     ]
       .map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy }))
       .find(
@@ -77,7 +78,7 @@ function onKeyDown(e) {
     tray();
   }
   if (k == "b" && !G.ride && !G.start) openCargo();
-  if (k == "f" && !G.start && (G.ride || dist(G.me, G.van) < 0.88)) {
+  if (k == "f" && !G.start && (G.ride || dist(G.me, G.van) < VAN.board)) {
     if (G.ride && Math.abs(G.vehicleSpeed) > 0.15) {
       say("Kiszállás előtt állj meg.");
       return;

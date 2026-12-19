@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { installDom } from "./dom-shim.mjs";
+import { VAN } from "../src/van.js";
 
 installDom();
 const { G } = await import("../src/state.js");
@@ -45,7 +46,8 @@ function go(frames, step = 0.02) {
   return { ...G.me };
 }
 const probes = () =>
-  [0.4, -0.4].map((d) => ({
+  // a furgon orra és fara (a kisebb furgonhoz igazodik)
+  [VAN.probe, -VAN.probe].map((d) => ({
     x: G.me.x + d * Math.cos(G.angle),
     y: G.me.y + d * Math.sin(G.angle),
   }));
@@ -199,8 +201,8 @@ test("beszállás: a rámpán igen, támfalon és rámpaoldalon át nem", () => 
   const r = carRamp(2),
     x = midX(r);
   const cases = [
-    // Mindketten a rámpán, 0,8 egységre: a szintkülönbség ≈ 0,13.
-    [{ x, y: -4.4 }, { x, y: -5.2 }, true],
+    // Mindketten a rámpán, a beszállási távolságon belül, eltérő szinten.
+    [{ x, y: -4.4 }, { x, y: -4.4 - VAN.board + 0.04 }, true],
     // Támfal: a kocsi fent, a szerelő alatta.
     [{ x: 13.5, y: -4.75 }, { x: 13.5, y: -5.4 }, false],
     // A rámpa széle: a szerelő a rámpán, a kocsi mellette az 1-es szinten.

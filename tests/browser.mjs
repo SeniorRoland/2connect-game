@@ -1604,7 +1604,8 @@ try {
     ride = false;
     vehicleSpeed = 0;
     van = { x: 0, y: 0, a: 0 };
-    me = { x: -0.85, y: 0 };
+    // a (kisebb) furgon hátsó ajtaja mögött
+    me = { x: -0.68, y: 0 };
     doorOpen = false;
     hide();
   });
@@ -2066,9 +2067,10 @@ try {
     terrainMoves.scenery > 0.05 && terrainMoves.scenery < 0.2,
     "díszletház fala megállít: " + terrainMoves.scenery,
   );
+  // a furgon orra a közepétől VAN.probe (0,32) távolságra
   assert.ok(
-    terrainMoves.mall.y - 0.4 > terrainMoves.mall.face &&
-      terrainMoves.mall.y - 0.4 < terrainMoves.mall.face + 0.3,
+    terrainMoves.mall.y - 0.32 > terrainMoves.mall.face &&
+      terrainMoves.mall.y - 0.32 < terrainMoves.mall.face + 0.3,
     "autó a bevásárlóközpont előtt: " + JSON.stringify(terrainMoves.mall),
   );
   assert.equal(terrainMoves.enter, false, "más szinten álló kocsiba nem");

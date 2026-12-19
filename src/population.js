@@ -1,4 +1,5 @@
 import { G } from "./state.js";
+import { VAN } from "./van.js";
 import { roadHalf, roads, shoulderHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { LEVEL_H } from "./layout.js";
@@ -31,7 +32,7 @@ export function clearPath(p, self) {
     (!self || canMove(self, p, false)) &&
     !(isNewTown() && rampAt(p.x, p.y)?.stairs) &&
     solidDistance(p.x, p.y) > 0.08 &&
-    dist(p, G.van) > 0.58 &&
+    dist(p, G.van) > VAN.crowd &&
     dist(p, G.me) > (G.ride ? 0.58 : 0.16) &&
     !G.people.some((o) => o !== self && dist(o, p) < 0.2) &&
     !G.g.trees.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.43) &&

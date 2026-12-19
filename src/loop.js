@@ -1,4 +1,5 @@
 import { damp, updateCamera } from "./camera.js";
+import { VAN } from "./van.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
 import { $, c, cv, ui } from "./state.js";
@@ -46,8 +47,8 @@ export function terrainAllows(
   heading,
   fromHeading = heading,
 ) {
-  const probe = driving ? [0, 0.4, -0.4] : [0],
-    margin = driving ? [0.24, 0.06, 0.06] : [0.1],
+  const probe = driving ? [0, VAN.probe, -VAN.probe] : [0],
+    margin = driving ? [VAN.frontMargin, 0.06, 0.06] : [0.1],
     at = (q, d, a) => ({ x: q.x + d * cos(a), y: q.y + d * sin(a) });
   return probe.every((d, i) => {
     const f = at(from, d, fromHeading),
@@ -82,7 +83,7 @@ export function moveTo(p, prev) {
     !G.g.nodes.some(
       (n) =>
         "HK".includes(n.t) &&
-        dist(n, q) < Math.min(dist(n, G.me), G.ride ? 0.62 : 0.41),
+        dist(n, q) < Math.min(dist(n, G.me), G.ride ? VAN.nodeClear : 0.41),
     );
   if (!G.ride || !isNewTown()) {
     if (allowed(p, G.angle)) G.me = p;
@@ -256,7 +257,9 @@ export function frame(time) {
                 (G.doorOpen ? "bezárása　 " : "nyitása　 ") +
                 (cargo ? "E　" + cargoLabel(cargo) + "　" : "")
               : "") +
-            (dist(G.me, G.van) < 0.88 && !G.start ? "F　Beszállás　 " : "") +
+            (dist(G.me, G.van) < VAN.board && !G.start
+              ? "F　Beszállás　 "
+              : "") +
             (G.start ? "X　Kábel megszakítása　 " : "") +
             (G.near
               ? "E　" + G.near.id + (G.near.box ? "　 T　Kötéstálca" : "")
@@ -287,7 +290,7 @@ export function frame(time) {
       hand: G.hand,
       near: G.near,
       nearRear: nearRear(),
-      nearVan: dist(G.me, G.van) < 0.88,
+      nearVan: dist(G.me, G.van) < VAN.board,
     },
     ui.hidden && (G.view == "play" || G.view == "map"),
   );

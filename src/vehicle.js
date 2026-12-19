@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { VAN_SCALE } from "./van.js";
 import { G } from "./state.js";
 import { fps, world3 } from "./runtime.js";
 import { nearRear } from "./equipment.js";
@@ -13,6 +14,8 @@ export const vehicle = new THREE.Group(),
   vehicleDoors = [];
 world3.add(vehicle);
 vehicle.add(vehicleParts, vehicleCabin, vehicleCargo);
+// kisebb furgon: egy sávba kényelmesen befér (lásd van.js)
+vehicle.scale.setScalar(VAN_SCALE);
 export const vehicleMaterials = {};
 export function vehicleMaterial(color, opacity = 1) {
   let key = color + ":" + opacity;
