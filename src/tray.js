@@ -61,6 +61,12 @@ const svgIcon = (body) =>
   body +
   "</svg>";
 const ICON = {
+  // kábellezáró: fektetett T (a szál a szára, a végén keresztléc)
+  cut: svgIcon('<path d="M3 12h14"/><path d="M17 5v14" stroke-width="3"/>'),
+  // osztó: egy bemenet, több kimenet
+  splitter: svgIcon(
+    '<path d="M2 12h5"/><rect x="7" y="7" width="5" height="10" rx="1"/><path d="M12 9l9-4M12 12h9M12 15l9 4"/>',
+  ),
   // párhuzamos szálpárok 1:1-ben
   oneToOne: svgIcon(
     '<path d="M3 6h5M3 12h5M3 18h5M16 6h5M16 12h5M16 18h5" opacity=".45"/><path d="M8 6h8M8 12h8M8 18h8" stroke-dasharray="2 2"/>',
@@ -247,7 +253,9 @@ export function tray() {
       )
       .join("");
     return options
-      ? '<span class="splitter-toggle" data-action="toggleSplitterChoices">+ osztó</span><span class="splitter-choices" hidden>' +
+      ? '<span class="splitter-toggle" data-action="toggleSplitterChoices" title="Osztó hozzáadása" aria-label="Osztó hozzáadása">' +
+          ICON.splitter +
+          '</span><span class="splitter-choices" hidden>' +
           options +
           "</span>"
       : "";
@@ -314,7 +322,9 @@ export function tray() {
                 pos.s +
                 "</span>" +
                 (cut
-                  ? '<span class="cut-marker">Vágott ×</span>'
+                  ? '<span class="cut-marker" title="Vágott (lezárt)" aria-label="Vágott">' +
+                    ICON.cut +
+                    "</span>"
                   : used
                     ? '<span class="bound-marker" title="' +
                       status.label +
@@ -324,7 +334,9 @@ export function tray() {
                     : side == 0
                       ? '<span class="cut-action" data-action="trayCut" data-args=\'' +
                         attrJson([f]) +
-                        "'>vágott</span>"
+                        '\' title="Vágottként jelölés" aria-label="Vágottként jelölés">' +
+                        ICON.cut +
+                        "</span>"
                       : '<span class="bound-marker">Szabad</span>') +
                 splitAdd +
                 "</button>"
@@ -490,9 +502,10 @@ export function tray() {
         leftHeader +
         rightHeader +
         "</div>" +
-        '<div class="tray3d"></div>' +
+        '<div class="tray3d">' +
+        trayMenu(n) +
+        "</div>" +
         "<p class=tray3d-hint>Kötés: kattints két szálvégre vagy portra, vagy húzd az egyiket a másikra; pászmát pászmára húzva a szabad szálak 1:1-ben kötődnek. Kötésre kattintva bontás. Dupla kattintás a pászmán: nyitás/csukás, üres helyen: alaphelyzet. Jobb gomb: forgatás, középső gomb: mozgatás, görgő: nagyítás.</p>" +
-        tray3dChosen(n, splitterChoices) +
         table,
       head,
     );
@@ -503,7 +516,15 @@ export function tray() {
       view3d.update(state);
     } else {
       try {
-        view3d = mountTray3d(box, state, on3dAction);
+        view3d = mountTray3d(box, state, on3dAction, {
+          // a panel újrarajzolásakor a vászon új dobozba költözik: mindig a mostanit
+          onRender: () =>
+            placeTrayMenu(
+              ui.querySelector(".tray3d"),
+              (id) => view3d?.screenPoint(id),
+              true,
+            ),
+        });
       } catch {
         // a WebGL-környezet mégsem jött létre: vissza a 2D listára
         // (a jelző akkor is 2D-t ad, ha a választás nem tárolható)
@@ -552,6 +573,14 @@ export function tray() {
     head,
   );
   ui.classList?.add("wide");
+  let tray2d = ui.querySelector(".tray");
+  if (tray2d) {
+    tray2d.insertAdjacentHTML("beforeend", trayMenu(n));
+    placeTrayMenu(tray2d, (id) => {
+      let r = $(id)?.getBoundingClientRect();
+      return r && { x: r.right, y: r.top, left: r.left };
+    });
+  }
   drawTrayLines(n);
 }
 // A 3D kirendezés bemenete a tálca állapotából; a „Csak kötött” szűrő itt is
@@ -580,23 +609,91 @@ function tray3dState(n, st, leftEdge, left, rightEdge, right) {
     chosen: G.chosen,
   };
 }
-// A kijelölt végpont eszközei: vágottként jelölés, osztó felszerelése.
-function tray3dChosen(n, splitterChoices) {
+// Helyzetérzékeny menü a kijelölt végpont mellett: vágottként jelölés
+// (szabad bal oldali szál), osztó hozzáadása (szál: 1. szint, 1. szintű
+// osztókimenet: 2. szint) a táskában lévő osztókból.
+const menuItem = (html, action, ...args) =>
+  withAttrs(
+    btn(html, action, ...args),
+    'role="menuitem" class="tray-menu-item"',
+  );
+function trayMenu(n) {
   let f = G.chosen;
   if (!f) return "";
   let free = !n.links.some((l) => l[0] == f || l[1] == f),
-    tools = "";
-  if (free && isFiber(f) && G.trayChosenSide == 0)
-    tools = btn("Vágottként jelölés", "trayCut", f) + splitterChoices(f, 1);
-  else if (free && /^S\d+·/.test(f) && splitterDepth(n, f.split("·")[0]) == 1)
-    tools = splitterChoices(f, 2);
+    level = 0,
+    items = "";
+  if (free && isFiber(f) && G.trayChosenSide == 0) {
+    items += menuItem(ICON.cut + "Vágottként jelölés", "trayCut", f);
+    level = 1;
+  } else if (free && /^S\d+·/.test(f) && splitterDepth(n, f.split("·")[0]) == 1)
+    level = 2;
+  let splits = level
+    ? splitterTypes
+        .flatMap((tech, t) =>
+          sizes.map((size, i) =>
+            G.g.carried.splitters[t][i]
+              ? menuItem(
+                  tech +
+                    " 1:" +
+                    size +
+                    " <small>" +
+                    G.g.carried.splitters[t][i] +
+                    " db</small>",
+                  "trayInstall",
+                  level,
+                  f,
+                  i,
+                  t,
+                )
+              : "",
+          ),
+        )
+        .join("")
+    : "";
+  let pos = trayFiberPosition(f);
   return (
-    '<div class="tray3d-chosen"><b>Kijelölve: ' +
+    '<div class="tray-menu" role="menu" aria-label="Műveletek: ' +
     f +
-    "</b> · kattints a párjára, vagy újra rá az elengedéshez. " +
-    tools +
+    '"><div class="tray-menu-head">' +
+    (pos ? "Sz" + pos.s + " · P" + pos.p : f) +
+    " kijelölve<small>kattints a párjára, vagy újra rá az elengedéshez</small></div>" +
+    items +
+    (splits
+      ? '<div class="tray-menu-sub">' +
+        ICON.splitter +
+        'Osztó hozzáadása</div><div class="tray-menu-chips">' +
+        splits +
+        "</div>"
+      : level
+        ? '<div class="tray-menu-sub">Nincs osztó a táskában</div>'
+        : "") +
     "</div>"
   );
+}
+// A menüt a kijelölt végpont mellé teszi a konténerben (a konténer határain belül).
+// outward: 3D-ben kifelé nyílik (bal szálnál balra, jobbnál jobbra, portnál
+// lefelé), hogy ne takarja a pár másik végét a tálca közepén.
+function placeTrayMenu(box, pointOf, outward = false) {
+  let menu = box?.querySelector(".tray-menu");
+  if (!menu) return;
+  let p = pointOf(G.chosen),
+    b = box.getBoundingClientRect();
+  if (!p) return (menu.hidden = true);
+  let w = menu.offsetWidth,
+    h = menu.offsetHeight,
+    x = p.x - b.left + 14,
+    y = p.y - b.top - 10;
+  let side = G.trayChosenSide;
+  if (outward && side == 2) {
+    x = p.x - b.left - w / 2;
+    y = p.y - b.top + 16;
+  } else if (outward ? side == 0 : side == 1 || x + w > b.width)
+    // a végpont bal oldalára
+    x = (p.left ?? p.x) - b.left - w - 14;
+  menu.style.left = Math.max(4, Math.min(x, b.width - w - 4)) + "px";
+  menu.style.top =
+    Math.max(4, Math.min(y, Math.max(4, b.height - h - 4))) + "px";
 }
 export function trayPaszma(key) {
   let st = trayState(node(G.sel));

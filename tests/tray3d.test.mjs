@@ -166,3 +166,21 @@ test("húzás: szál–szál és szál–port kötés, pászma–pászma 1:1, az
   assert.equal(dragAction(f("K1·P1·Sz3", 0), tube(1, 1)), null);
   assert.equal(dragAction(f("K1·P1·Sz3", 0), { kind: "link", index: 0 }), null);
 });
+
+test("vágott szálvég: fektetett T lezáró (függőleges lap a szál végén), nem gömb", () => {
+  const scene = buildTrayScene(
+    trayLayout({ ...sample, links: [["K1·P1·Sz4", "CUT", "Vágott"]] }),
+  );
+  let cut = null,
+    free = null;
+  scene.traverse((o) => {
+    if (o.userData.kind != "fiber") return;
+    if (o.userData.id == "K1·P1·Sz4") cut = o.children[0];
+    if (o.userData.id == "K1·P1·Sz5") free = o.children[0];
+  });
+  assert.equal(cut.userData.terminator, true);
+  assert.equal(cut.geometry.type, "BoxGeometry");
+  const p = cut.geometry.parameters;
+  assert.ok(p.height > p.width * 2, "függőleges keresztléc");
+  assert.equal(free.geometry.type, "SphereGeometry");
+});

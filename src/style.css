@@ -648,3 +648,108 @@ footer,
 .tray3d-chosen .splitter-toggle {
   margin-left: 6px;
 }
+
+/* szálkötés: ikonok a sorokban és a helyzetérzékeny menü */
+.cut-action svg,
+.cut-marker svg,
+.splitter-toggle svg,
+.tray-menu svg {
+  position: static;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.splitter-toggle {
+  text-decoration: none;
+}
+.tray .fiber.on .cut-action,
+.tray .fiber.on .splitter-toggle {
+  color: #102338;
+}
+.tray-menu {
+  position: absolute;
+  z-index: 4;
+  min-width: 190px;
+  max-width: 240px;
+  padding: 6px;
+  background: #102338f8;
+  border: 1px solid #63edcc;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px #0008;
+  font-size: 13px;
+}
+.tray-menu-head {
+  padding: 2px 4px 6px;
+  font-weight: bold;
+  color: #63edcc;
+}
+.tray-menu-head small {
+  display: block;
+  font-weight: normal;
+  color: #bad0e3;
+}
+.tray-menu-sub {
+  margin: 6px 4px 2px;
+  color: #bad0e3;
+  font-size: 12px;
+}
+.tray-menu .tray-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 2px 0;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 13px;
+}
+.tray-menu-item small {
+  margin-left: auto;
+  color: #bad0e3;
+}
+/* osztótípusok tömören, egymás mellett */
+.tray-menu-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tray-menu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tray-menu-chips .tray-menu-item {
+  width: auto;
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.tray-menu-chips .tray-menu-item small {
+  margin-left: 4px;
+}
+/* a jelölő gomb halvány, a már vágott szál lezárója élénk borostyán */
+.tray .fiber .cut-action {
+  color: #8aa3b8;
+}
+.tray .fiber .cut-action:hover {
+  color: #ffb347;
+}
+/* vágott szál: a szálvonal végén kábellezáró (fektetett T) */
+.tray .fiber.cut .fiber-line {
+  position: relative;
+  overflow: visible;
+}
+.tray .fiber.cut .fiber-line::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -5px;
+  width: 3px;
+  height: 13px;
+  border-radius: 1px;
+  background: #ffb347;
+}
+.tray > div:last-child .fiber.cut .fiber-line::after {
+  right: auto;
+  left: -2px;
+}

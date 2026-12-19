@@ -146,7 +146,8 @@ export function buildTrayScene(layout) {
 
   // szálak és szálvégek
   const endGeo = geo("end", () => new THREE.SphereGeometry(R.end, 12, 8)),
-    endHitGeo = geo("endHit", () => new THREE.SphereGeometry(R.endHit, 8, 6));
+    endHitGeo = geo("endHit", () => new THREE.SphereGeometry(R.endHit, 8, 6)),
+    termGeo = geo("term", () => new THREE.BoxGeometry(0.009, 0.04, 0.022));
   for (const e of layout.ends) {
     const p = [e.x, e.y, e.z],
       root = e.root || p;
@@ -164,12 +165,17 @@ export function buildTrayScene(layout) {
         : e.state == "bound"
           ? e.color
           : COL.free;
+    // vágott szál: kábellezáró, fektetett T (a szál a szára, a végén keresztléc)
+    const term = e.state == "cut" && !e.chosen;
     const look = new THREE.Mesh(
-      endGeo,
+      term ? termGeo : endGeo,
       e.chosen
         ? mat(color, { emissive: color, emissiveIntensity: 0.7 })
-        : mat(color),
+        : term
+          ? mat(TERM_COLOR, { emissive: TERM_COLOR, emissiveIntensity: 0.35 })
+          : mat(color),
     );
+    if (term) look.userData.terminator = true;
     if (e.chosen) look.scale.setScalar(1.5);
     const hit = target(endHitGeo, look, {
       kind: "fiber",
@@ -333,6 +339,8 @@ let live = 0;
 export const tray3dLive = () => live;
 
 // ennyi ms-on belüli második kattintás dupla kattintás (nincs kötés/bontás)
+// a vágott szál kábellezárójának színe (a 2D „vágott” jelöléssel egyező)
+const TERM_COLOR = "#ffb347";
 export const DBL_MS = 260;
 
 const FOV = 35,
@@ -351,6 +359,7 @@ export function canvasSize(width, height) {
 }
 
 // opts.height: rögzített vászonmagasság (px); nélküle a szélesség 0,6-szorosa.
+// opts.onRender: minden kirajzolás után hívódik (a kamera ekkor már a helyén).
 export function mountTray3d(container, state, onAction, opts = {}) {
   let host = container;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -432,6 +441,8 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       if (!scene) return;
       place();
       renderer.render(scene, camera);
+      // a panel a vászon fölötti elemeket (pl. a szálmenüt) ehhez igazítja
+      opts.onRender?.();
     });
   };
   const build = (st) => {
