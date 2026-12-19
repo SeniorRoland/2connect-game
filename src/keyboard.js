@@ -16,6 +16,7 @@ import {
 } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
+import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
 import { markWork } from "./characters.js";
 
@@ -74,7 +75,8 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "+") zoomStep(-1);
   if (G.mode == 2 && k == "-") zoomStep(1);
   if (G.mode == 2 && k == "0") zoomReset();
-  if (k == "h") menu();
+  if (k == "h") toggleHelp();
+  if (k == "o") menu();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
   if (k == "e") {

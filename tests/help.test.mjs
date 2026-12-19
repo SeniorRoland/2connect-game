@@ -1,0 +1,60 @@
+// Súgó (a petike mintájára): a helyzethez illő billentyűlista.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { installDom } from "./dom-shim.mjs";
+
+installDom();
+const { helpEntries } = await import("../src/help.js");
+const base = {
+  view: "play",
+  mode: 2,
+  ride: false,
+  start: null,
+  hand: "",
+  near: null,
+  nearRear: false,
+  nearVan: false,
+};
+const keys = (s) => helpEntries({ ...base, ...s }).map(([k]) => k);
+const text = (s) =>
+  helpEntries({ ...base, ...s })
+    .map(([k, d]) => k + " " + d)
+    .join("\n");
+
+test("izometrikusan gyalog: képernyőirányú mozgás, futás, forgatás, nagyítás", () => {
+  const t = text({});
+  assert.match(t, /W A S D .*képernyő/);
+  assert.match(t, /Shift futás/);
+  assert.match(t, /← → .*negyed fordulat/);
+  assert.match(t, /Középső gombbal húzva/);
+  assert.match(t, /Bal gombbal húzva körülnézés/);
+  assert.match(t, /\+ − 0/);
+  assert.deepEqual(keys({}).slice(-3), ["M", "O", "H"]);
+});
+
+test("FPS-ben oldalazás és egérrögzítés, autóban gáz és kormány, futás nélkül", () => {
+  assert.match(text({ mode: 1 }), /A D oldalazás/);
+  assert.match(text({ mode: 1 }), /Esc/);
+  const car = text({ ride: true });
+  assert.match(car, /W S gáz és fék/);
+  assert.match(car, /A D kormányzás/);
+  assert.match(car, /F kiszállás/);
+  assert.doesNotMatch(car, /Shift/);
+  assert.doesNotMatch(car, /^I /m, "autóban nincs inventori");
+});
+
+test("a helyzet billentyűi: csomópont, kötéstálca, kábel, autó, raktér", () => {
+  assert.match(text({ near: { id: "O3", box: true } }), /E O3/);
+  assert.match(text({ near: { id: "O3", box: true } }), /T kötéstálca/);
+  assert.doesNotMatch(text({ near: { id: "O3" } }), /^T /m);
+  assert.match(text({ start: "K", hand: "Kábel 1×4" }), /X .*megszakítása/);
+  assert.match(text({ start: "K", hand: "Kábel 1×4" }), /E második vég/);
+  assert.match(text({ nearVan: true }), /F beszállás/);
+  assert.match(text({ nearRear: true }), /B hátsó ajtó/);
+});
+
+test("térképen jelmagyarázat és visszalépés", () => {
+  const t = text({ view: "map" });
+  assert.match(t, /Zöld/);
+  assert.match(t, /M vissza/);
+});
