@@ -808,3 +808,34 @@ test("E az autó hátuljánál, pont nélkül: kinyitja a hátsó ajtót", () =>
   a.useKey();
   assert.equal(G.view, "node");
 });
+
+test("Pászma–pászma húzás: a szabad szálpárok 1:1-ben kötődnek, egy visszavonással", () => {
+  let a = inventorySetup(),
+    n = a.node("O1");
+  a.setSel("O1");
+  a.g.edges.push(
+    { id: 91, a: "KP", b: "O1", k: 3 },
+    { id: 92, a: "O1", b: "H1", k: 3 },
+  );
+  n.tray = { left: 91, right: 92 };
+  n.links = [["K91·P2·Sz3", "CUT", "Vágott"]];
+  const before = n.links.length;
+  // jobbról balra húzva is bal→jobb irányú kötések jönnek
+  a.trayPaszmaPair(1, 1, 0, 2);
+  const made = n.links.slice(before);
+  assert.equal(made.length, 5, "a vágott Sz3 kimarad");
+  assert.deepEqual(made[0], ["K91·P2·Sz1", "K92·P1·Sz1", "Átmenő"]);
+  assert.ok(!made.some((l) => l[0] == "K91·P2·Sz3"));
+  a.trayUndo(n);
+  assert.equal(n.links.length, before);
+  // azonos oldal: elutasítva
+  a.trayPaszmaPair(0, 1, 0, 2);
+  assert.equal(n.links.length, before);
+  assert.match(a.getMessage(), /két oldal/);
+  // nincs szabad pár: üzenet, nincs változás
+  a.trayPaszmaPair(0, 1, 1, 1);
+  const full = n.links.length;
+  a.trayPaszmaPair(0, 1, 1, 1);
+  assert.equal(n.links.length, full);
+  assert.match(a.getMessage(), /Nincs szabad pár/);
+});

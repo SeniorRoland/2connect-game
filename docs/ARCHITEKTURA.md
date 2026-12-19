@@ -6,49 +6,49 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 
 ## Forrástérkép betöltési sorrendben
 
-| src fájl | Felelősség és belépési pont |
-|---|---|
-| ../index.html, style.css | WebGL world vászon, 2D hud, fejléc, súgó (helyzethez illő billentyűlista), lábléc (csak a végrehajtható funkciók, üresen rejtett), aside panel; a style.css-t a main.js importálja |
-| state.js | `G` közös állapot, DOM-referenciák, kábeltípusok, osztóméretek |
-| layout.js | `LAYOUT`: az új település statikus alaprajza (szintek, utak, rámpák, lépcsők, telkek, díszletek, kezdőhely), `LEVEL_H`, `MAP_HALF`, `lotSize` |
-| terrain.js | `groundH`, `levelAt`, `rampAt`, `wallSegments`, `canMove`: terepmagasság és a szintek közti átjárhatóság (régi geometrián sík, 0) |
-| town.js | `fresh(count)` (új, townGeometry 3), `freshClassic(count)` (régi), `mix`, `stockFor`, `applyGeometry` és a mentés frissítése |
-| props.js | terasz, támfal, rámpa, lépcső, út, épületek (családi, társas-, panelház), díszletek rajza; `FAR` és a kamera körüli kiválogatás |
-| network.js | node, incoming, out, fib, trace – hálózati lekérdezések |
-| runtime.js | Three.js inicializálás, init, save, hide, say, kamera és mozgásállapot |
-| scenery.js | garden, cottage, modelAt – helyi koordinátás voxelmodellek |
-| population.js | clearPath, walk, life – szereplők és mozgás |
-| movement.js | isoView, isoHeading, turnToward – képernyőhöz igazított izometrikus gyalogos irány, finom befordulás |
-| camera.js | izometrikus kamera: követés, forgatás, körülnézés, nagyítás |
-| rig.js | rigFromSkinned, resetPose, animWalk – csontvázas (Mixamo-nevű) figurák mozgatása, a petike-a-parkban rigs.js-éből |
-| characters.js | setupCharacters, updateCharacters – a figurák betöltése, illesztése a világba, séta, guggolás, rejtés |
-| vehicle-physics.js | sebesség, kormányelfordulás és fordulás integrálása |
-| vehicle.js | autómodell, ablakok, kerekek, ajtók, raktér és utastér |
-| renderer.js | cube, tag, scene, takarás, szerelő, autó és kábelek |
-| cars.js | a parkoló és közlekedő autók térbeli teste (Three.js dobozok és henger kerekek), elhelyezés a carPose szerint (magasság, bólintás); az első rajzoláskor épül |
-| ambient.js | élet a településen: közlekedő autók (átmenő utak, jobb sáv, fékezés), galambok a szökőkútnál, szökőkútvíz; lépés és rajz, a hangokat G.soundEvents eseményként adja át |
-| audio.js | WebAudio-val szintetizált hangok (madár, szökőkút, motorok, léptek, szárnycsapás), némítás (N) és hangerő (2connect.hang); az első felhasználói mozdulatnál indul |
-| van.js | a szerelőautó mérete (VAN_SCALE) és a hozzá kötött szabályok: beszállás, kiszállás, hátsó ajtó, ütközés, nézőpont |
-| ids.js | azonosítók (kábel K, osztó S, passzív berendezés P, központ KP) és a régi field3 mentés átalakítása betöltéskor |
-| traydraw.js | a szálkötés-tálca rajzsegédei: szál- és pászmaszínek, spline, a kötés végpontjai |
-| tray3dlayout.js | a 3D tálca kirendezése mellékhatás nélkül: köpeny, pászmacsövek, szálvégek legyezője, osztók portjai szintenként, kötések vezérlőpontjai (trayLayout, layoutBounds) |
-| tray3d.js | a 3D tálca Three.js jelenete saját kis WebGL-vásznon a panelben: kiemelés, kattintás Raycasterrel (szálvég, port, kötés), korlátozott forgatás és nagyítás, felszabadítás (mountTray3d, webglAvailable) |
-| drop.js | akna–ház bekötés falpontja és az akna irányjelei (mellékhatás nélküli geometria) |
-| slots.js | grafikus inventori: tárgytípusonkénti slotok (azonosító, típus, darabszám) és a tárgyak SVG-rajza |
-| help.js | súgó (petike mintájára): helyzethez illő billentyűlista, H kapcsolja |
-| sky.js | napárnyék (az árnyékkeret a fókuszt követi), sodródó felhők |
-| quality.js | grafikai minőségi szint, ?quality= felülírás, lassú gépen visszaváltás |
-| layers.js | Three.js-rétegek (2: csak az árnyéktérkép rajzolja) |
-| map.js | color, map – felülnézeti 2D állapotkép |
-| equipment.js | panel, inventory, take, act, inspect, repair, cut |
-| tray.js | tray, install, port, SVG-kötésvonalak és húzás; 2D/3D nézetváltó (trayView, localStorage 2connect.talca), a 3D nézet bekötése és felszabadítása |
-| menu.js | menu, fault, új játék |
-| keyboard.js | Billentyűesemények, nézet- és járműváltás |
-| pointer.js | capture, release, fallback, guide és egérmozgás |
-| loop.js | frame(time), ütközés, közelség, HUD és következő képkocka |
-| actions.js | `actions` térkép és `setupActions(root)`: a panelek `data-action`/`data-change` gombjai, kötéstálca húzás |
-| scene3d.js | `startRenderer()`: a WebGL-renderer létrehozása indításkor |
-| main.js | Belépési pont: renderer, mentés visszaállítása, setup függvények, időzítő, főciklus, `window.__game` |
+| src fájl                 | Felelősség és belépési pont                                                                                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ../index.html, style.css | WebGL world vászon, 2D hud, fejléc, súgó (helyzethez illő billentyűlista), lábléc (csak a végrehajtható funkciók, üresen rejtett), aside panel; a style.css-t a main.js importálja                                                                                        |
+| state.js                 | `G` közös állapot, DOM-referenciák, kábeltípusok, osztóméretek                                                                                                                                                                                                            |
+| layout.js                | `LAYOUT`: az új település statikus alaprajza (szintek, utak, rámpák, lépcsők, telkek, díszletek, kezdőhely), `LEVEL_H`, `MAP_HALF`, `lotSize`                                                                                                                             |
+| terrain.js               | `groundH`, `levelAt`, `rampAt`, `wallSegments`, `canMove`: terepmagasság és a szintek közti átjárhatóság (régi geometrián sík, 0)                                                                                                                                         |
+| town.js                  | `fresh(count)` (új, townGeometry 3), `freshClassic(count)` (régi), `mix`, `stockFor`, `applyGeometry` és a mentés frissítése                                                                                                                                              |
+| props.js                 | terasz, támfal, rámpa, lépcső, út, épületek (családi, társas-, panelház), díszletek rajza; `FAR` és a kamera körüli kiválogatás                                                                                                                                           |
+| network.js               | node, incoming, out, fib, trace – hálózati lekérdezések                                                                                                                                                                                                                   |
+| runtime.js               | Three.js inicializálás, init, save, hide, say, kamera és mozgásállapot                                                                                                                                                                                                    |
+| scenery.js               | garden, cottage, modelAt – helyi koordinátás voxelmodellek                                                                                                                                                                                                                |
+| population.js            | clearPath, walk, life – szereplők és mozgás                                                                                                                                                                                                                               |
+| movement.js              | isoView, isoHeading, turnToward – képernyőhöz igazított izometrikus gyalogos irány, finom befordulás                                                                                                                                                                      |
+| camera.js                | izometrikus kamera: követés, forgatás, körülnézés, nagyítás                                                                                                                                                                                                               |
+| rig.js                   | rigFromSkinned, resetPose, animWalk – csontvázas (Mixamo-nevű) figurák mozgatása, a petike-a-parkban rigs.js-éből                                                                                                                                                         |
+| characters.js            | setupCharacters, updateCharacters – a figurák betöltése, illesztése a világba, séta, guggolás, rejtés                                                                                                                                                                     |
+| vehicle-physics.js       | sebesség, kormányelfordulás és fordulás integrálása                                                                                                                                                                                                                       |
+| vehicle.js               | autómodell, ablakok, kerekek, ajtók, raktér és utastér                                                                                                                                                                                                                    |
+| renderer.js              | cube, tag, scene, takarás, szerelő, autó és kábelek                                                                                                                                                                                                                       |
+| cars.js                  | a parkoló és közlekedő autók térbeli teste (Three.js dobozok és henger kerekek), elhelyezés a carPose szerint (magasság, bólintás); az első rajzoláskor épül                                                                                                              |
+| ambient.js               | élet a településen: közlekedő autók (átmenő utak, jobb sáv, fékezés), galambok a szökőkútnál, szökőkútvíz; lépés és rajz, a hangokat G.soundEvents eseményként adja át                                                                                                    |
+| audio.js                 | WebAudio-val szintetizált hangok (madár, szökőkút, motorok, léptek, szárnycsapás), némítás (N) és hangerő (2connect.hang); az első felhasználói mozdulatnál indul                                                                                                         |
+| van.js                   | a szerelőautó mérete (VAN_SCALE) és a hozzá kötött szabályok: beszállás, kiszállás, hátsó ajtó, ütközés, nézőpont                                                                                                                                                         |
+| ids.js                   | azonosítók (kábel K, osztó S, passzív berendezés P, központ KP) és a régi field3 mentés átalakítása betöltéskor                                                                                                                                                           |
+| traydraw.js              | a szálkötés-tálca rajzsegédei: szál- és pászmaszínek, spline, a kötés végpontjai                                                                                                                                                                                          |
+| tray3dlayout.js          | a 3D tálca kirendezése mellékhatás nélkül: köpeny, pászmacsövek, párhuzamosan kivezetett szálvégek, osztók portjai szintenként, kötések vezérlőpontjai (trayLayout, layoutBounds)                                                                                         |
+| tray3d.js                | a 3D tálca Three.js jelenete saját kis WebGL-vásznon a panelben: kiemelés, kattintás és húzásos kötés Raycasterrel (szálvég, port, pászmacső, kötés), dupla kattintás a pászmán, korlátozott forgatás, pásztázás és nagyítás, felszabadítás (mountTray3d, webglAvailable) |
+| drop.js                  | akna–ház bekötés falpontja és az akna irányjelei (mellékhatás nélküli geometria)                                                                                                                                                                                          |
+| slots.js                 | grafikus inventori: tárgytípusonkénti slotok (azonosító, típus, darabszám) és a tárgyak SVG-rajza                                                                                                                                                                         |
+| help.js                  | súgó (petike mintájára): helyzethez illő billentyűlista, H kapcsolja                                                                                                                                                                                                      |
+| sky.js                   | napárnyék (az árnyékkeret a fókuszt követi), sodródó felhők                                                                                                                                                                                                               |
+| quality.js               | grafikai minőségi szint, ?quality= felülírás, lassú gépen visszaváltás                                                                                                                                                                                                    |
+| layers.js                | Three.js-rétegek (2: csak az árnyéktérkép rajzolja)                                                                                                                                                                                                                       |
+| map.js                   | color, map – felülnézeti 2D állapotkép                                                                                                                                                                                                                                    |
+| equipment.js             | panel, inventory, take, act, inspect, repair, cut                                                                                                                                                                                                                         |
+| tray.js                  | tray, install, port, SVG-kötésvonalak és húzás; 2D/3D nézetváltó (trayView, localStorage 2connect.talca), a 3D nézet bekötése és felszabadítása                                                                                                                           |
+| menu.js                  | menu, fault, új játék                                                                                                                                                                                                                                                     |
+| keyboard.js              | Billentyűesemények, nézet- és járműváltás                                                                                                                                                                                                                                 |
+| pointer.js               | capture, release, fallback, guide és egérmozgás                                                                                                                                                                                                                           |
+| loop.js                  | frame(time), ütközés, közelség, HUD és következő képkocka                                                                                                                                                                                                                 |
+| actions.js               | `actions` térkép és `setupActions(root)`: a panelek `data-action`/`data-change` gombjai, kötéstálca húzás                                                                                                                                                                 |
+| scene3d.js               | `startRenderer()`: a WebGL-renderer létrehozása indításkor                                                                                                                                                                                                                |
+| main.js                  | Belépési pont: renderer, mentés visszaállítása, setup függvények, időzítő, főciklus, `window.__game`                                                                                                                                                                      |
 
 Minden src fájl ES-modul, a függvények és állandók exportáltak, a hivatkozások importtal mennek. A több modulból is írt változók (`g`, `me`, `van`, `mode`, `view`, `turn`, `keys`, `hand`, `start` …) a `G` objektum mezői, mert egy importált változót a fogadó modul nem írhat felül. A modulok betöltéskor csak Three.js-objektumokat és DOM-referenciákat hoznak létre; eseménykezelőt, képkocka-ciklust és WebGL-renderert a main.js indít (`startRenderer`, `setupActions`, `setupKeyboard`, `setupPointer`, `setupLoop`). Így a logikai modulok Node-tesztből, DOM-helyettesítővel importálhatók. A panelek gombjait a `btn(felirat, művelet, ...argumentumok)` `data-action` attribútummal írja, a delegált kezelő az `actions` térképből hívja; szöveges onclick nincs. A `window.__game` a `G`-t, a `THREE`-t és minden modul exportját tartalmazza hibakereséshez és a böngészőteszthez; a renderer `testHooks` objektumán át a teszt a rajzolási hívásokat elkaphatja.
 
@@ -117,7 +117,13 @@ A localStorage field3 kulcs JSON objektuma a g, me, van, angle, hand, start, mod
 const raw = prompt("Saját field3 JSON");
 if (raw) {
   const data = JSON.parse(raw);
-  if (!Array.isArray(data.g?.nodes) || !Array.isArray(data.g?.edges) || !data.me || !data.van) throw Error("Hiányos mentés");
+  if (
+    !Array.isArray(data.g?.nodes) ||
+    !Array.isArray(data.g?.edges) ||
+    !data.me ||
+    !data.van
+  )
+    throw Error("Hiányos mentés");
   localStorage.setItem("field3", raw);
   location.reload();
 }

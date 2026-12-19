@@ -49,10 +49,31 @@ function dispose3d() {
   view3d = null;
 }
 const on3dAction = (name, ...args) =>
-  ({ trayPort, trayRemoveLink })[name]?.(...args);
+  ({ trayPort, trayRemoveLink, trayPaszma, trayLink, trayPaszmaPair })[name]?.(
+    ...args,
+  );
 // btn() kiegészítése attribútumokkal (osztály, stílus, letiltás)
 const withAttrs = (html, attrs) => html.replace("<button", "<button " + attrs);
 
+// Eszköztár-ikonok (stroke: a gomb szövegszíne)
+const svgIcon = (body) =>
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+  body +
+  "</svg>";
+const ICON = {
+  // két szálköteg, köztük egy kötés: „csak a kötött szálak”
+  bound: svgIcon(
+    '<path d="M2 6h5M2 12h5M2 18h5M17 6h5M17 12h5M17 18h5" opacity=".45"/><path d="M7 12c4 0 6-6 10-6" stroke-width="2.6"/><circle cx="7" cy="12" r="1.6" fill="currentColor"/><circle cx="17" cy="6" r="1.6" fill="currentColor"/>',
+  ),
+  // nyilak szét: kinyitás
+  expand: svgIcon(
+    '<path d="M4 12h16"/><path d="M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3" />',
+  ),
+  // nyilak össze: becsukás
+  collapse: svgIcon(
+    '<path d="M4 12h16"/><path d="M12 3v6M9 6l3-3 3 3M12 21v-6M9 18l3 3 3-3" />',
+  ),
+};
 export const trayCableName = (e) => "K" + e.id;
 export const trayCableRoute = (e) => e.a + " → " + e.b;
 export const trayFiberPosition = (f) => {
@@ -384,19 +405,36 @@ export function tray() {
       " · " +
       pairCount +
       " kötés</strong>",
-    btn("Oldalak cseréje", "traySwap"),
     btn("Szabad szálak 1:1", "trayOneToOne"),
     btn("Kábelpár bontása", "trayCutPair"),
     btn("Visszavonás", "trayUndoSel"),
-    btn("Alaphelyzet", "trayReset"),
+    '<span class="tool-sep" aria-hidden="true"></span>',
+    withAttrs(
+      btn(ICON.bound, "traySetFilter"),
+      'class="icon-btn' +
+        (st.filter == "bound" ? " on" : "") +
+        '" aria-pressed="' +
+        (st.filter == "bound") +
+        '" title="' +
+        (st.filter == "bound"
+          ? "Csak a kötött szálak látszanak – kattints: minden szál"
+          : "Minden szál látszik – kattints: csak a kötöttek") +
+        '"',
+    ),
+    withAttrs(
+      btn(
+        st.collapsed.length ? ICON.expand : ICON.collapse,
+        "trayTogglePaszmas",
+      ),
+      'class="icon-btn" title="' +
+        (st.collapsed.length ? "Pászmák kinyitása" : "Pászmák becsukása") +
+        '"',
+    ),
   ].join("");
   let leftHeader =
     "<div class=tray-header><h3>Kiinduló kábel</h3>" +
     bundle(leftEdge, left) +
     cableOptions(incoming(n), st.left, 0) +
-    btn("Minden szál / Csak kötött", "traySetFilter") +
-    btn("Pászmák kinyitása", "trayExpandPaszmas", true) +
-    btn("Pászmák becsukása", "trayExpandPaszmas", false) +
     "</div>";
   let rightHeader =
     "<div class=tray-header><h3>Csatlakozó kábel</h3>" +
@@ -434,9 +472,8 @@ export function tray() {
         leftHeader +
         rightHeader +
         "</div>" +
-        tray3dPaszmas(n, st, left, right) +
         '<div class="tray3d"></div>' +
-        "<p class=tray3d-hint>Kattints két szálvégre vagy portra a kötéshez, a kötésre a bontáshoz. Jobb vagy középső gombbal húzva forgatás, görgő: nagyítás, dupla kattintás: alaphelyzet.</p>" +
+        "<p class=tray3d-hint>Kötés: kattints két szálvégre vagy portra, vagy húzd az egyiket a másikra; pászmát pászmára húzva a szabad szálak 1:1-ben kötődnek. Kötésre kattintva bontás. Dupla kattintás a pászmán: nyitás/csukás, üres helyen: alaphelyzet. Jobb gomb: forgatás, középső gomb: mozgatás, görgő: nagyítás.</p>" +
         tray3dChosen(n, splitterChoices) +
         table,
       viewToggle,
@@ -462,6 +499,7 @@ export function tray() {
         return say("A 3D nézet nem indítható, a 2D lista maradt.");
       }
     }
+    ui.classList?.add("wide");
     onPanelClose(dispose3d);
     return;
   }
@@ -497,6 +535,7 @@ export function tray() {
       table,
     viewToggle,
   );
+  ui.classList?.add("wide");
   drawTrayLines(n);
 }
 // A 3D kirendezés bemenete a tálca állapotából; a „Csak kötött” szűrő itt is
@@ -524,38 +563,6 @@ function tray3dState(n, st, leftEdge, left, rightEdge, right) {
     collapsed: st.collapsed,
     chosen: G.chosen,
   };
-}
-// Pászmánkénti összecsukás a 3D nézetben (a 2D lista fejlécének megfelelője).
-function tray3dPaszmas(n, st, left, right) {
-  let row = (fibers, side, label) => {
-    let ps = [
-      ...new Set(fibers.map((f) => trayFiberPosition(f)?.p).filter(Boolean)),
-    ];
-    if (!ps.length) return "";
-    return (
-      "<span>" +
-      label +
-      "</span>" +
-      ps
-        .map((p) => {
-          let key = side + "-P" + p,
-            open = !st.collapsed.includes(key);
-          return withAttrs(
-            btn("P" + p + (open ? " ▾" : " ▸"), "trayPaszma", key),
-            'class="paszma-chip' +
-              (open ? " on" : "") +
-              '" style="--paszma-color:' +
-              paszmaColor(p) +
-              '" title="Pászma ' +
-              (open ? "becsukása" : "kinyitása") +
-              '"',
-          );
-        })
-        .join("")
-    );
-  };
-  let html = row(left, 0, "Bal pászmák") + row(right, 1, "Jobb pászmák");
-  return html ? '<div class="tray3d-paszmak">' + html + "</div>" : "";
 }
 // A kijelölt végpont eszközei: vágottként jelölés, osztó felszerelése.
 function tray3dChosen(n, splitterChoices) {
@@ -727,6 +734,22 @@ export function trayTogglePaszma(e, summary) {
   else st.collapsed = st.collapsed.filter((x) => x != key);
   details.open = !open;
   setTimeout(() => drawTrayLines(n), 0);
+}
+// Egyetlen kétállapotú gomb: ha van becsukott pászma, mind kinyílik,
+// különben mind becsukódik (mindkét oldalon).
+export function trayTogglePaszmas() {
+  let n = node(G.sel),
+    st = trayState(n);
+  if (st.collapsed.length) st.collapsed = [];
+  else
+    st.collapsed = [st.left, st.right].flatMap((id, side) => {
+      let e = G.g.edges.find((x) => x.id == id);
+      if (!e) return [];
+      return [...new Set(fib(e).map((f) => trayFiberPosition(f)?.p))]
+        .filter(Boolean)
+        .map((p) => side + "-P" + p);
+    });
+  tray();
 }
 export function trayTableFilter(value) {
   let n = node(G.sel);
@@ -925,6 +948,40 @@ export function trayOneToOne() {
   if (!pairs.length) return say("Nincs szabad pár.");
   traySnapshot(n);
   n.links.push(...pairs);
+  trace();
+  save();
+  tray();
+}
+// 3D húzásos kötés két végpont között (a kijelöléstől függetlenül)
+export function trayLink(a, aSide, b, bSide) {
+  G.chosen = "";
+  G.trayChosenSide = "";
+  trayConnect(a, aSide, b, bSide);
+}
+// Pászma–pászma: a két pászma azonos sorszámú szabad szálai 1:1-ben
+// (bal → jobb irányú átmenő kötés), egy visszavonható lépésben.
+export function trayPaszmaPair(aSide, ap, bSide, bp) {
+  let n = node(G.sel),
+    st = trayState(n);
+  if (aSide == bSide || aSide > 1 || bSide > 1)
+    return say("A két pászmának a két oldalról kell érkeznie.");
+  let lp = aSide == 0 ? ap : bp,
+    rp = aSide == 0 ? bp : ap,
+    le = G.g.edges.find((e) => e.id == st.left),
+    re = G.g.edges.find((e) => e.id == st.right);
+  if (!le || !re) return say("Mindkét oldalon válassz kábelt.");
+  let inP = (fs, p) => fs.filter((f) => trayFiberPosition(f)?.p == p),
+    lf = inP(fib(le), lp),
+    rf = inP(fib(re), rp),
+    busy = (f) => n.links.some((l) => l[0] == f || l[1] == f),
+    pairs = [];
+  for (let i = 0; i < Math.min(lf.length, rf.length); i++)
+    if (!busy(lf[i]) && !busy(rf[i])) pairs.push([lf[i], rf[i], "Átmenő"]);
+  if (!pairs.length) return say("Nincs szabad pár a két pászma között.");
+  traySnapshot(n);
+  n.links.push(...pairs);
+  G.chosen = "";
+  G.trayChosenSide = "";
   trace();
   save();
   tray();
