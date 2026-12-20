@@ -5,6 +5,7 @@ import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { LAYOUT, LEVEL_H } from "./layout.js";
 import { cos, dist, sin } from "./runtime.js";
 import { modelAt } from "./scenery.js";
+import { onOtherRoad, pedGreen, untilGreen, zebraAt } from "./signals.js";
 
 G.people = [];
 G.populationMap = undefined;
@@ -25,7 +26,7 @@ export function sidewalkPoint(road, t, side) {
   };
 }
 // Szabad-e a pont a járókelőnek (állatnak): más szereplőtől, fától,
-// csomóponttól, épülettől távol, és az előző helyéről támfal nélkül elérhető.
+// csomóponttól (az aknát kivéve), épülettől távol, és az előző helyéről támfal nélkül elérhető.
 // Lépcsőre nem lép (az nem járda); rámpán átmegy.
 export function clearPath(p, self) {
   return (
@@ -36,10 +37,13 @@ export function clearPath(p, self) {
     dist(p, G.me) > (G.ride ? 0.58 : 0.16) &&
     !G.people.some((o) => o !== self && dist(o, p) < 0.2) &&
     !G.g.trees.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.43) &&
+    // az akna fedelén át lehet lépni (a kereszteződések sarkán is van)
     !G.g.nodes.some((n) =>
-      "HK".includes(n.t)
-        ? Math.abs(n.x - p.x) < 0.55 && Math.abs(n.y - p.y) < 0.55
-        : dist(n, p) < 0.29,
+      n.t == "A"
+        ? false
+        : "HK".includes(n.t)
+          ? Math.abs(n.x - p.x) < 0.55 && Math.abs(n.y - p.y) < 0.55
+          : dist(n, p) < 0.29,
     )
   );
 }
@@ -70,6 +74,23 @@ function seatPeople() {
     });
   }
 }
+// A pont a szereplő saját útján kívüli úttesten van-e (az út sorszáma, -1).
+const crossing = (p, o) => (isNewTown() ? onOtherRoad(p, o.road) : -1);
+// Mennyi idő alatt ér át a szereplő a `other` úton (0: nem ér át, mert a
+// túloldalon nem folytatódik a járdája).
+function crossTime(o, other, road, length) {
+  const step = 0.02 / length;
+  for (let k = 1, t = o.t; k < 200; k++) {
+    t += o.dir * step;
+    if (t < 0.08 || t > 0.92) return 0;
+    if (crossing(sidewalkPoint(road, t, o.side), o) != other)
+      return (k * 0.02) / o.speed;
+  }
+  return 0;
+}
+// Gyalogos zöld, és a következő autós zöldig (ráhagyással) át is ér.
+const pedGreenFor = (z, other, need) =>
+  pedGreen(z.j, other) && untilGreen(z.j, other) > need + 0.5;
 export function walk(dt) {
   if (G.populationMap !== G.g) {
     G.populationMap = G.g;
@@ -89,7 +110,7 @@ export function walk(dt) {
       for (let t of [0.35, 0.45, 0.55, 0.65, 0.25, 0.75]) {
         o.t = t;
         Object.assign(o, sidewalkPoint(roads()[o.road], t, o.side));
-        if (clearPath(o, o)) {
+        if (clearPath(o, o) && crossing(o, o) < 0) {
           G.people.push(o);
           break;
         }
@@ -111,13 +132,32 @@ export function walk(dt) {
         0,
       ),
       t = o.t + (o.dir * dt * o.speed) / length,
-      p = sidewalkPoint(road, Math.max(0, Math.min(1, t)), o.side);
-    if (t < 0.08 || t > 0.92 || !clearPath(p, o)) {
-      o.dir *= -1;
-      o.pause = 0.65 + Math.random() * 1.5;
+      p = sidewalkPoint(road, Math.max(0, Math.min(1, t)), o.side),
+      // másik út úttestére lépne: csak zebrán, szabad jelzésnél, és ha a
+      // túloldalon folytatódik a járdája; az átkelést nem hagyja félbe
+      other = crossing(p, o),
+      entering = other >= 0 && crossing(o, o) != other,
+      z = entering && zebraAt(p, other),
+      need = entering ? crossTime(o, other, road, length) : 0;
+    if (entering && z && need && !pedGreenFor(z, other, need)) {
+      o.pause = 0.3; // vár a zebra előtt
+      o.waiting = true;
+    } else if (
+      t < 0.08 ||
+      t > 0.92 ||
+      (entering && (!z || !need)) ||
+      !clearPath(p, o)
+    ) {
+      if (other >= 0 && !entering)
+        o.pause = 0.2; // az úttesten nem fordul
+      else {
+        o.dir *= -1;
+        o.pause = 0.65 + Math.random() * 1.5;
+      }
     } else {
       Object.assign(o, p, { t });
       o.moving = true;
+      o.waiting = false;
     }
   }
 }
