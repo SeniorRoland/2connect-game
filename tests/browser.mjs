@@ -2005,6 +2005,22 @@ try {
   );
   assert.equal(await page.locator("aside .tray-menu").count(), 0);
   assert.equal(await page.evaluate(() => chosen), "");
+  // a vágott jelölésre (lezáróra) kattintva csak az eltávolítás kínálkozik
+  await click3d("K1·P1·Sz4");
+  assert.equal(await page.evaluate(() => chosen), "K1·P1·Sz4");
+  assert.deepEqual(
+    await menu3d.getByRole("menuitem").allInnerTexts(),
+    ["Vágott jelölés eltávolítása"],
+  );
+  await menu3d
+    .getByRole("menuitem", { name: "Vágott jelölés eltávolítása" })
+    .click();
+  assert.ok(
+    !(await page.evaluate(() =>
+      node("O2").links.some((l) => l[0] == "K1·P1·Sz4"),
+    )),
+  );
+  assert.equal(await page.locator("aside .tray-menu").count(), 0);
   // nyitás-zárás háromszor: nem halmozódik vászon és WebGL-környezet
   for (let i = 0; i < 3; i++) {
     await page.locator("aside .panel-head button[data-action=hide]").click();
