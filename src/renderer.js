@@ -45,6 +45,7 @@ import {
 } from "./props.js";
 import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
+import { beginGlow, drawStreetLamps, endGlow } from "./streetlights.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
@@ -455,6 +456,7 @@ export function scene() {
     return [p.x, p.y, p.z, 1];
   };
   G.cursor = 0;
+  beginGlow();
   G.ghostCount = 0;
   G.casters = 0;
   G.fading = false;
@@ -552,6 +554,7 @@ export function scene() {
   life(G.last / 1000);
   drawAmbient(near, G.last / 1000);
   drawSignals(near);
+  if (newTown) drawStreetLamps(near, cube, G.ride ? G.van : G.me);
   for (let n of G.g.nodes) {
     let { x, y, t } = n;
     if (!iso && !G.mode && (x - G.me.x) * u + (y - G.me.y) * v < -0.32)
@@ -696,5 +699,6 @@ export function scene() {
   caster.count = G.casters;
   caster.instanceMatrix.needsUpdate = true;
   updateSky(G.last, { x: driverX, y: driverY }, iso, G.scale);
+  endGlow();
   renderer.render(world3, cam);
 }

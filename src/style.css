@@ -1116,3 +1116,9 @@ header .hand {
 #toast[hidden] {
   display: none;
 }
+/* Bal felső fejléc: a valós helyi idő (óó:pp). */
+header .clock {
+  margin: 0 10px 0 8px;
+  color: #ffd84a;
+  font-variant-numeric: tabular-nums;
+}

@@ -14,7 +14,7 @@ import {
   upgradeTown,
 } from "./town.js";
 import { trace } from "./network.js";
-import { hide, save } from "./runtime.js";
+import { hide, save, world3 } from "./runtime.js";
 import { ensureInventory } from "./equipment.js";
 
 import * as stateModule from "./state.js";
@@ -61,6 +61,9 @@ import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
 import * as collideModule from "./collide.js";
 import * as signalsModule from "./signals.js";
+import * as streetlightsModule from "./streetlights.js";
+import * as daytimeModule from "./daytime.js";
+import { setupStreetLights } from "./streetlights.js";
 import * as ambientModule from "./ambient.js";
 import * as audioModule from "./audio.js";
 import * as carsModule from "./cars.js";
@@ -68,6 +71,7 @@ import { setupAudio } from "./audio.js";
 import { migrateIds } from "./ids.js";
 
 startRenderer();
+setupStreetLights(world3);
 setupSky(scene3dModule.renderer);
 try {
   ({
@@ -177,6 +181,8 @@ window.__game = Object.assign(
   vanModule,
   collideModule,
   signalsModule,
+  streetlightsModule,
+  daytimeModule,
   ambientModule,
   audioModule,
   carsModule,

@@ -23,6 +23,8 @@ import { houseFloors } from "./network.js";
 import { cube } from "./renderer.js";
 import { garden, modelAt } from "./scenery.js";
 import { ZEBRA_HALF, zebras } from "./signals.js";
+import { glow } from "./streetlights.js";
+import { handAngles } from "./daytime.js";
 
 // FPS-ben a nagy tárgyak (épületek, díszletek, utak, támfalak) kiválogatási
 // sugara; a kicsiké (kert, fa, fű) a near alapértéke.
@@ -485,6 +487,52 @@ export function drawTerrain(near, blocks = () => false) {
   G.fading = false;
 }
 
+// A templomtorony órája (északi homlokzat): arany keret, fénylő számlap
+// óraosztással, a valós helyi idő szerint járó óra- és percmutató.
+export const CLOCK = { v: -1.045, h: 1.34, r: 0.105 };
+export function churchClock(m, p) {
+  const { v, h, r } = CLOCK,
+    face = G.lamps > 0.5 ? 0xffefc2 : 0xfffdf6;
+  m(0, v, h - r - 0.025, r + 0.025, 0.004, 2 * r + 0.05, 0xd9b44a);
+  // a számlap a modell helyi koordinátáiban (a templom a = 0, nem forog)
+  glow(p.x, p.y + v - 0.004, h - r, r, 0.003, 2 * r, face);
+  const { hour, minute } = handAngles();
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * 2 * Math.PI,
+      big = k % 3 == 0;
+    // az óra elölről (észak felől) nézve: 3 óra a néző jobbján, nyugat felé
+    cube(
+      p.x - Math.sin(a) * r * 0.82,
+      p.y + v - 0.009,
+      h + Math.cos(a) * r * 0.82 - (big ? 0.012 : 0.007),
+      big ? 0.007 : 0.004,
+      0.002,
+      big ? 0.024 : 0.014,
+      0x2b2b2b,
+      0,
+      0,
+      -a,
+    );
+  }
+  for (const [a, len, w] of [
+    [hour, r * 0.55, 0.009],
+    [minute, r * 0.85, 0.006],
+  ])
+    cube(
+      p.x - (Math.sin(a) * len) / 2,
+      p.y + v - 0.012,
+      h + (Math.cos(a) * len) / 2 - len / 2,
+      w,
+      0.002,
+      len,
+      0x1d1d22,
+      0,
+      0,
+      -a,
+    );
+  m(0, v - 0.014, h - 0.008, 0.01, 0.002, 0.016, 0xd9b44a);
+}
+
 // ---- Telkek és épületek ----
 
 const sceneryRoofs = ["#8a807a", "#7d8387", "#968b82", "#77736f", "#8b8580"];
@@ -755,7 +803,7 @@ const models = {
       garden(p.x + u * c - v * s, p.y + u * s + v * c, 0.75, 4 + k);
     }
   },
-  church(m) {
+  church(m, p) {
     const white = 0xf3ede0,
       roof = 0x8c3b2f,
       gold = 0xd9b44a;
@@ -780,9 +828,7 @@ const models = {
     // Torony a bejárattal, órával, harangablakokkal és rézsisakkal.
     m(0, -0.78, 0, 0.26, 0.26, 1.9, 0xf6f0e4);
     m(0, -1.043, 0, 0.11, 0.006, 0.32, 0x6b4430);
-    m(0, -1.045, 1.3, 0.11, 0.004, 0.11, gold);
-    m(0, -1.048, 1.32, 0.085, 0.004, 0.07, 0xffffff);
-    m(0, -1.049, 1.35, 0.008, 0.003, 0.035, 0x333333);
+    churchClock(m, p);
     m(0, -1.042, 1.58, 0.07, 0.006, 0.18, 0x2f2f35);
     for (const s of [-1, 1])
       m(s * 0.262, -0.78, 1.58, 0.006, 0.07, 0.18, 0x2f2f35);

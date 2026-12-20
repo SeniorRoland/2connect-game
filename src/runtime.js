@@ -20,7 +20,8 @@ export const mesh = new THREE.InstancedMesh(
 mesh.frustumCulled = false;
 sun.position.set(-4, 6, 9);
 world3.background = new THREE.Color(0x9bd6f5);
-world3.add(mesh, sun, new THREE.HemisphereLight(0xf3faff, 0xffefd9, 1.95));
+export const hemi = new THREE.HemisphereLight(0xf3faff, 0xffefd9, 1.95);
+world3.add(mesh, sun, hemi);
 G.pitch = 0.075;
 
 G.keys = {};
