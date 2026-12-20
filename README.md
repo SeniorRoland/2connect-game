@@ -41,6 +41,16 @@ python tools/model-pipeline/figures.py
 
 Ha a modellek nem töltődnek be, a játék a régi kockás figurákkal fut tovább.
 
+## Publikálás (GitHub Pages)
+
+**Játszd online:** https://seniorroland.github.io/2connect-game/ (az első kiadás után). A Pages-oldal a böngészőben saját, a helyi 127.0.0.1:5173-tól független mentést használ.
+
+A játék statikus oldal (a `dist/` mappa), ezért a GitHub Pages közvetlenül kiszolgálja. A `vite.config.js`-ben `base: "./"` van, így a projekt-alútvonalon (`/2connect-game/`) is működik.
+
+- **Kiadás verzió-tagre:** a [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) csak akkor fut, ha a `main` ágra verzió-tag kerül (3 jegyű verzió, például `v0.4.0`, egyezzen a `package.json` verziójával): `npm ci` → `npm run build` → a `dist/` feltöltése → kiadás. A sima push a `main`-re vagy a `develop`-ra nem ad ki semmit. A lépések: [CLAUDE.md – Verzió kiadása](CLAUDE.md#verzió-kiadása).
+- **Egyszeri beállítás a repóban:** *Settings → Pages → Source: **GitHub Actions***, valamint *Settings → Environments → github-pages → Deployment branches and tags*: tag-szabály `v*` (különben a GitHub csak a `main` ágról enged kiadást).
+- Ág-rend: fejlesztés `feature/*` → `develop` → kiadás: `develop` → `main`, majd verzió-tag a `main`-en (ez indítja a kiadást).
+
 ## Merre tovább?
 
 - [Játékos kézikönyv](docs/JATEK.md) – első bekötés, osztás, irányítás, javítás.
