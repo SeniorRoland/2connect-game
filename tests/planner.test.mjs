@@ -193,3 +193,118 @@ test("ensurePlan a meglévő tervet nem számolja újra", () => {
   planner.ensurePlan(G.g);
   assert.equal(G.g.plan, plan);
 });
+
+const sum = (t) =>
+  t.cables.reduce((a, b) => a + b, 0) +
+  t.boxes +
+  t.split.reduce((a, b) => a + b, 0);
+const nonNegative = (t) =>
+  [...t.cables, t.boxes, ...t.split].every(
+    (v) => Number.isInteger(v) && v >= 0,
+  );
+
+test("üres hálózat: completionNeeds = plan.totals", () => {
+  town.freshLevel("normal");
+  assert.deepEqual(planner.completionNeeds(G.g), G.g.plan.totals);
+});
+
+test("pozitív: elvont anyag esetén shortage", () => {
+  town.freshLevel("easy");
+  const g = G.g;
+  network.trace();
+  assert.ok(g.plan.totals.cables[0] > 0);
+  g.stock[0] = 0;
+  assert.equal(planner.shortage(g), true);
+});
+
+test("bontás után újraszámol: visszakapott anyaggal nincs shortage", () => {
+  town.freshLevel("easy");
+  const g = G.g;
+  network.trace();
+  const keep = g.stock[0];
+  g.stock[0] = 0;
+  assert.equal(planner.shortage(g), true);
+  g.stock[0] = keep;
+  assert.equal(planner.shortage(g), false);
+});
+
+test("elutasított: a kezdőkészlettel nincs shortage", () => {
+  for (const level of ["easy", "normal", "hard"]) {
+    town.freshLevel(level);
+    network.trace();
+    assert.equal(planner.shortage(G.g), false, level);
+  }
+});
+
+test("elutasított: minden ház aktív, üres készlettel sincs shortage", () => {
+  town.freshLevel("easy");
+  const built = planner.buildPlan(G.g, G.g.plan);
+  G.g = built;
+  network.trace();
+  built.stock = [0, 0, 0, 0];
+  built.split = [0, 0, 0];
+  built.boxes = 0;
+  assert.equal(planner.shortage(built), false);
+});
+
+test("elutasított: régi mentés (nincs difficulty), nincs shortage", () => {
+  const { g } = oldSave();
+  planner.ensurePlan(g);
+  G.g = g;
+  network.trace();
+  g.stock = [0, 0, 0, 0];
+  assert.equal(planner.shortage(g), false);
+});
+
+test("részben épített hálózat: nem dob hibát, nem negatív, cserekábelt kér", () => {
+  town.freshLevel("normal");
+  const g = G.g,
+    d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+    hub = g.nodes.find((n) => n.t == "K"),
+    poles = g.nodes
+      .filter((n) => n.t == "O")
+      .sort((a, b) => d(a, hub) - d(b, hub)),
+    flat = g.nodes.find((n) => n.t == "H" && n.apartments > 1);
+  g.edges.push(
+    { a: hub.id, b: poles[0].id, id: ++g.serial, k: 0 },
+    { a: poles[0].id, b: flat.id, id: ++g.serial, k: 0 },
+    { a: hub.id, b: poles[1].id, id: ++g.serial, k: 2, bad: true },
+  );
+  flat.box = true;
+  network.trace();
+  const needs = planner.completionNeeds(g);
+  assert.ok(nonNegative(needs));
+  assert.ok(needs.cables[planner.cableFor(flat.apartments)] >= 1);
+});
+
+test("árva részfa (felső kábel törölve): a befejező terv újra bekötné", () => {
+  town.freshLevel("easy");
+  const built = planner.buildPlan(G.g, G.g.plan),
+    top = built.edges.find((e) => e.a == HUB);
+  built.edges = built.edges.filter((e) => e != top);
+  G.g = built;
+  network.trace();
+  const needs = planner.completionNeeds(built);
+  assert.ok(nonNegative(needs));
+  assert.ok(sum(needs) >= 1);
+  assert.ok(
+    needs.cables[top.k] >= 1 || needs.cables.some((c, k) => k > top.k && c),
+  );
+});
+
+test("usedTotals a beépített anyagot számolja", () => {
+  town.freshLevel("normal");
+  const built = planner.buildPlan(G.g, G.g.plan);
+  assert.deepEqual(planner.usedTotals(built), G.g.plan.totals);
+});
+
+test("hintText nem árul el helyet", () => {
+  town.freshLevel("normal");
+  const g = G.g;
+  network.trace();
+  g.stock = [0, 0, 0, 0];
+  const lines = planner.hintText(g);
+  assert.ok(lines.length >= 3);
+  assert.ok(lines.some((l) => l.includes("visszakerül a raktárba")));
+  for (const line of lines) assert.doesNotMatch(line, /\b[OAH]\d+\b|KP/);
+});
