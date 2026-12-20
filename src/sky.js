@@ -164,7 +164,8 @@ export function updateSky(now, focus, iso, scale) {
       m.setMatrixAt(i, box.matrix);
     });
     m.instanceMatrix.needsUpdate = true;
-    const want = cloudFade(iso);
+    // éjjel a felhő halványabb, hogy a csillagok átlátsszanak
+    const want = cloudFade(iso) * (0.3 + 0.7 * light.daylight);
     c.op = c.op == null ? want : c.op + (want - c.op) * Math.min(1, dt * 3);
     m.material.opacity = c.op;
     // éjjel a felhő nem világít

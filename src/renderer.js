@@ -46,6 +46,7 @@ import {
 import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
 import { beginGlow, drawStreetLamps, endGlow } from "./streetlights.js";
+import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
@@ -700,5 +701,6 @@ export function scene() {
   caster.instanceMatrix.needsUpdate = true;
   updateSky(G.last, { x: driverX, y: driverY }, iso, G.scale);
   endGlow();
+  updateStars(cam, !iso, G.daylight ?? 1);
   renderer.render(world3, cam);
 }

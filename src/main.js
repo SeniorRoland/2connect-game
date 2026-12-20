@@ -64,6 +64,8 @@ import * as signalsModule from "./signals.js";
 import * as streetlightsModule from "./streetlights.js";
 import * as daytimeModule from "./daytime.js";
 import { setupStreetLights } from "./streetlights.js";
+import * as starsModule from "./stars.js";
+import { setupStars } from "./stars.js";
 import * as ambientModule from "./ambient.js";
 import * as audioModule from "./audio.js";
 import * as carsModule from "./cars.js";
@@ -72,6 +74,7 @@ import { migrateIds } from "./ids.js";
 
 startRenderer();
 setupStreetLights(world3);
+setupStars(world3);
 setupSky(scene3dModule.renderer);
 try {
   ({
@@ -183,6 +186,7 @@ window.__game = Object.assign(
   signalsModule,
   streetlightsModule,
   daytimeModule,
+  starsModule,
   ambientModule,
   audioModule,
   carsModule,
