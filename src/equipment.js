@@ -1,5 +1,6 @@
 import { G } from "./state.js";
 import { rearZone } from "./van.js";
+import { aimGap } from "./aim.js";
 import { boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
 import {
   apartmentCount,
@@ -49,12 +50,17 @@ export function ensureInventory() {
   }
   if (!G.g.splitFBT) G.g.splitFBT = [14, 10, 6];
 }
+const REAR_AIM = 0.8; // rad, kb. 45°: a raktér tárolói is ebbe esnek
 export function nearRear() {
   let dx = G.me.x - G.van.x,
     dy = G.me.y - G.van.y,
     forward = dx * Math.cos(G.van.a) + dy * Math.sin(G.van.a),
     sideways = -dx * Math.sin(G.van.a) + dy * Math.cos(G.van.a);
-  return rearZone(forward, sideways);
+  // FPS-ben csak az autó felé fordulva (a hátsó ajtóra nézve) érhető el
+  return (
+    rearZone(forward, sideways) &&
+    (G.mode != 1 || aimGap(G.me, G.angle, G.van) < REAR_AIM)
+  );
 }
 G.cargoSection = null;
 export function openCargo() {

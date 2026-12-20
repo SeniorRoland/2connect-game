@@ -71,3 +71,9 @@ test("a bal kattintás alapakció: izometrikusan mindig, FPS-ben rögzített eg�
   assert.match(text({ mode: 1 }), /Kattintás · Esc rögzítés, rögzítve alapakció/);
   assert.doesNotMatch(text({ ride: true }), /^Kattintás alapakció/m);
 });
+
+test("FPS-ben gyalog a súgó a célkeresztes ránézést írja le", () => {
+  assert.match(text({ mode: 1 }), /Célkereszt .*nézz/);
+  assert.doesNotMatch(text({ mode: 2 }), /Célkereszt/);
+  assert.doesNotMatch(text({ mode: 1, ride: true }), /Célkereszt/);
+});

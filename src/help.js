@@ -26,6 +26,11 @@ export function helpEntries(s) {
     if (iso) out.push(["W A S D", "mozgás a képernyő irányában"]);
     else out.push(["W S", "előre, hátra"], ["A D", "oldalazás"]);
     out.push(["Shift", "futás"]);
+    if (!iso)
+      out.push([
+        "Célkereszt",
+        "nézz a pontra vagy az autó hátuljára: csak a nézett objektum kezelhető",
+      ]);
     if (s.start)
       out.push(
         ["Kattintás · E", "második vég rögzítése"],
