@@ -5,14 +5,16 @@
 // szinten nincs, lassú gépen a játék magától visszavált.
 import * as THREE from "three";
 import { G } from "./state.js";
-import { mesh, sun, world3 } from "./runtime.js";
+import { hemi, mesh, sun, world3 } from "./runtime.js";
+import { applyDaytime } from "./daytime.js";
 import { onQualityChange, shadowSize } from "./quality.js";
 
 // Az árnyéktérkép legnagyobb felbontása és a fény iránya (három
 // koordinátában, mint eddig a sun.position).
 export const SHADOW_MAP = 2048;
-const SUN_DIR = new THREE.Vector3(-4, 6, 9).normalize(),
-  SUN_DIST = 30;
+// a napfény iránya a napszak szerint változik (daytime.js)
+export const SUN_DIR = new THREE.Vector3(-4, 6, 9).normalize();
+const SUN_DIST = 30;
 // A felhők magassága (világegység), a sodródás sebessége és a körpálya fele.
 export const CLOUD_H = 6,
   WIND = 0.25,
@@ -136,6 +138,8 @@ export function updateSky(now, focus, iso, scale) {
   const dt =
     previous == null ? 0 : Math.min(0.1, Math.max(0, (now - previous) / 1000));
   previous = now;
+  // ég, napfény, égbolt-fény a valós helyi idő szerint
+  const light = applyDaytime({ scene: world3, sun, hemi, sunDir: SUN_DIR });
   if (frameNo++ % SHADOW_EVERY == 0) shadows.needsUpdate = true;
   const f = shadowFrame(focus, iso, scale),
     cam = sun.shadow.camera;
@@ -163,6 +167,8 @@ export function updateSky(now, focus, iso, scale) {
     const want = cloudFade(iso);
     c.op = c.op == null ? want : c.op + (want - c.op) * Math.min(1, dt * 3);
     m.material.opacity = c.op;
+    // éjjel a felhő nem világít
+    m.material.emissiveIntensity = 0.15 + 0.85 * light.daylight;
     m.visible = c.op > 0.02;
   });
 }

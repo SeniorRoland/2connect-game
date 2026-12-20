@@ -21,6 +21,7 @@ import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { vanAllows, vanCorners } from "./collide.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
+import { clockText } from "./daytime.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
 export function vehiclePersonDistance(person, position, heading) {
@@ -239,6 +240,9 @@ export function frame(time) {
   }
   document.querySelector("header").innerHTML =
     "<strong>2Connect</strong>" +
+    '<b class="clock">' +
+    clockText() +
+    "</b>" +
     G.g.town +
     "　<b>" +
     G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length +

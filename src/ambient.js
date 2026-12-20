@@ -7,6 +7,7 @@ import { LAYOUT } from "./layout.js";
 import { roadDistance, roadHalf, roads } from "./town.js";
 import { groundH, isNewTown } from "./terrain.js";
 import { modelAt } from "./scenery.js";
+import { glowAt } from "./streetlights.js";
 import { cos, dist, sin } from "./runtime.js";
 import {
   carSignal,
@@ -414,8 +415,10 @@ export function drawSignals(near) {
       light = carSignal(p.j, p.road);
     m(0, 0, 0, 0.016, 0.016, 0.46, 0x4b5258);
     m(0.022, 0, 0.33, 0.016, 0.032, 0.13, 0x1f2326);
+    // az égő fény fénylő felület (éjjel is világít)
+    const g = glowAt(p.x, p.y, p.face);
     ["red", "yellow", "green"].forEach((c, k) =>
-      m(
+      (c == light ? g : m)(
         0.04,
         0,
         0.42 - k * 0.04,
@@ -426,10 +429,11 @@ export function drawSignals(near) {
       ),
     );
     const walk = pedGreen(p.j, p.road),
-      q = modelAt(p.x, p.y, p.ped);
+      q = modelAt(p.x, p.y, p.ped),
+      gq = glowAt(p.x, p.y, p.ped);
     q(0.02, 0, 0.2, 0.014, 0.024, 0.08, 0x1f2326);
-    q(0.036, 0, 0.245, 0.005, 0.014, 0.026, LIGHTS.red[+walk]);
-    q(0.036, 0, 0.21, 0.005, 0.014, 0.026, LIGHTS.green[+!walk]);
+    (walk ? q : gq)(0.036, 0, 0.245, 0.005, 0.014, 0.026, LIGHTS.red[+walk]);
+    (walk ? gq : q)(0.036, 0, 0.21, 0.005, 0.014, 0.026, LIGHTS.green[+!walk]);
   }
   G.lift = 0;
 }

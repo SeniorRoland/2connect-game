@@ -44,6 +44,7 @@ A tests/figures.test.mjs a tools/model-pipeline/figures.py által generált GLB-
 | M térkép az új településen                                                  | Szintárnyalat, támfal, rámpanyíl, ütközésmentes feliratok                                                                             |
 | Kereszteződésnél egy teljes lámpaciklus megfigyelése                        | Az autók pirosnál a stopvonal előtt sorban állnak, a gyalogosok csak a zebrán, gyalogos zöldnél kelnek át                              |
 | Furgonnal nekihajtás házfalnak, fának, oszlopnak, lámpának, parkoló autónak | Az autó megáll, ferdén a fal mentén csúszik; a karosszéria nem lóg bele a tárgyba                                                     |
+| `__game.G.clockOverride = new Date(2026, 11, 20, 21, 40)`, majd `null`         | Éjjel sötét ég, égő utcai lámpák fénykörrel, a toronyóra és a HUD 21:40-et mutat; `null` után a valós idő                         |
 | Régi mentés betöltése                                                       | A régi, sík település jelenik meg változatlanul                                                                                       |
 | Legalább két külön doboz D1 osztóval                                        | Az egyik ág hibája nem táplálhatja a másikat. Regressziós teszt védi                                                                  |
 

@@ -844,6 +844,11 @@ try {
     /Körülnézés|Inventori|Menü/,
     "az alsó sávban nincs statikus billentyűlista",
   );
+  // a bal felső sarokban a valós helyi idő (óó:pp)
+  const clock = await page.locator("header .clock").innerText(),
+    hhmm = await page.evaluate(() => window.__game.clockText());
+  assert.match(clock, /^\d\d:\d\d$/);
+  assert.equal(clock, hhmm);
   // súgó (petike mintájára): H kapcsolja, a helyzethez illő billentyűkkel
   const helpBox = page.locator("#help");
   assert.ok(await helpBox.isVisible(), "a súgó alapból látszik");
