@@ -39,3 +39,46 @@ test("nincs körös vezérlés állapot", () => {
   assert.equal("soft" in G, false);
   assert.equal("edge" in G, false);
 });
+
+// Panel vagy térkép bezárása után FPS-ben az egérrögzítés visszaáll.
+test("bezárás után a rögzítés visszakérése: csak felhasználói mozdulatra", async () => {
+  const { shouldResume } = await import("../src/pointer.js");
+  const ok = { relock: true, playing: true, locked: false, active: true };
+  assert.equal(shouldResume(ok), true, "kattintással bezárva");
+  assert.equal(
+    shouldResume({ ...ok, active: undefined }),
+    true,
+    "régi böngésző",
+  );
+  assert.equal(shouldResume({ ...ok, active: false }), false, "Esc, nincs jog");
+  assert.equal(
+    shouldResume({ ...ok, relock: false }),
+    false,
+    "nem volt rögzítve",
+  );
+  assert.equal(shouldResume({ ...ok, playing: false }), false, "még panel");
+  assert.equal(shouldResume({ ...ok, locked: true }), false, "már rögzített");
+});
+
+test("a panel miatti elengedés megjegyzi a visszakérést, az Esc nem", async () => {
+  const { release } = await import("../src/pointer.js");
+  const { cv } = await import("../src/state.js");
+  document.exitPointerLock = () => (document.pointerLockElement = null);
+  document.pointerLockElement = cv;
+  release(true);
+  assert.equal(G.relock, true, "panel nyílt FPS-ben");
+  document.pointerLockElement = cv;
+  release();
+  assert.equal(G.relock, false, "Esc vagy nézetváltás");
+  release(true);
+  assert.equal(G.relock, false, "rögzítés nélkül nincs mit visszakérni");
+});
+
+test("a panel bezárása (hide) visszakéri a rögzítést", async () => {
+  const { hide } = await import("../src/runtime.js");
+  let called = 0;
+  G.onResume = () => called++;
+  hide();
+  assert.equal(called, 1);
+  G.onResume = null;
+});

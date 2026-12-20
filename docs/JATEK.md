@@ -127,6 +127,6 @@ A nap árnyékot vet, az égen felhők sodródnak (FPS-ben látszanak). Lassú g
 
 ## Egér és mentés
 
-FPS-ben kattints középre. Ha a böngésző engedi a Pointer Lock használatát, a kurzor eltűnik és korlátlanul forgathatod a kamerát. Korlátozott előnézetben egy kör jelenik meg. A középtől kis távolságra folyamatos a fordulás, új kattintással megáll. A kurzor ilyenkor fizikailag elhagyhatja a játékot. A nyílbillentyűk is működnek. A megbízhatóbb rögzítéshez használd a helyi fejlesztői címet külön lapon.
+A játék FPS (belső) nézetben indul; V-vel válthatsz izometrikusra. FPS-ben kattints középre. Ha a böngésző engedi a Pointer Lock használatát, a kurzor eltűnik és korlátlanul forgathatod a kamerát. Ha FPS-ben panel (raktárképernyő, vizsgálat, kötéstálca, inventori) vagy térkép nyílik, az egér felszabadul; amikor kattintással (például a × gombbal vagy a panel egy műveletével) vagy az M billentyűvel zárod be, a rögzítés magától visszaáll (a böngésző kb. egy másodperces várakozása után). Esc-cel bezárva a böngésző nem engedi az automatikus visszaállítást, ilyenkor egy kattintás rögzít újra. Ha a böngésző tiltja a rögzítést (például beágyazott előnézetben), a nyílbillentyűkkel lehet nézelődni. A megbízhatóbb rögzítéshez használd a helyi fejlesztői címet külön lapon.
 
 A mentés automatikus, böngészőhöz és webcímhez kötött. A különböző portok, a localhost és a 127.0.0.1 külön állást használhatnak; a fejlesztői változat címe http://127.0.0.1:5173. Tiltott tárhelynél a játék használható, de az előrehaladás elveszhet. A korábbi HTML állása nem kerül át automatikusan.
