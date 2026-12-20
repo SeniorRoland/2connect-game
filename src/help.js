@@ -39,14 +39,15 @@ export function helpEntries(s) {
             ? ": felszerelés"
             : s.near.t == "H"
               ? ": vizsgálat"
-              : ": kábel indítása vagy vizsgálat"),
+              : ": kézbe vétel az inventoriból vagy vizsgálat"),
       ]);
     else if (s.hand) out.push(["E", "felszerelés a helyszínen"]);
-    else if (s.nearRear) out.push(["E", "hátsó ajtó, raktér"]);
+    else if (s.nearRear) out.push(["E", "hátsó ajtó, raktárképernyő"]);
     if (s.near?.box && !s.start) out.push(["T", "kötéstálca"]);
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
-    out.push(["I", "inventori"]);
+    out.push(["I", "inventori, más elem kézbe vétele"]);
+    if (iso) out.push(["Kattintás", "alapakció, mint az E"]);
   }
   out.push(["V", iso ? "belső nézet (FPS)" : "izometrikus nézet"]);
   if (iso)
@@ -58,7 +59,7 @@ export function helpEntries(s) {
     );
   else
     out.push(
-      ["Kattintás · Esc", "egér rögzítése · feloldása"],
+      ["Kattintás · Esc", "rögzítés, rögzítve alapakció (mint az E) · feloldás"],
       ["← → ↑ ↓", "nézelődés"],
     );
   out.push(

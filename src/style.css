@@ -43,6 +43,8 @@ strong {
   margin-right: 18px;
 }
 aside {
+  /* a panel az alsó sáv (footer) fölött: a húzás célja ne kerüljön alá */
+  z-index: 2;
   inset: 6% max(6%, (100% - 930px)/2);
   overflow: auto;
   border: 1px solid #789;
@@ -396,6 +398,70 @@ footer,
 }
 .store h3 {
   margin: 4px 0 8px;
+}
+/* Csoportok mindkét oldalon: kábelek, osztók, kötésszerelvények. */
+.group {
+  margin: 0 0 10px;
+  padding: 6px 8px 8px;
+  background: #1d3542;
+  border-left: 4px solid #3c5868;
+  border-radius: 8px;
+}
+.group[data-group="cable"] {
+  border-left-color: #f2b233;
+}
+.group[data-group="splitter"] {
+  border-left-color: #f08a3c;
+}
+.group[data-group="box"] {
+  border-left-color: #14b8ac;
+}
+.group.focus {
+  box-shadow: 0 0 0 2px #65efc5;
+}
+/* A raktárképernyőn minden csoport görgetés nélkül, egyszerre látszik. */
+.stores .slots {
+  /* széles képernyőn az osztók egy sorban; keskenyen tördel */
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 5px;
+}
+.stores .slot {
+  padding: 4px 2px 4px;
+  border-radius: 7px;
+}
+.stores .slot svg {
+  width: 30px;
+  height: 30px;
+}
+.stores .slot b {
+  font-size: 12px;
+}
+/* a típust a csoportcím mondja meg */
+.stores .slot small {
+  display: none;
+}
+.stores .slot .count {
+  font-size: 12px;
+}
+.stores .slot button {
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding: 2px 4px;
+  overflow: hidden;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stores .group {
+  margin: 0 0 6px;
+  padding: 4px 6px 6px;
+}
+.group h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d6e3ec;
 }
 .slots {
   display: grid;

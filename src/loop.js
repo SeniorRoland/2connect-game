@@ -244,14 +244,14 @@ export function frame(time) {
         (time < G.until
           ? G.notice
           : !G.g.edges.length && !G.hand
-            ? G.doorOpen && G.mode == 1 && nearRear()
-              ? "Nézz egy tárolóra • E választás"
-              : "B vagy E az autó hátuljánál • Nyisd ki a rakteret."
+            ? "B vagy E az autó hátuljánál • Raktárképernyő"
             : G.start
-              ? "E • Második vég rögzítése　X • Mégse"
+              ? "E vagy kattintás • Második vég rögzítése　X • Mégse"
               : G.hand
-                ? "E • Felszerelés a helyszínen"
-                : "O • Útmutató és új játék");
+                ? "E vagy kattintás • Felszerelés a helyszínen"
+                : G.near && G.near.t != "H"
+                  ? "E vagy kattintás • Kézbe vétel az inventoriból"
+                  : "O • Útmutató és új játék");
   // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
   // helyzethez illő billentyűlista a H súgóban van); ha nincs ilyen, eltűnik.
   const actionText =
@@ -269,13 +269,15 @@ export function frame(time) {
                 : "") +
               (G.start ? "X　Kábel megszakítása　 " : "") +
               (G.near
-                ? "E　" + G.near.id + (G.near.box ? "　 T　Kötéstálca" : "")
+                ? (G.mode == 2 ? "E/Kattintás　" : "E　") +
+                  G.near.id +
+                  (G.near.box ? "　 T　Kötéstálca" : "")
                 : "") +
               (G.mode == 1 && !G.ride && G.view == "play"
                 ? G.soft
-                  ? "　 Kattintás　Megállítás"
+                  ? "　 Kattintás　Akció, megállítás"
                   : document.pointerLockElement === cv
-                    ? "　 Esc　Kurzor"
+                    ? "　 Kattintás　Akció　 Esc　Kurzor"
                     : "　 Kattintás　Egér rögzítése"
                 : "")
           ).trim(),

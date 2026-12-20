@@ -52,6 +52,21 @@ export function slotList(g, side, only = null) {
   return out;
 }
 
+// A raktárképernyő csoportjai, mindkét oldalon azonos sorrendben:
+// kábelek, osztók, kötésszerelvények (kötődobozok).
+export const GROUPS = [
+  ["cable", "Kábelek"],
+  ["splitter", "Osztók"],
+  ["box", "Kötésszerelvények"],
+];
+export function slotGroups(g, side) {
+  return GROUPS.map(([key, title]) => ({
+    key,
+    title,
+    slots: slotList(g, side, key),
+  }));
+}
+
 // A kézben levő eszköz slotjának azonosítója (kiemeléshez).
 export function slotOfHand(hand, tool) {
   if (hand == "Doboz") return "KD";

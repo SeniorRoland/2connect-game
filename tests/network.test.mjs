@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { installDom } from "./dom-shim.mjs";
 
 installDom();
-const { G } = await import("../src/state.js");
+const { G, ui } = await import("../src/state.js");
+const slots = await import("../src/slots.js");
 const town = await import("../src/town.js");
 const network = await import("../src/network.js");
 const equipment = await import("../src/equipment.js");
@@ -507,7 +508,7 @@ function inventorySetup() {
   const g = G.g;
   return {
     g,
-    ...bound(g, network, equipment, trayModule),
+    ...bound(g, network, equipment, trayModule, slots),
     setHand: (h) => (G.hand = h),
     getHand: () => G.hand,
     setNear: (id) => (G.near = network.node(id)),
@@ -764,50 +765,110 @@ test("A szerelő arca finoman fordul be, a rövidebb irányba", () => {
   let b = turnToward((170 * Math.PI) / 180, (-170 * Math.PI) / 180, 0.05);
   assert.ok(Math.abs(wrap(b)) > (170 * Math.PI) / 180);
 });
-// 6. szakasz: helyzetfüggő E és kábelválasztás
-test("Üres kézzel E: egyetlen kábeltípusnál azonnal indul a kábel", () => {
+// 6. szakasz: helyzetfüggő E, kézbe vétel az inventoriból, utántöltés
+test("Üres kézzel aknánál vagy oszlopnál E: az inventori nyílik, onnan kell kézbe venni", () => {
+  let a = inventorySetup();
+  a.g.carried.boxes[0] = 2;
+  a.setNear("O1");
+  a.act();
+  assert.equal(G.view, "pick");
+  assert.equal(a.getHand(), "");
+  assert.ok(!a.node("O1").box, "üres kézzel nem épít");
+  // a kézbe vétel csak kézbe ad, nem szerel fel
+  a.equip("box", 0);
+  assert.equal(a.getHand(), "Doboz");
+  assert.ok(!a.node("O1").box);
+  assert.equal(a.g.carried.boxes[0], 2);
+});
+test("Kézben levő eszközt használ, lerakás után a következő azonos elem kerül kézbe", () => {
+  let a = inventorySetup();
+  a.g.carried.boxes[0] = 2;
+  a.equip("box", 0);
+  a.setNear("O1");
+  a.act();
+  assert.equal(a.node("O1").box, true);
+  assert.equal(a.g.carried.boxes[0], 1);
+  assert.equal(a.getHand(), "Doboz", "utántöltés az inventoriból");
+  assert.notEqual(G.view, "pick");
+  const pit = a.g.nodes.find((n) => n.t == "A" && !n.box);
+  a.setNear(pit.id);
+  a.act();
+  assert.equal(pit.box, true);
+  assert.equal(a.g.carried.boxes[0], 0);
+  assert.equal(a.getHand(), "", "elfogyott: üres a kéz");
+});
+test("Kábel lerakása után azonos kábel kerül kézbe, amíg van az inventoriban", () => {
   let a = inventorySetup();
   a.g.carried.cables = [0, 0, 2, 0];
   a.setNear("KP");
   a.act();
-  assert.equal(a.getStart(), "KP");
-  assert.equal(a.getHand(), "Kábel 2×6");
-  assert.equal(a.g.tool, 2);
-});
-test("Üres kézzel E: több kábeltípusnál a kábelválasztó nyílik, nem indul kábel", () => {
-  let a = inventorySetup();
-  a.g.carried.cables = [1, 0, 2, 0];
-  a.setNear("KP");
-  a.act();
+  assert.equal(G.view, "pick", "üres kézzel nem indul azonnal kábel");
   assert.equal(a.getStart(), null);
-  assert.equal(a.getHand(), "");
-  assert.equal(G.view, "chooser");
-  // a választóból indítva a kábel a közeli pontról indul
-  a.equipAndAct("cable", 0);
+  a.equip("cable", 2);
+  a.act();
   assert.equal(a.getStart(), "KP");
-  assert.equal(a.getHand(), "Kábel 1×1");
+  a.setNear("O1");
+  a.act();
+  assert.equal(a.g.edges.length, 1);
+  assert.equal(a.getHand(), "Kábel 2×6");
+  assert.equal(a.g.carried.cables[2], 1);
+  a.act();
+  assert.equal(a.getStart(), "O1");
+  a.setNear("H1");
+  a.act();
+  assert.equal(a.g.edges.length, 2);
+  assert.equal(a.g.carried.cables[2], 0);
+  assert.equal(a.getHand(), "");
 });
-test("Üres kézzel E: háznál, betáplálatlan pontnál vagy kábel nélkül vizsgálat", () => {
+test("Más elem kézbe vétele az inventoriból cseréli a kézben levőt", () => {
+  let a = inventorySetup();
+  a.g.carried.cables = [1, 0, 0, 0];
+  a.g.carried.boxes[0] = 1;
+  a.equip("box", 0);
+  a.showCarried();
+  assert.equal(G.view, "inventory");
+  a.equip("cable", 0);
+  assert.equal(a.getHand(), "Kábel 1×1");
+  a.setNear("O1");
+  a.act();
+  assert.ok(!a.node("O1").box, "a kábelt használja, nem a dobozt");
+});
+test("Üres kézzel E: háznál, használható eszköz nélkül vizsgálat", () => {
   let a = inventorySetup();
   a.g.carried.cables = [0, 1, 0, 0];
-  for (const id of ["H4", "O1"]) {
-    a.setNear(id);
-    a.act();
-    assert.equal(a.getStart(), null, id);
-    assert.equal(G.view, "node", id);
-  }
+  a.setNear("H4");
+  a.act();
+  assert.equal(G.view, "node");
+  // betáplálatlan oszlopnál kábel nem indítható, doboz nincs: vizsgálat
+  a.setNear("O1");
+  a.act();
+  assert.equal(G.view, "node");
   a.g.carried.cables = [0, 0, 0, 0];
   a.setNear("KP");
   a.act();
   assert.equal(G.view, "node");
 });
-test("E az autó hátuljánál, pont nélkül: kinyitja a hátsó ajtót", () => {
+test("A kézbe vételi inventori csoportosít, és a pont vizsgálata is elérhető", () => {
+  let a = inventorySetup();
+  a.g.carried.boxes[0] = 1;
+  a.g.carried.splitters[0][0] = 1;
+  a.setNear("O1");
+  a.act();
+  const html = ui.innerHTML;
+  assert.match(html, /Kábelek/);
+  assert.match(html, /Osztók/);
+  assert.match(html, /Kötésszerelvények/);
+  assert.match(html, /data-action="inspectNear"/);
+  assert.match(html, /data-dbl="equip"[^>]*data-args='\["box",0\]'/);
+  assert.doesNotMatch(html, /data-dbl="equip"[^>]*data-args='\["splitter"/);
+});
+test("E az autó hátuljánál, pont nélkül: kinyitja a hátsó ajtót és a raktárképernyőt", () => {
   let a = inventorySetup();
   a.setDoor(false);
   G.mode = 1;
   a.useKey();
   assert.equal(G.doorOpen, true);
-  // nyitott ajtónál izometrikusan a raktérpanel nyílik, nem zárja be
+  assert.equal(G.view, "bag", "FPS-ben is az egyetlen raktárképernyő nyílik");
   G.mode = 2;
   a.useKey();
   assert.equal(G.doorOpen, true);
@@ -817,6 +878,51 @@ test("E az autó hátuljánál, pont nélkül: kinyitja a hátsó ajtót", () =>
   a.g.carried.cables = [0, 0, 0, 0];
   a.useKey();
   assert.equal(G.view, "node");
+});
+test("Raktárképernyő: két oldal, mindkettőn kábelek, osztók, kötésszerelvények", () => {
+  let a = inventorySetup();
+  G.mode = 1;
+  a.inventory("splitter");
+  const html = ui.innerHTML;
+  for (const side of ["stock", "carried"]) {
+    const part = html.split('data-store="' + side + '"')[1];
+    assert.match(part, /data-group="cable"[\s\S]*data-group="splitter"[\s\S]*data-group="box"/);
+  }
+  // minden slot látszik, a célzott csoport kiemelve
+  assert.equal(html.match(/class="slot[ "]/g).length, 22);
+  assert.match(html, /class="group focus" data-group="splitter"/);
+  const groups = a.slotGroups(a.g, "stock");
+  assert.deepEqual(
+    groups.map((g) => [g.key, g.title, g.slots.length]),
+    [
+      ["cable", "Kábelek", 4],
+      ["splitter", "Osztók", 6],
+      ["box", "Kötésszerelvények", 1],
+    ],
+  );
+});
+test("Mozgatás a raktér és az inventori között mindkét irányban", () => {
+  let a = inventorySetup();
+  const stock = a.g.stock[1],
+    boxes = a.g.boxes,
+    fbt = a.g.splitFBT[2];
+  a.dropSlot(["cable", 1, 0], "stock", "carried");
+  a.dropSlot(["box", 0, 0], "stock", "carried");
+  a.dropSlot(["splitter", 2, 1], "stock", "carried");
+  assert.equal(a.g.stock[1], stock - 1);
+  assert.equal(a.g.carried.cables[1], 1);
+  assert.equal(a.g.boxes, boxes - 1);
+  assert.equal(a.g.carried.boxes[0], 1);
+  assert.equal(a.g.splitFBT[2], fbt - 1);
+  assert.equal(a.g.carried.splitters[1][2], 1);
+  assert.equal(G.view, "bag", "a képernyő nyitva marad");
+  a.dropSlot(["cable", 1, 0], "carried", "stock");
+  a.dropSlot(["splitter", 2, 1], "carried", "stock");
+  assert.equal(a.g.stock[1], stock);
+  assert.equal(a.g.splitFBT[2], fbt);
+  // ugyanarra az oldalra ejtve nem mozdul
+  a.dropSlot(["box", 0, 0], "carried", "carried");
+  assert.equal(a.g.carried.boxes[0], 1);
 });
 
 test("Pászma–pászma húzás: a szabad szálpárok 1:1-ben kötődnek, egy visszavonással", () => {
