@@ -27,7 +27,20 @@ export const CAR = {
 const CAR_LEN = CAR.L,
   CAR_HALF = CAR.W,
   CRUISE = 0.9,
-  EDGE = 14;
+  EDGE = 14,
+  // követés: FOLLOW középtávolságon belül megáll, FOLLOW + SLOW-tól lassít
+  FOLLOW = 1.45,
+  SLOW = 0.6,
+  // a rendőrautók aránya
+  POLICE = 0.2;
+// A kocsi kinézete: sofőr és 1–2 hátsó utas, néha rendőrautó. A szélen
+// visszaérkező kocsi újat kap (look: a cars.js ebből tudja, hogy újraépítse).
+function dress(car) {
+  car.police = Math.random() < POLICE;
+  car.riders = 2 + (Math.random() < 0.5 ? 1 : 0);
+  car.look = (car.look || 0) + 1;
+  return car;
+}
 // A kocsi magassága és bólintása a lejtőn: a talaj az első és a hátsó
 // tengelynél (a three-beli +y körüli negatív szög emeli az orrot, mint a
 // szerelőautónál).
@@ -65,7 +78,8 @@ const roadLength = (road) =>
       i ? sum + Math.hypot(p[0] - road[i - 1][0], p[1] - road[i - 1][1]) : 0,
     0,
   );
-// Jobb kéz szabály: a menetirány szerinti jobb sáv közepe.
+// Jobb kéz szabály: a menetirány szerinti jobb sáv közepe. A rajzon a világ
+// y tengelye tükrözött (three y = −y), így a jobb oldal a bal normál felé esik.
 export function lanePoint(road, t, dir) {
   const position = Math.max(0, Math.min(1, t)) * (road.length - 1),
     index = Math.min(road.length - 2, Math.floor(position)),
@@ -75,7 +89,7 @@ export function lanePoint(road, t, dir) {
     dx = bx - ax,
     dy = by - ay,
     length = Math.hypot(dx, dy) || 1,
-    offset = (-dir * roadHalf) / 2;
+    offset = (dir * roadHalf) / 2;
   return {
     x: ax + dx * f - (dy / length) * offset,
     y: ay + dy * f + (dx / length) * offset,
@@ -127,16 +141,18 @@ function resetAmbient() {
     const road = through[i % through.length],
       dir = i % 2 ? -1 : 1,
       t = [0.15, 0.6, 0.85, 0.35][i];
-    G.traffic.push({
-      i,
-      road,
-      dir,
-      t,
-      speed: CRUISE,
-      cruise: CRUISE * (0.85 + 0.1 * i),
-      color: 5 + i,
-      ...lanePoint(roads()[road], t, dir),
-    });
+    G.traffic.push(
+      dress({
+        i,
+        road,
+        dir,
+        t,
+        speed: CRUISE,
+        cruise: CRUISE * (0.85 + 0.1 * i),
+        color: 5 + i,
+        ...lanePoint(roads()[road], t, dir),
+      }),
+    );
   }
   for (const f of fountains())
     for (let k = 0; k < 7; k++) {
@@ -161,20 +177,28 @@ export const fountains = () =>
 
 export function stepTraffic(dt) {
   const list = G.traffic,
-    blockedBy = (a, b) => ahead(a, b, 0.95);
+    reach = FOLLOW + SLOW,
+    blockedBy = (a, b) => ahead(a, b, reach);
   for (const car of list) {
     const byPlayer =
         (!G.ride && inPath(car, G.me, 0.85, 0.14)) ||
         inPath(car, G.van, 0.95, 0.24),
-      stop =
-        byPlayer ||
-        list.some(
-          (o) =>
-            o !== car &&
-            blockedBy(car, o) &&
-            !(blockedBy(o, car) && car.i < o.i),
-        ),
-      target = stop ? 0 : car.cruise;
+      // a legközelebbi előtte haladó kocsi távolsága (kölcsönös takarásnál
+      // a kisebb sorszámú mehet)
+      gap = Math.min(
+        Infinity,
+        ...list
+          .filter(
+            (o) =>
+              o !== car &&
+              blockedBy(car, o) &&
+              !(blockedBy(o, car) && car.i < o.i),
+          )
+          .map((o) => local(car, o).u),
+      ),
+      target = byPlayer
+        ? 0
+        : car.cruise * Math.max(0, Math.min(1, (gap - FOLLOW) / SLOW));
     // dudál és szitkozódik, amikor miatta kell megállnia (álló helyzetben
     // néhány másodpercenként újra)
     car.sayT = Math.max(0, (car.sayT || 0) - dt);
@@ -202,6 +226,7 @@ export function stepTraffic(dt) {
       const through = throughRoads();
       car.road = through[(through.indexOf(car.road) + 1) % through.length];
       car.t = car.dir > 0 ? 0 : 1;
+      dress(car);
     }
     Object.assign(car, lanePoint(roads()[car.road], car.t, car.dir));
   }

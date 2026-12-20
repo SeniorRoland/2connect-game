@@ -98,7 +98,8 @@ function terraceWall([x0, y0, x1, y1]) {
     side = probe(0.2) < probe(-0.2) ? 1 : -1,
     lo = Math.min(probe(0.2), probe(-0.2)),
     hi = Math.max(probe(0.2), probe(-0.2)),
-    off = side * 0.07;
+    // a fal 0,006-tal a magasabb terasz alá nyúlik (nem villódzik vele)
+    off = side * (0.07 - 0.006);
   stoneWall(
     x0 + (alongX ? 0 : off),
     y0 + (alongX ? off : 0),
@@ -151,13 +152,23 @@ function rampSides(r) {
       const t0 = i / n,
         t1 = (i + 1) / n,
         [x, y] = f.point((t0 + t1) / 2, s),
-        out = f.alongY ? groundH(x + s * 0.15, y) : groundH(x, y + s * 0.15),
+        // a szomszéd terasz a szakasz mindkét végén (a szinthatár a szakaszon
+        // belülre is eshet: ott a magasabbik takarandó)
+        outs = [t0 + 0.002, t1 - 0.002].map((t) => {
+          const [px, py] = f.point(t, s);
+          return f.alongY
+            ? groundH(px + s * 0.15, py)
+            : groundH(px, py + s * 0.15);
+        }),
+        out = Math.max(...outs),
         top = Math.max(f.h(t0), f.h(t1)),
         bottom = Math.min(f.h(t0), f.h(t1)),
-        lo = Math.min(out, bottom) - 0.01,
+        lo = Math.min(...outs, bottom) - 0.01,
         hi = out > top + 0.01 ? out + 0.045 : top + 0.09;
-      const cx = f.alongY ? x + s * 0.07 : x,
-        cy = f.alongY ? y : y + s * 0.07,
+      // a kő 0,006-tal a rámpába nyúlik: a lapja így nem esik egy síkba a
+      // terasz zöld oldalával (villódzott, a zöld áttűnt a köveken)
+      const cx = f.alongY ? x + s * (0.07 - 0.006) : x,
+        cy = f.alongY ? y : y + s * (0.07 - 0.006),
         a = f.alongY ? 0.07 : f.len / n / 2,
         b = f.alongY ? f.len / n / 2 : 0.07,
         rows = Math.max(1, Math.round((hi - lo) / ROW));
@@ -215,6 +226,25 @@ function drawRamp(r) {
   lay(shoulderHalf, 0, SHOULDER);
   lay(roadHalf + 0.05, CURB_TOP, CURB);
   lay(roadHalf, ASPHALT_TOP, ASPHALT);
+  // Szaggatott felezővonal a lejtőn, mint a sík úton (0,25 vonal, 0,5 hézag).
+  const dashes = Math.round(f.len / 0.75);
+  for (let k = 0; k < dashes; k++) {
+    const t = (k + 0.5) / dashes,
+      [dx, dy] = f.point(t, 0),
+      half = Math.hypot(0.125, (rise * 0.125) / f.len);
+    put(
+      dx,
+      dy,
+      f.h(t) + MARK_TOP - 0.004,
+      f.alongY ? 0.009 : half,
+      f.alongY ? half : 0.009,
+      0.004,
+      MARK,
+      0,
+      f.alongY ? -slope : 0,
+      f.alongY ? 0 : -slope,
+    );
+  }
 }
 // Lépcső: 6 fok, a fokok teteje a rámpa vonalát követi; világos élkővel.
 function drawStairs(r) {
@@ -249,6 +279,56 @@ function drawStairs(r) {
 export const CURB_TOP = 0.004,
   ASPHALT_TOP = 0.008,
   MARK_TOP = 0.012;
+// Egy útszakasz rámpán kívüli része: [ax, ay, bx, by, toldásA, toldásB]. A
+// rámpába nyúló végét a rámpa szélén elvágja, és ott nem toldja meg (a felső
+// végen a sík útdarab különben a lejtő fölé lógott, a rámpa „alá futott”).
+// A közepével rámpán álló szakaszt a drawRamp rajzolja (null).
+function offRamp(ax, ay, bx, by, extend) {
+  if (rampAt((ax + bx) / 2, (ay + by) / 2)) return null;
+  for (const r of LAYOUT.ramps) {
+    const [x0, y0, x1, y1] = r.rect;
+    let t0 = 0,
+      t1 = 1;
+    for (const [p, d, lo, hi] of [
+      [ax, bx - ax, x0, x1],
+      [ay, by - ay, y0, y1],
+    ]) {
+      if (Math.abs(d) < 1e-12) {
+        if (p <= lo || p >= hi) t1 = -1;
+        continue;
+      }
+      let s0 = (lo - p) / d,
+        s1 = (hi - p) / d;
+      if (s0 > s1) [s0, s1] = [s1, s0];
+      t0 = Math.max(t0, s0);
+      t1 = Math.min(t1, s1);
+    }
+    if (t1 <= t0) continue;
+    const at = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
+    return t0 > 0
+      ? [ax, ay, ...at(t0), extend, 0]
+      : [...at(t1), bx, by, 0, extend];
+  }
+  return [ax, ay, bx, by, extend, extend];
+}
+// Szakasz kockája a két végén külön toldással.
+function segment(ax, ay, bx, by, ea, eb, h, half, l, color) {
+  const len = Math.hypot(bx - ax, by - ay),
+    ux = (bx - ax) / len,
+    uy = (by - ay) / len,
+    mx = (ax + bx) / 2 + (ux * (eb - ea)) / 2,
+    my = (ay + by) / 2 + (uy * (eb - ea)) / 2;
+  put(
+    mx,
+    my,
+    groundH((ax + bx) / 2, (ay + by) / 2) + h,
+    (len + ea + eb) / 2,
+    half,
+    l,
+    color,
+    Math.atan2(uy, ux),
+  );
+}
 // Utak: járda, világos szegélysáv, aszfalt és felezővonal a terep magasságán.
 // A rámpán levő szakaszokat a drawRamp rajzolja.
 function roadCubes() {
@@ -259,21 +339,8 @@ function roadCubes() {
   ])
     for (const road of LAYOUT.roads)
       for (let i = 1; i < road.length; i++) {
-        const [x, y] = road[i - 1],
-          [xx, yy] = road[i],
-          mx = (x + xx) / 2,
-          my = (y + yy) / 2;
-        if (rampAt(mx, my)) continue;
-        put(
-          mx,
-          my,
-          groundH(mx, my) + h,
-          Math.hypot(xx - x, yy - y) / 2 + 0.06,
-          half,
-          0.012,
-          color,
-          Math.atan2(yy - y, xx - x),
-        );
+        const part = offRamp(...road[i - 1], ...road[i], 0.06);
+        if (part) segment(...part, h, half, 0.012, color);
       }
   for (const road of LAYOUT.roads)
     for (let i = 1; i < road.length; i += 3) {
@@ -281,24 +348,16 @@ function roadCubes() {
         [xx, yy] = road[i],
         mx = (x + xx) / 2,
         my = (y + yy) / 2;
+      const part = offRamp(x, y, xx, yy, 0);
       if (
-        rampAt(mx, my) ||
+        !part ||
         LAYOUT.roads.some(
           (other) =>
             other !== road && roadDistance(mx, my, other) < roadHalf + 0.16,
         )
       )
         continue;
-      put(
-        mx,
-        my,
-        groundH(mx, my) + MARK_TOP - 0.004,
-        Math.hypot(xx - x, yy - y) / 2,
-        0.009,
-        0.004,
-        MARK,
-        Math.atan2(yy - y, xx - x),
-      );
+      segment(...part, MARK_TOP - 0.004, 0.009, 0.004, MARK);
     }
 }
 // Két tengelyirányú téglalap távolsága.
@@ -362,7 +421,7 @@ let statics,
 function put(x, y, h, a, b, l, col, r = 0, tx = 0, ty = 0) {
   statics.push([x, y, h, a, b, l, col, r, reach, tx, ty, solid]);
 }
-function staticCubes() {
+export function staticCubes() {
   if (statics) return statics;
   statics = [];
   reach = Infinity;

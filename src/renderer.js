@@ -463,17 +463,20 @@ export function scene() {
   const meH = groundH(G.me.x, G.me.y);
   // Csak a szerelő előtt (a kamera felé) álló, a látósugárba nyúló tárgy
   // takar; a mögötte levő nem (occlusion.js). Kerek és téglalap alapú tárgy.
+  // a sugár a szereplő testmagasságából indul: a csak a lábát takaró tárgy
+  // nem lesz áttetsző
   const sight = { u, v, t, r },
-    margin = G.ride ? 0.38 : 0.13;
+    margin = G.ride ? 0.38 : 0.13,
+    body = G.ride ? 0.12 : 0.16;
   function blocks(x, y, radius, h) {
     if (!iso) return false;
     h += groundH(x, y) - meH;
-    return sightBlockedRound(G.me, sight, x, y, radius, h, margin);
+    return sightBlockedRound(G.me, sight, x, y, radius, h, margin, body);
   }
   function blocksBox(box, h) {
     if (!iso) return false;
     h += groundH(box[0], box[1]) - meH;
-    return sightBlocked(G.me, sight, box, h, margin);
+    return sightBlocked(G.me, sight, box, h, margin, body);
   }
   G.lift = 0;
   const newTown = isNewTown();

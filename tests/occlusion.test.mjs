@@ -77,3 +77,24 @@ test("az oldalt, a szerelő szélénél álló oszlop takar, a távolabbi nem", 
     false,
   );
 });
+
+test("fal mellett haladva az oldalt álló épület nem takar (az oldalsó sugár a falban indulna)", () => {
+  // a ház tengelyei a nézet (u, v) irányaiba állnak; a szerelő 0,05-re a
+  // ház oldalfalától, a ház oldalt (a látósugárra merőlegesen) van
+  const { u, v } = view(0),
+    n = [v, -u],
+    box = [0.55 * n[0], 0.55 * n[1], Math.PI / 4, 0.5, 0.5];
+  assert.equal(sightBlocked(me, view(0), box, H, W), false);
+});
+
+test("csak a lábat takaró alacsony tárgy nem tesz áttetszővé, a testet takaró igen", () => {
+  const { u, v } = view(0);
+  // közvetlenül a szerelő előtt (a kamera felé) álló alacsony kerítés
+  const low = [-0.3 * u, -0.3 * v, 0, 0.1, 0.1];
+  assert.equal(sightBlocked(me, view(0), low, 0.08, W, 0.16), false);
+  assert.equal(sightBlocked(me, view(0), low, 0.4, W, 0.16), true);
+  assert.equal(
+    sightBlockedRound(me, view(0), -0.3 * u, -0.3 * v, 0.1, 0.08, W, 0.16),
+    false,
+  );
+});

@@ -16,17 +16,19 @@ function origins(me, view, margin) {
 }
 
 // A látósugár belépése a tárgyba (s, vízszintes út) a magasság alatt marad-e.
-const under = (enter, view, h) =>
-  Math.max(0, enter) * view.t < (h + 0.04) * view.r;
+// A sugár a szereplő testmagasságából (body, a talajtól) indul: a csak a
+// lábát takaró alacsony tárgy nem teszi áttetszővé.
+const under = (enter, view, h, body = 0) =>
+  body + Math.max(0, enter) * (view.t / view.r) < h + 0.04;
 
 // Elforgatott téglalap alapú tárgy: [x, y, a, hu, hv] (középpont, irány, fél
 // méretek, mint a BUILDING_FOOTPRINT / PROP_FOOTPRINT).
-export function sightBlocked(me, view, [x, y, a, hu, hv], h, margin) {
+export function sightBlocked(me, view, [x, y, a, hu, hv], h, margin, body = 0) {
   const ca = Math.cos(a),
     sa = Math.sin(a),
     dx = -view.u * ca - view.v * sa,
     dy = view.u * sa - view.v * ca;
-  return origins(me, view, margin).some(([px, py]) => {
+  return origins(me, view, margin).some(([px, py], k) => {
     const ox = (px - x) * ca + (py - y) * sa,
       oy = -(px - x) * sa + (py - y) * ca;
     let t0 = -Infinity,
@@ -45,18 +47,21 @@ export function sightBlocked(me, view, [x, y, a, hu, hv], h, margin) {
       t0 = Math.max(t0, s0);
       t1 = Math.min(t1, s1);
     }
-    return t0 <= t1 && t1 > 0 && under(t0, view, h);
+    // az oldalsó sugár a tárgyban nem indulhat: ilyenkor a tárgy a szereplő
+    // mellett áll (pl. a fal mentén halad), nem előtte
+    if (k && t0 < 0) return false;
+    return t0 <= t1 && t1 > 0 && under(t0, view, h, body);
   });
 }
 
 // Kerek alapú tárgy (fa lombja, oszlop, akna): középpont és sugár. A szerelő
 // szélessége itt folytonos: a tárgy a szerelő legközelebbi széléhez mér.
-export function sightBlockedRound(me, view, x, y, radius, h, margin) {
+export function sightBlockedRound(me, view, x, y, radius, h, margin, body = 0) {
   const ex = x - me.x,
     ey = y - me.y,
     along = -ex * view.u - ey * view.v,
     side = Math.max(0, Math.abs(ex * view.v - ey * view.u) - margin);
   if (side >= radius) return false;
   const q = Math.sqrt(radius * radius - side * side);
-  return along + q > 0 && under(along - q, view, h);
+  return along + q > 0 && under(along - q, view, h, body);
 }

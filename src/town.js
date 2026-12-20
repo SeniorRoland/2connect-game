@@ -4,6 +4,8 @@ import { pick } from "./state.js";
 import { init } from "./runtime.js";
 import {
   BUILDING_FOOTPRINT,
+  BUILDING_SOLID,
+  PANEL_STAIRS,
   LAYOUT,
   PROP_FOOTPRINT,
   lotSize,
@@ -160,11 +162,18 @@ export function solidBoxes() {
       lot.x,
       lot.y,
       lotFacing(i),
-      ...BUILDING_FOOTPRINT[lot.kind],
+      ...BUILDING_SOLID[lot.kind],
     ]),
     ...LAYOUT.props
       .filter((p) => SOLID_PROPS.includes(p.type))
       .map((p) => [p.x, p.y, p.a, ...PROP_FOOTPRINT[p.type]]),
+    // a panelházak utcai lépcsőháza
+    ...LAYOUT.lots.flatMap((lot, i) => {
+      if (lot.kind != "panel") return [];
+      const a = lotFacing(i),
+        [cu, hu, hv] = PANEL_STAIRS;
+      return [[lot.x + cu * Math.cos(a), lot.y + cu * Math.sin(a), a, hu, hv]];
+    }),
   ]);
 }
 // A pont távolsága a legközelebbi szilárd alapterülettől; belül negatív (a

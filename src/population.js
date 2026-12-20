@@ -2,7 +2,7 @@ import { G } from "./state.js";
 import { VAN } from "./van.js";
 import { roadHalf, roads, shoulderHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
-import { LEVEL_H } from "./layout.js";
+import { LAYOUT, LEVEL_H } from "./layout.js";
 import { cos, dist, sin } from "./runtime.js";
 import { modelAt } from "./scenery.js";
 
@@ -43,6 +43,33 @@ export function clearPath(p, self) {
     )
   );
 }
+// Kutyák színe (bunda, világosabb folt) a petike-a-parkban mintájára.
+const DOGS = [
+  [0xc68642, 0x8a5a2b],
+  [0x2b2b2b, 0xf0f0f0],
+  [0xe6c27a, 0xb08850],
+  [0xffffff, 0x8a5a2b],
+];
+// Padon ülők (a petike npcs.js „sit” szereplői): két véletlen padon egy-egy
+// ember az ülőlap közepén, háttal a háttámlának (a pad helyi +v oldala).
+function seatPeople() {
+  if (!isNewTown()) return;
+  const benches = LAYOUT.props.filter((p) => p.type == "bench");
+  for (let k = 0; k < 2 && benches.length; k++) {
+    const b = benches.splice(Math.floor(Math.random() * benches.length), 1)[0];
+    G.people.push({
+      kind: 0,
+      sit: true,
+      x: b.x + 0.01 * sin(b.a),
+      y: b.y - 0.01 * cos(b.a),
+      heading: b.a - Math.PI / 2,
+      dir: 1,
+      speed: 0,
+      pause: 0,
+      moving: false,
+    });
+  }
+}
 export function walk(dt) {
   if (G.populationMap !== G.g) {
     G.populationMap = G.g;
@@ -56,6 +83,9 @@ export function walk(dt) {
         speed: [0.21, 0.26, 0.18, 0.29, 0.22, 0.19][i],
         pause: 0,
       };
+      // két sétáló pórázon kutyát vezet
+      if (i == 0 || i == 4)
+        o.dog = { color: DOGS[Math.floor(Math.random() * DOGS.length)] };
       for (let t of [0.35, 0.45, 0.55, 0.65, 0.25, 0.75]) {
         o.t = t;
         Object.assign(o, sidewalkPoint(roads()[o.road], t, o.side));
@@ -65,10 +95,12 @@ export function walk(dt) {
         }
       }
     }
+    seatPeople();
   }
   if (G.view != "play") return;
   for (let o of G.people) {
     o.moving = false;
+    if (o.sit) continue;
     if ((o.pause -= dt) > 0) continue;
     let road = roads()[o.road],
       length = road.reduce(
@@ -89,13 +121,80 @@ export function walk(dt) {
     }
   }
 }
+// Pórázon vezetett kutya a sétáló helyi koordinátáiban (u előre, v balra):
+// a gazdi előtt, oldalt; a póráz kis belógással a kézből a nyakörvig.
+const DOG_AT = [0.3, -0.1];
+function leashDog(o, t, i) {
+  const a = (o.heading || 0) + (o.dir < 0 ? Math.PI : 0),
+    [du, dv] = DOG_AT,
+    x = o.x + du * cos(a) - dv * sin(a),
+    y = o.y + du * sin(a) + dv * cos(a),
+    step = o.moving ? 0.03 * sin(t * 9 + i) : 0,
+    [fur, patch] = o.dog.color;
+  G.lift = groundH(x, y);
+  animal(modelAt(x, y, a), 0.06, step, t, fur, patch);
+  const m = modelAt(o.x, o.y, a),
+    from = [0.03, -0.075, 0.145],
+    to = [du + 0.06 + 0.03, dv, 0.06 + 0.07];
+  G.lift = groundH(o.x, o.y);
+  for (let k = 0; k < 7; k++) {
+    const f = (k + 0.5) / 7,
+      p = from.map((v, j) => v + (to[j] - v) * f);
+    m(
+      p[0],
+      p[1],
+      p[2] - 0.03 * Math.sin(f * Math.PI),
+      0.012,
+      0.003,
+      0.004,
+      0x7a2e2e,
+    );
+  }
+}
+// Négylábú (macska, kutya): h a törzs magassága, k a bunda, light a has.
+function animal(m, h, step, t, k, light) {
+  for (let s of [-1, 1])
+    for (let q of [-1, 1])
+      m(q * (h * 0.77 + s * step * 0.45), s * 0.03, 0.009, 0.014, 0.012, h, k);
+  m(0, 0, h, h * 1.17, 0.045, 0.067, k);
+  m(-0.025, 0, h + 0.008, h * 0.45, 0.048, 0.022, light);
+  m(h, 0, h + 0.04, 0.044, 0.045, 0.077, k);
+  for (let s of [-1, 1]) {
+    m(h, s * 0.031, h + 0.11, 0.017, 0.013, 0.028, 0x50342b);
+    m(h + 0.045, s * 0.023, h + 0.081, 0.005, 0.007, 0.009, 0x201e23);
+  }
+  m(h + 0.055, 0, h + 0.045, 0.023, 0.024, 0.027, 0xffdfbf);
+  m(h + 0.078, 0, h + 0.06, 0.008, 0.012, 0.01, 0x292529);
+  m(
+    -h * 1.22,
+    0.025 * sin(t * 6),
+    h + 0.04,
+    0.015,
+    0.014,
+    h > 0.08 ? 0.062 : 0.103,
+    k,
+  );
+}
 export function life(t) {
   for (let [i, o] of G.people.entries()) {
     let { x, y, kind } = o,
       m = modelAt(x, y, (o.heading || 0) + (o.dir < 0 ? Math.PI : 0)),
       step = o.moving ? 0.03 * sin(t * 7 + i) : 0;
+    if (o.dog) leashDog(o, t, i);
     G.lift = groundH(x, y);
     let k = kind == 1 ? 0xdf8734 : 0x935335;
+    if (!kind && o.sit) {
+      // ülő kockás figura (csak sikertelen modellbetöltésnél)
+      if (!G.figuresFailed) continue;
+      const shirt = [0xd84350, 0x697ada][i % 2];
+      for (let s of [-1, 1]) {
+        m(0.05, 0.031 * s, 0.085, 0.05, 0.024, 0.024, 0x314769);
+        m(0.1, 0.031 * s, 0.0, 0.024, 0.024, 0.09, 0x314769);
+      }
+      m(-0.01, 0, 0.1, 0.04, 0.057, 0.118, shirt);
+      m(-0.01, 0, 0.22, 0.041, 0.046, 0.081, 0xf4bf91);
+      continue;
+    }
     if (!kind) {
       if (!G.figuresFailed) continue;
       let shirt = [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],
@@ -114,46 +213,15 @@ export function life(t) {
       m(-0.006, 0, 0.309, 0.047, 0.05, 0.035, hair);
       m(-0.039, 0, 0.27, 0.008, 0.046, 0.043, hair);
       m(0.046, 0, 0.262, 0.008, 0.015, 0.009, 0xa26452);
-    } else {
-      let h = kind == 1 ? 0.064 : 0.093;
-      for (let s of [-1, 1])
-        for (let q of [-1, 1])
-          m(
-            q * (h * 0.77 + s * step * 0.45),
-            s * 0.03,
-            0.009,
-            0.014,
-            0.012,
-            h,
-            k,
-          );
-      m(0, 0, h, h * 1.17, 0.045, 0.067, k);
-      m(
-        -0.025,
-        0,
-        h + 0.008,
-        h * 0.45,
-        0.048,
-        0.022,
+    } else
+      animal(
+        m,
+        kind == 1 ? 0.064 : 0.093,
+        step,
+        t,
+        k,
         kind == 1 ? 0xf3bd7a : 0xb99d81,
       );
-      m(h, 0, h + 0.04, 0.044, 0.045, 0.077, k);
-      for (let s of [-1, 1]) {
-        m(h, s * 0.031, h + 0.11, 0.017, 0.013, 0.028, 0x50342b);
-        m(h + 0.045, s * 0.023, h + 0.081, 0.005, 0.007, 0.009, 0x201e23);
-      }
-      m(h + 0.055, 0, h + 0.045, 0.023, 0.024, 0.027, 0xffdfbf);
-      m(h + 0.078, 0, h + 0.06, 0.008, 0.012, 0.01, 0x292529);
-      m(
-        -h * 1.22,
-        0.025 * sin(t * 6),
-        h + 0.04,
-        0.015,
-        0.014,
-        kind == 1 ? 0.103 : 0.062,
-        k,
-      );
-    }
   }
   // A madarak a főtér (1-es szint) fölött köröznek.
   G.lift = isNewTown() ? LEVEL_H : 0;
