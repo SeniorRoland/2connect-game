@@ -1126,3 +1126,11 @@ header .clock {
 header .warn {
   color: #ffd23f;
 }
+
+/* a kábelslot alatt a típus: pászma × szálszám */
+.slot .code {
+  font-size: 10.5px;
+  font-weight: bold;
+  line-height: 12px;
+  color: #d6e3ec;
+}

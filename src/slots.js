@@ -67,6 +67,12 @@ export function slotGroups(g, side) {
   }));
 }
 
+// A slot alatti rövid felirat: a kábelnél a típus (pászma × szálszám), mert a
+// dob rajzán csak az összes szálszám látszik; az osztót és a dobozt az ikon mutatja.
+export function slotLabel(s) {
+  return s.kind == "cable" ? s.code : null;
+}
+
 // A kézben levő eszköz slotjának azonosítója (kiemeléshez).
 export function slotOfHand(hand, tool) {
   if (hand == "Doboz") return "KD";

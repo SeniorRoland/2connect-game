@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { installDom } from "./dom-shim.mjs";
 
 installDom();
-const { slotList, itemIcon, slotOfHand } = await import("../src/slots.js");
+const { slotList, itemIcon, slotOfHand, slotLabel } = await import(
+  "../src/slots.js"
+);
 const g = {
   stock: [3, 0, 2, 1],
   boxes: 4,
@@ -74,4 +76,12 @@ test("a kézben levő eszköz slotja", () => {
   assert.equal(slotOfHand("Kábel 2×6", 2), "2×6");
   assert.equal(slotOfHand("Doboz", 0), "KD");
   assert.equal(slotOfHand("", 0), null);
+});
+
+test("a kábelslot felirata a típus: pászma × szálszám", () => {
+  const cables = slotList(g, "carried", "cable");
+  assert.deepEqual(cables.map(slotLabel), ["1×1", "1×4", "2×6", "4×6"]);
+  // az osztó és a kötődoboz típusát az ikon mutatja, nincs felirat
+  for (const s of slotList(g, "carried").filter((s) => s.kind != "cable"))
+    assert.equal(slotLabel(s), null);
 });

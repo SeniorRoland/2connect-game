@@ -15,7 +15,7 @@ import {
   trace,
 } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
-import { itemIcon, slotGroups, slotOfHand } from "./slots.js";
+import { itemIcon, slotGroups, slotLabel, slotOfHand } from "./slots.js";
 import { cargoLabels, cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
@@ -114,7 +114,8 @@ export function transfer(kind, i, tech, direction) {
   inventory();
 }
 // Egy kompakt slot: rajz (a típust az ikon, a szín és a jelölés – szálszám,
-// osztásarány – mondja meg, névfelirat nincs), darabszám-jelvény. A raktérpanelen húzható
+// osztásarány – mondja meg, névfelirat nincs; a kábelnél alatta a típus, pászma × szálszám),
+// darabszám-jelvény. A raktérpanelen húzható
 // (data-move, data-from), az inventoriban dupla kattintással kiválasztható
 // (data-dbl). `extra`: a slot gombjai (billentyűzetes tartalék).
 function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
@@ -145,6 +146,7 @@ function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
     s.count +
     ' db">' +
     itemIcon(s) +
+    (slotLabel(s) ? '<span class="code">' + slotLabel(s) + "</span>" : "") +
     '<span class="count" aria-label="' +
     s.count +
     ' db">' +
@@ -494,7 +496,11 @@ function usageHtml(n) {
       .map((t, i) =>
         G.g.carried.cables[i]
           ? btn(
-              "Kábel " + t.join(" × ") + " indítása (" + G.g.carried.cables[i] + ")",
+              "Kábel " +
+                t.join(" × ") +
+                " indítása (" +
+                G.g.carried.cables[i] +
+                ")",
               "equipAndAct",
               "cable",
               i,
@@ -607,7 +613,9 @@ function signalPathHtml(n) {
       .map(
         (h) =>
           "<li" +
-          (stop?.at == h.e.a && !h.e.bad && h.live < h.total ? ' class="short"' : "") +
+          (stop?.at == h.e.a && !h.e.bad && h.live < h.total
+            ? ' class="short"'
+            : "") +
           (h.e.bad ? ' class="bad"' : "") +
           ">K" +
           h.e.id +
