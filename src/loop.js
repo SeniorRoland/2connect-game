@@ -18,6 +18,7 @@ import { map } from "./map.js";
 import { lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
+import { pickNear } from "./aim.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
 export function vehiclePersonDistance(person, position, heading) {
@@ -189,9 +190,12 @@ export function frame(time) {
       Object.assign(G.van, G.me, { a: G.angle });
     }
     G.phase = step ? G.phase + dt * 13 : 0;
-    G.near = G.g.nodes
-      .filter((n) => reach(n) < 0.77)
-      .sort((a, b) => reach(a) - reach(b))[0];
+    // izometrikusan a szerelő körüli kör, FPS-ben csak a nézett pont
+    G.near = pickNear(G.g.nodes, G.me, {
+      angle: G.mode == 1 && !G.ride ? G.angle : null,
+      reachOf: reach,
+      lotDist: isNewTown() ? lotDistance : null,
+    });
   }
   G.facing =
     G.facing == null || G.ride || G.mode == 1
@@ -213,8 +217,9 @@ export function frame(time) {
     c.fillStyle = "white";
     c.fillText("E · " + cargoLabel(cargo), G.W / 2, G.H / 2 + 25);
   }
-  if (G.mode == 1 && !G.ride && G.doorOpen && nearRear() && G.view == "play") {
-    c.fillStyle = "white";
+  // FPS-ben gyalog mindig van célkereszt: a nézett objektum érhető el
+  if (G.mode == 1 && !G.ride && G.view == "play") {
+    c.fillStyle = G.near || cargo ? "#ffd84a" : "white";
     c.fillText("+", G.W / 2, G.H / 2);
   }
   document.querySelector("header").innerHTML =
@@ -247,7 +252,9 @@ export function frame(time) {
                 ? "Kattintás • Felszerelés　E • Pont kezelése, bontás"
                 : G.near && G.near.t != "H"
                   ? "Kattintás vagy E • Kézbe vétel az inventoriból"
-                  : "O • Útmutató és új játék");
+                  : G.mode == 1 && !G.ride
+                    ? "Célkereszt • Nézz a pontra a kezeléséhez"
+                    : "O • Útmutató és új játék");
   // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
   // helyzethez illő billentyűlista a H súgóban van); minden billentyű alatt,
   // más színnel az, amit ott valóban csinál. Ha nincs ilyen, eltűnik.
