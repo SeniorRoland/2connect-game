@@ -60,6 +60,11 @@ function onKeyDown(e) {
     toggleMap();
     return;
   }
+  // győzelem után a térképen az R a referenciaterv-réteget kapcsolja
+  if (k == "r" && G.view == "map" && G.g.won) {
+    G.planLayer = !G.planLayer;
+    return;
+  }
   if (G.view != "play") return;
   G.keys[k] = true;
   if (k == "v") switchView();

@@ -292,7 +292,9 @@ export function frame(time) {
   }
   const footHtml =
       G.view == "map"
-        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 M vissza</b><br><small>Zöld • van jel　 Piros • szakadás　 Szürke • nincs jel　 Kék nyíl • szerelő</small>"
+        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 " +
+          (G.g.won ? "R referenciaterv　 " : "") +
+          "M vissza</b><br><small>Zöld • van jel　 Piros • szakadás　 Szürke • nincs jel　 Kék nyíl • szerelő</small>"
         : items
             .map(
               ([k, label]) =>
@@ -317,6 +319,8 @@ export function frame(time) {
       near: G.near,
       nearRear: nearRear(),
       nearVan: dist(G.me, G.van) < VAN.board,
+      won: !!G.g.won,
+      shortage: !!G.shortage,
     },
     ui.hidden && (G.view == "play" || G.view == "map"),
   );

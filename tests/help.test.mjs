@@ -59,16 +59,28 @@ test("térképen jelmagyarázat és visszalépés", () => {
   assert.match(t, /M vissza/);
 });
 test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljánál", () => {
-  assert.match(text({ near: { id: "KP", t: "K" } }), /E KP: kézbe vétel az inventoriból/);
-  assert.match(text({ near: { id: "O2", t: "O" }, hand: "Doboz" }), /E O2: kezelés \(jel, kábelek, törlés/);
-  assert.match(text({ near: { id: "O2", t: "O" }, hand: "Doboz" }), /Kattintás a kézben levő eszköz/);
+  assert.match(
+    text({ near: { id: "KP", t: "K" } }),
+    /E KP: kézbe vétel az inventoriból/,
+  );
+  assert.match(
+    text({ near: { id: "O2", t: "O" }, hand: "Doboz" }),
+    /E O2: kezelés \(jel, kábelek, törlés/,
+  );
+  assert.match(
+    text({ near: { id: "O2", t: "O" }, hand: "Doboz" }),
+    /Kattintás a kézben levő eszköz/,
+  );
   assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
   assert.match(text({ nearRear: true }), /E hátsó ajtó, raktárképernyő/);
   assert.doesNotMatch(text({}), /^E /m);
 });
 test("a bal kattintás alapakció: izometrikusan mindig, FPS-ben rögzített egérnél", () => {
   assert.match(text({}), /^Kattintás alapakció/m);
-  assert.match(text({ mode: 1 }), /Kattintás · Esc rögzítés, rögzítve alapakció/);
+  assert.match(
+    text({ mode: 1 }),
+    /Kattintás · Esc rögzítés, rögzítve alapakció/,
+  );
   assert.doesNotMatch(text({ ride: true }), /^Kattintás alapakció/m);
 });
 
@@ -76,4 +88,14 @@ test("FPS-ben gyalog a súgó a célkeresztes ránézést írja le", () => {
   assert.match(text({ mode: 1 }), /Célkereszt .*nézz/);
   assert.doesNotMatch(text({ mode: 2 }), /Célkereszt/);
   assert.doesNotMatch(text({ mode: 1, ride: true }), /Célkereszt/);
+});
+
+test("térkép: győzelem után R kapcsolja a referenciatervet, előtte nincs", () => {
+  assert.ok(!keys({ view: "map" }).includes("R"));
+  assert.match(text({ view: "map", won: true }), /R referenciaterv/);
+});
+
+test("játék közben hiánynál J: tipp", () => {
+  assert.ok(!keys({}).includes("J"));
+  assert.match(text({ shortage: true }), /J tipp/);
 });
