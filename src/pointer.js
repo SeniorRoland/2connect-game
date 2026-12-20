@@ -1,25 +1,23 @@
 import { panBy, rotateBy } from "./camera.js";
 import { G } from "./state.js";
 import { c, cv, ui } from "./state.js";
-import { hypot, say } from "./runtime.js";
+import { say } from "./runtime.js";
 import { useKey } from "./equipment.js";
 
-G.soft = false;
 G.pending = false;
-G.edge = 0;
-G.vertical = 0;
-G.ox = 0;
-G.oy = 0;
-export function centerLook(e) {
-  G.ox = e.clientX;
-  G.oy = e.clientY;
-  G.edge = G.vertical = 0;
+// A rögzítés utolsó megszűnésének ideje (performance.now). A Chrome ezután kb.
+// 1 másodpercig elutasítja az újrarögzítést; ilyenkor a kérés a várakozás
+// végén megismétlődik. Körös (soft) tartalék vezérlés nincs: tartós tiltásnál
+// (például beágyazott oldalon) a nyilakkal lehet nézelődni.
+G.lockExit = null;
+export const LOCK_COOLDOWN = 1100;
+export function lockRetryDelay(now, lastExit) {
+  if (lastExit == null) return 0;
+  return Math.max(0, LOCK_COOLDOWN - (now - lastExit));
 }
-export function axis(v) {
-  return Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 9) / 48);
-}
+// Célkereszt rögzített egérnél.
 export function guide() {
-  if (!playingFPS() || (!G.soft && document.pointerLockElement !== cv)) return;
+  if (!playingFPS() || document.pointerLockElement !== cv) return;
   c.save();
   c.fillStyle = "white";
   c.strokeStyle = "#15394b";
@@ -28,51 +26,57 @@ export function guide() {
   c.arc(G.W / 2, G.H / 2, 3, 0, 7);
   c.fill();
   c.stroke();
-  if (G.soft) {
-    c.beginPath();
-    c.arc(G.ox, G.oy, 57, 0, 7);
-    c.fillStyle = "#13273855";
-    c.fill();
-    c.strokeStyle = "#ffffffaa";
-    c.stroke();
-    c.beginPath();
-    c.arc(G.ox, G.oy, 9, 0, 7);
-    c.stroke();
-    let d = Math.max(1, hypot(G.edge, G.vertical));
-    c.beginPath();
-    c.arc(G.ox + (G.edge * 51) / d, G.oy + (G.vertical * 51) / d, 5, 0, 7);
-    c.fillStyle = "#61ffce";
-    c.fill();
-  }
   c.restore();
 }
 // A bal kattintás jelentése (mellékhatás nélkül): "act" az alapakció (mint
 // az E), "lock" az egér rögzítése, null semmi. Izometrikusan a kattintás
 // akció, a húzás (moved: elmozdulás képpontban) körülnézés marad. FPS-ben
-// rögzített egérnél (vagy a tiltott Pointer Lock kis körös vezérlésében)
-// akció, rögzítés nélkül az első kattintás rögzít.
+// rögzített egérnél akció, rögzítés nélkül a kattintás rögzít.
 export const CLICK_SLOP = 5;
-export function clickIntent({ mode, playing, ride, locked, soft, moved = 0 }) {
+export function clickIntent({ mode, playing, ride, locked, moved = 0 }) {
   if (!playing || ride) return null;
   if (mode == 2) return moved < CLICK_SLOP ? "act" : null;
-  return locked || soft ? "act" : "lock";
+  return locked ? "act" : "lock";
 }
 export const playingFPS = () =>
   G.mode == 1 && !G.ride && G.view == "play" && ui.hidden;
 export function release() {
-  G.pending = G.soft = false;
-  G.edge = 0;
+  G.pending = false;
   cv.style.cursor = "default";
   if (document.pointerLockElement === cv) document.exitPointerLock();
 }
-export function fallback() {
-  if (!G.pending || !playingFPS() || document.pointerLockElement === cv) return;
+let retried = false;
+function request() {
+  if (!playingFPS() || document.pointerLockElement === cv) {
+    G.pending = false;
+    return;
+  }
+  cv.focus({ preventScroll: true });
+  G.pending = true;
+  try {
+    cv.requestPointerLock()?.catch?.(refused);
+  } catch {
+    refused();
+  }
+  // ha a böngésző nem válaszol, a következő kattintás újra próbálhatja
+  setTimeout(() => (G.pending = false), 2500);
+}
+// Elutasított rögzítés: ha a várakozási időbe esett, egyszer újrapróbálja,
+// különben csak jelzi (körös vezérlés nincs).
+function refused() {
+  if (!G.pending) return;
   G.pending = false;
-  G.soft = true;
-  cv.style.cursor = "crosshair";
-  say(
-    "A böngésző nem engedte az egérrögzítést. A körön belül mozdítsd el az egeret. Kattintásra megáll a forgás. Esc • kurzor",
-  );
+  const wait = lockRetryDelay(performance.now(), G.lockExit);
+  if (!retried && wait > 0) {
+    retried = true;
+    G.pending = true;
+    setTimeout(request, wait);
+    return;
+  }
+  if (playingFPS())
+    say(
+      "A böngésző most nem engedte az egérrögzítést. Kattints újra, vagy nézelődj a nyilakkal.",
+    );
 }
 export function capture(e) {
   if (
@@ -82,63 +86,50 @@ export function capture(e) {
     document.pointerLockElement === cv
   )
     return;
-  centerLook(e);
-  if (G.soft) return;
-  cv.focus({ preventScroll: true });
-  G.pending = true;
-  try {
-    let result = cv.requestPointerLock();
-    result?.catch(fallback);
-    setTimeout(fallback, 900);
-  } catch {
-    fallback();
+  retried = false;
+  const wait = lockRetryDelay(performance.now(), G.lockExit);
+  if (wait > 0) {
+    // még tart a böngésző várakozási ideje: a kérés a végén indul
+    G.pending = true;
+    retried = true;
+    setTimeout(request, wait);
+    return;
   }
+  request();
 }
 export function setupPointer() {
-  document.addEventListener("pointerlockerror", fallback);
+  document.addEventListener("pointerlockerror", refused);
   document.addEventListener("pointerlockchange", () => {
     G.keys = {};
-    G.soft = G.pending = false;
-    G.edge = 0;
-    cv.style.cursor = document.pointerLockElement === cv ? "none" : "default";
+    G.pending = false;
+    const locked = document.pointerLockElement === cv;
+    if (!locked) G.lockExit = performance.now();
+    cv.style.cursor = locked ? "none" : "default";
   });
   cv.tabIndex = 0;
   cv.style.outline = "none";
-  // FPS: rögzített egérnél (vagy kis körös vezérlésnél) a bal kattintás az
-  // alapakció; rögzítés nélkül a capture rögzít.
+  // FPS: rögzített egérnél a bal kattintás az alapakció; rögzítés nélkül a
+  // capture rögzít.
   cv.addEventListener("pointerdown", (e) => {
-    if (e.button === 0 && playingFPS()) {
-      const intent = clickIntent({
+    if (
+      e.button === 0 &&
+      playingFPS() &&
+      clickIntent({
         mode: 1,
         playing: true,
         ride: G.ride,
         locked: document.pointerLockElement === cv,
-        soft: G.soft,
-      });
-      if (intent == "act") {
-        if (G.soft) centerLook(e);
-        return useKey();
-      }
-    }
+      }) == "act"
+    )
+      return useKey();
     capture(e);
   });
-  cv.addEventListener("click", (e) => {
-    if (!G.soft) capture(e);
-  });
+  cv.addEventListener("click", capture);
   cv.onmousemove = (e) => {
-    if (G.view != "play" || G.ride) return;
-    if (G.mode == 2) return;
-    if (G.soft) {
-      G.edge = axis(e.clientX - G.ox);
-      G.vertical = axis(e.clientY - G.oy);
-      return;
-    }
+    if (G.view != "play" || G.ride || G.mode == 2) return;
     if (document.pointerLockElement !== cv) return;
     G.angle += e.movementX * 0.003;
     G.pitch = Math.max(-1.35, Math.min(1.35, G.pitch + e.movementY * 0.003));
-  };
-  cv.onmouseleave = () => {
-    G.edge = G.vertical = 0;
   };
   window.addEventListener("blur", release);
   // Izometrikus nézetben: bal gombbal húzva körülnézés, középsővel szabad forgatás.
