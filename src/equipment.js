@@ -9,6 +9,7 @@ import {
   node,
   out,
   receivedFibers,
+  signalPath,
   trace,
 } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
@@ -451,6 +452,7 @@ export function inspect(n) {
           apartmentCount(n) +
           " szükséges szálon van jel</p>"
         : "") +
+      (n.t == "H" && incoming(n).length ? signalPathHtml(n) : "") +
       (n.box && n.t != "H"
         ? "<p>" +
           (n.boxType || "Kötődoboz") +
@@ -504,6 +506,34 @@ export function inspect(n) {
             "</p>",
         )
         .join(""),
+  );
+}
+// A ház jelútja: szakaszonként az élő szálak, és ahol a jel megakad.
+// (Csak a játék által adott azonosítók és számok; felhasználói adat nincs.)
+function signalPathHtml(n) {
+  const { hops, stop } = signalPath(n);
+  return (
+    '<div class="signal-path"><h3>Jelút a központtól</h3><ol>' +
+    hops
+      .map(
+        (h) =>
+          "<li" +
+          (stop?.at == h.e.a && !h.e.bad && h.live < h.total ? ' class="short"' : "") +
+          (h.e.bad ? ' class="bad"' : "") +
+          ">K" +
+          h.e.id +
+          " · " +
+          h.e.a +
+          " → " +
+          h.e.b +
+          " · " +
+          (h.e.bad ? "szakadt" : h.live + " / " + h.total + " szálon jel") +
+          "</li>",
+      )
+      .join("") +
+    "</ol>" +
+    (stop ? '<p class="stop">' + stop.text + "</p>" : "") +
+    "</div>"
   );
 }
 export function equipAndAct(kind, i) {

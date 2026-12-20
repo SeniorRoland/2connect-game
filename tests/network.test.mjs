@@ -1090,3 +1090,72 @@ test("Az alsó sáv a kattintás és az E valódi műveletét mondja", () => {
   a.setPosition(5);
   assert.equal(a.clickLabel(), null);
 });
+// A ház vizsgálata megmutatja a KP-tól a házig tartó kábelutat szakaszonként
+// (élő / összes szál) és azt a pontot, ahol a jel megakad.
+function pathSetup() {
+  let { g, node, trace } = setup(),
+    house = node("H4");
+  house.apartments = 12;
+  g.edges = [
+    { id: 1, a: "KP", b: "O1", k: 3 },
+    { id: 2, a: "O1", b: "O2", k: 2 },
+    { id: 3, a: "O2", b: "H4", k: 2 },
+  ];
+  const pass = (from, to, n) =>
+    range(1, n).map((f) => [
+      "K" + from + "·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+      "K" + to + "·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+    ]);
+  return { g, node, trace, house, pass };
+}
+test("Jelút: teljes bekötésnél nincs megakadás, szakaszonként 12 / 12", () => {
+  let { node, trace, house, pass } = pathSetup();
+  node("O1").links = pass(1, 2, 12);
+  node("O2").links = pass(2, 3, 12);
+  trace();
+  const path = network.signalPath(house);
+  assert.deepEqual(
+    path.hops.map((h) => [h.e.id, h.live, h.total]),
+    [
+      [1, 24, 24],
+      [2, 12, 12],
+      [3, 12, 12],
+    ],
+  );
+  assert.equal(path.stop, null);
+});
+test("Jelút: a központ utáni oszlopon hiányzó kötés ott jelzi a megakadást", () => {
+  let { node, trace, house, pass } = pathSetup();
+  node("O1").links = pass(1, 2, 3); // csak 3 szál kifejtve
+  node("O2").links = pass(2, 3, 12);
+  trace();
+  const path = network.signalPath(house);
+  assert.deepEqual(path.hops.map((h) => h.live), [24, 3, 3]);
+  assert.equal(path.stop.at, "O1");
+  assert.match(path.stop.text, /O1/);
+  assert.match(path.stop.text, /K2/);
+  equipmentInspect(house);
+  assert.match(ui.innerHTML, /A jel elakadási pontja: O1/);
+  assert.match(ui.innerHTML, /K2 · O1 → O2 · 3 \/ 12/);
+});
+test("Jelút: szakadt kábel és kevés szálú betáp", () => {
+  let { g, node, trace, house, pass } = pathSetup();
+  node("O1").links = pass(1, 2, 12);
+  node("O2").links = pass(2, 3, 12);
+  g.edges[1].bad = true;
+  trace();
+  let path = network.signalPath(house);
+  assert.equal(path.stop.at, "O1");
+  assert.match(path.stop.text, /K2 szakadt/);
+  g.edges[1].bad = false;
+  g.edges[0].k = 1; // 1×4 betáp osztó nélkül: legfeljebb 4 szál
+  node("O1").links = pass(1, 2, 4);
+  trace();
+  path = network.signalPath(house);
+  assert.equal(path.stop.at, "O1");
+  assert.match(path.stop.text, /K1/);
+  assert.match(path.stop.text, /osztó/);
+});
+function equipmentInspect(n) {
+  equipment.inspect(n);
+}
