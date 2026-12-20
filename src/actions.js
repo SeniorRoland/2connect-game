@@ -6,6 +6,7 @@ import { fresh } from "./town.js";
 import { node } from "./network.js";
 import { hide, save } from "./runtime.js";
 import {
+  askCut,
   cancelCable,
   cut,
   equip,
@@ -15,6 +16,7 @@ import {
   transfer,
   dropSlot,
   inspectNear,
+  inspectSel,
 } from "./equipment.js";
 import {
   tray,
@@ -52,7 +54,9 @@ export const actions = {
   equipAndAct,
   tray,
   repair,
+  askCut,
   cut,
+  inspectSel,
   fault,
   restart() {
     fresh(Math.min(20, Math.max(1, Math.floor(+$("count").value || 8))));

@@ -249,7 +249,7 @@ export function frame(time) {
             : G.start
               ? "Kattintás • Második vég rögzítése　X • Mégse"
               : G.hand
-                ? "Kattintás • Felszerelés　E • Pont kezelése, bontás"
+                ? "Kattintás • Felszerelés　E • Pont kezelése, kábel törlése"
                 : G.near && G.near.t != "H"
                   ? "Kattintás vagy E • Kézbe vétel az inventoriból"
                   : G.mode == 1 && !G.ride

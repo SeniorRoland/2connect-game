@@ -970,6 +970,8 @@ test("Kézben levő kábellel is bontható az oszlopra helyezett kábel (E: pont
   a.useKey();
   assert.equal(a.getStart(), null, "az E nem indít új kábelt");
   assert.equal(G.view, "node");
+  assert.match(ui.innerHTML, /data-action="askCut"[^>]*data-args='\[1\]'/);
+  a.askCut(1);
   assert.match(ui.innerHTML, /data-action="cut"[^>]*data-args='\[1\]'/);
   const stock = a.g.stock[2];
   a.cut(1);
@@ -1159,3 +1161,87 @@ test("Jelút: szakadt kábel és kevés szálú betáp", () => {
 function equipmentInspect(n) {
   equipment.inspect(n);
 }
+
+// Pontképernyő: KP → O1 (K1), O1 → O2 (K2), O2 → H4 (K3), átmenő kötésekkel.
+function chainSetup() {
+  const a = inventorySetup();
+  a.node("H4").apartments = 1;
+  delete a.node("H4").box;
+  a.node("O1").box = true;
+  a.g.edges.push(
+    { id: 1, a: "KP", b: "O1", k: 0 },
+    { id: 2, a: "O1", b: "O2", k: 0 },
+    { id: 3, a: "O2", b: "H4", k: 0 },
+  );
+  a.node("O1").links = [["K1·P1·Sz1", "K2·P1·Sz1"]];
+  a.node("O2").links = [["K2·P1·Sz1", "K3·P1·Sz1"]];
+  a.trace();
+  return a;
+}
+const rowOf = (id) =>
+  [...ui.innerHTML.matchAll(/<li class="cable-row[^"]*"[^>]*>[\s\S]*?<\/li>/g)]
+    .map((m) => m[0])
+    .find((r) => r.includes('data-cable="' + id + '"'));
+test("Pontképernyő: fejlécben állapot és kötéstálca ikon, nincs felszerelés-gomb", () => {
+  const a = chainSetup();
+  assert.equal(a.activeAt("H4"), true);
+  a.inspect(a.node("O1"));
+  const head = ui.innerHTML.match(/<div class="panel-head">[\s\S]*?<\/div>/)[0];
+  assert.match(head, /O1/);
+  assert.match(head, /class="signal on"[^>]*>[^<]*Van jel/);
+  assert.match(head, /data-action="tray"/);
+  assert.doesNotMatch(ui.innerHTML, /Felszerelés kiválasztása/);
+  assert.doesNotMatch(ui.innerHTML, /data-action="showCarried"/);
+  a.inspect(a.node("O3"));
+  const head3 = ui.innerHTML.match(/<div class="panel-head">[\s\S]*?<\/div>/)[0];
+  assert.match(head3, /class="signal off"[^>]*>[^<]*Nincs jel/);
+  assert.doesNotMatch(head3, /data-action="tray"/, "doboz nélkül nincs tálca");
+});
+test("Pontképernyő: kábelsorok típusikonnal, iránnyal és törlés ikonnal", () => {
+  const a = chainSetup();
+  a.inspect(a.node("O1"));
+  const feed = rowOf(1),
+    next = rowOf(2);
+  assert.ok(feed && next, "minden kábel egy sor");
+  assert.equal(rowOf(3), undefined, "más pont kábele nincs a listán");
+  assert.match(feed, /<svg/);
+  assert.match(feed, /K1/);
+  assert.match(feed, /központ → O1/);
+  assert.match(feed, /bejövő/);
+  assert.match(next, /O1 → O2/);
+  assert.match(next, /kimenő/);
+  assert.match(next, /data-action="askCut"[^>]*data-args='\[2\]'/);
+  assert.match(feed, /data-action="askCut"[^>]*data-args='\[1\]'/);
+});
+test("Kábeltörlés: megerősítés nélkül nincs törlés", () => {
+  const a = chainSetup();
+  a.setSel("O1");
+  a.askCut(2);
+  assert.equal(a.g.edges.length, 3, "a kérdés még nem töröl");
+  assert.match(ui.innerHTML, /K2/);
+  assert.match(ui.innerHTML, /O1/);
+  assert.match(ui.innerHTML, /O2/);
+  assert.match(ui.innerHTML, /data-action="cut"[^>]*data-args='\[2\]'/);
+  assert.match(ui.innerHTML, /data-action="inspectSel"/);
+  a.inspectSel();
+  assert.equal(a.g.edges.length, 3, "Mégse: megmarad");
+  assert.equal(G.view, "node");
+  assert.equal(a.node("O2").links.length, 1);
+});
+test("Kábeltörlés után mindkét végén nincs szálkötés, a ház inaktív", () => {
+  const a = chainSetup();
+  a.setSel("O1");
+  a.askCut(2);
+  a.cut(2);
+  assert.deepEqual(
+    a.g.edges.map((e) => e.id),
+    [1, 3],
+    "továbbmenő kábel mellett is törölhető",
+  );
+  assert.equal(a.node("O1").links.length, 0, "a kábel eleje");
+  assert.equal(a.node("O2").links.length, 0, "a kábel vége");
+  assert.equal(a.activeAt("H4"), false);
+  assert.equal(a.activeAt("O2"), false);
+  assert.equal(G.view, "node");
+  assert.equal(rowOf(2), undefined);
+});

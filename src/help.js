@@ -41,7 +41,7 @@ export function helpEntries(s) {
         "E",
         s.near.id +
           (s.hand
-            ? ": kezelés (vizsgálat, bontás, javítás)"
+            ? ": kezelés (jel, kábelek, törlés, javítás)"
             : s.near.t == "H"
               ? ": vizsgálat"
               : ": kézbe vétel az inventoriból vagy vizsgálat"),

@@ -1,4 +1,5 @@
 import { G } from "./state.js";
+import { HUB } from "./ids.js";
 import { rearZone } from "./van.js";
 import { aimGap } from "./aim.js";
 import { boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
@@ -435,21 +436,28 @@ export function useKey() {
 export function inspect(n) {
   G.sel = n.id;
   G.view = "node";
+  const lit = G.active.has(G.sel),
+    trayIcon =
+      n.box && n.t != "H"
+        ? withAttrs(
+            btn(TRAY_ICON, "tray"),
+            'class="icon-btn" title="Kötéstálca · T" aria-label="Kötéstálca · T"',
+          )
+        : "";
   panel(
     "Hálózati pont · " + G.sel,
-    (G.active.has(G.sel) ? "● Van jel" : "Nincs jel") +
-      (n.t == "H" && n.box
-        ? "<p>" +
-          (n.boxType || "Lakáselosztó") +
-          (n.boxId ? " · " + n.boxId : "") +
-          " · " +
-          litApartments(n).length +
-          " / " +
-          apartmentCount(n) +
-          " lakás kap jelet (a kábel 1–" +
-          apartmentCount(n) +
-          ". szála)</p>"
-        : n.t == "H" && apartmentCount(n) > 1
+    (n.t == "H" && n.box
+      ? "<p>" +
+        (n.boxType || "Lakáselosztó") +
+        (n.boxId ? " · " + n.boxId : "") +
+        " · " +
+        litApartments(n).length +
+        " / " +
+        apartmentCount(n) +
+        " lakás kap jelet (a kábel 1–" +
+        apartmentCount(n) +
+        ". szála)</p>"
+      : n.t == "H" && apartmentCount(n) > 1
         ? "<p>" +
           apartmentCount(n) +
           " lakás · " +
@@ -463,56 +471,131 @@ export function inspect(n) {
         ? "<p>" +
           (n.boxType || "Kötődoboz") +
           (n.boxId ? " · " + n.boxId : "") +
-          "</p>" +
-          btn("Kötéstálca · T", "tray")
+          "</p>"
         : "OA".includes(n.t)
           ? "<p>Hozz kötődobozt az autóból.</p>"
           : "") +
-      btn("Felszerelés kiválasztása · I", "showCarried") +
-      (!G.start && !G.hand && n.t != "H"
-        ? "<h3>Használat az inventoriból</h3>" +
-          types
-            .map((t, i) =>
-              G.g.carried.cables[i]
-                ? btn(
-                    "Kábel " +
-                      t.join(" × ") +
-                      " indítása (" +
-                      G.g.carried.cables[i] +
-                      ")",
-                    "equipAndAct",
-                    "cable",
-                    i,
-                  )
-                : "",
-            )
-            .join("") +
-          (!n.box && "OA".includes(n.t) && G.g.carried.boxes[0]
-            ? btn(
-                "Kötődoboz felszerelése (" + G.g.carried.boxes[0] + ")",
-                "equipAndAct",
-                "box",
-                0,
-              )
-            : "")
-        : "") +
-      [...incoming(n), ...out(n)]
-        .map(
-          (e) =>
-            "<p>K" +
-            e.id +
-            "　" +
-            e.a +
-            " → " +
-            e.b +
-            "　" +
-            types[e.k].join("×") +
-            (e.bad ? btn("Szakadás javítása", "repair", e.id) : "") +
-            (!out(node(e.b)).length ? btn("Bontás", "cut", e.id) : "") +
-            "</p>",
-        )
-        .join(""),
+      usageHtml(n) +
+      cableListHtml(n),
+    '<span class="node-head"><span class="signal ' +
+      (lit ? "on" : "off") +
+      '" role="status">' +
+      (lit ? "● Van jel" : "○ Nincs jel") +
+      "</span>" +
+      trayIcon +
+      "</span>",
   );
+}
+// Üres kézzel a ponton indítható kábelek és a felszerelhető doboz.
+function usageHtml(n) {
+  if (G.start || G.hand || n.t == "H") return "";
+  const buttons =
+    types
+      .map((t, i) =>
+        G.g.carried.cables[i]
+          ? btn(
+              "Kábel " + t.join(" × ") + " indítása (" + G.g.carried.cables[i] + ")",
+              "equipAndAct",
+              "cable",
+              i,
+            )
+          : "",
+      )
+      .join("") +
+    (!n.box && "OA".includes(n.t) && G.g.carried.boxes[0]
+      ? btn(
+          "Kötődoboz felszerelése (" + G.g.carried.boxes[0] + ")",
+          "equipAndAct",
+          "box",
+          0,
+        )
+      : "");
+  return buttons ? "<h3>Használat az inventoriból</h3>" + buttons : "";
+}
+// Kötéstálca és törlés ikon (stroke: a gomb szövegszíne; állandó jelölés).
+const lineIcon = (body) =>
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+  body +
+  "</svg>";
+const TRAY_ICON = lineIcon(
+    '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M7 14h10" opacity=".6"/>',
+  ),
+  TRASH_ICON = lineIcon(
+    '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  );
+const withAttrs = (html, attrs) => html.replace("<button", "<button " + attrs);
+// A kábel végpontjának neve: a központ szóval, egyébként a pont azonosítója.
+const endName = (id) => (id == HUB ? "központ" : id);
+export const cableDirection = (e) => endName(e.a) + " → " + endName(e.b);
+// A ponton levő kábelek: típusikon, név, irány, javítás és törlés ikon.
+// (Csak a játék által adott azonosítók és számok; felhasználói adat nincs.)
+function cableListHtml(n) {
+  const edges = [...incoming(n), ...out(n)];
+  if (!edges.length) return "<p>Nincs kábel a ponton.</p>";
+  return (
+    '<h3>Kábelek</h3><ul class="cable-list">' +
+    edges
+      .map(
+        (e) =>
+          '<li class="cable-row' +
+          (e.bad ? " bad" : "") +
+          '" data-cable="' +
+          e.id +
+          '">' +
+          itemIcon({ kind: "cable", i: e.k }) +
+          '<span class="cable-name"><b>K' +
+          e.id +
+          "</b> " +
+          types[e.k].join("×") +
+          '</span><span class="cable-dir">' +
+          cableDirection(e) +
+          " <small>" +
+          (e.b == n.id ? "bejövő" : "kimenő") +
+          (e.bad ? " · szakadt" : "") +
+          "</small></span>" +
+          (e.bad ? btn("Szakadás javítása", "repair", e.id) : "") +
+          withAttrs(
+            btn(TRASH_ICON, "askCut", e.id),
+            'class="icon-btn danger" title="K' +
+              e.id +
+              ' törlése" aria-label="K' +
+              e.id +
+              ' törlése"',
+          ) +
+          "</li>",
+      )
+      .join("") +
+    "</ul>"
+  );
+}
+// Törlés előtti megerősítés a játék saját paneljén.
+export function askCut(id) {
+  const e = G.g.edges.find((e) => e.id == id);
+  if (!e) return;
+  G.view = "node";
+  panel(
+    "Kábel törlése · K" + e.id,
+    '<p class="cable-row">' +
+      itemIcon({ kind: "cable", i: e.k }) +
+      "<span>Biztosan törlöd a <b>K" +
+      e.id +
+      "</b> (" +
+      types[e.k].join("×") +
+      ") kábelt? " +
+      cableDirection(e) +
+      "</span></p><p>A kábel mindkét végén (" +
+      e.a +
+      ", " +
+      e.b +
+      ") megszűnnek a szálkötései, a ráépülő osztók visszakerülnek az inventoriba. A kábeldob a raktárba kerül.</p>" +
+      withAttrs(btn("Törlés", "cut", e.id), 'class="danger"') +
+      btn("Mégse", "inspectSel"),
+  );
+}
+export function inspectSel() {
+  const n = node(G.sel);
+  if (n) inspect(n);
+  else hide();
 }
 // A ház jelútja: szakaszonként az élő szálak, és ahol a jel megakad.
 // (Csak a játék által adott azonosítók és számok; felhasználói adat nincs.)
@@ -555,10 +638,13 @@ export function repair(id) {
 }
 export function cut(id) {
   let e = G.g.edges.find((e) => e.id == id);
+  if (!e) return;
   let fibers = fib(e);
   G.g.stock[e.k]++;
   G.g.edges = G.g.edges.filter((a) => a != e);
-  for (let n of G.g.nodes) {
+  // A kábel szálai csak a két végén szerepelhetnek kötésben.
+  for (let n of [node(e.a), node(e.b)]) {
+    if (!n) continue;
     let roots = n.links
       .filter((l) => fibers.includes(l[0]) && /^S\d+$/.test(l[1]))
       .map((l) => l[1]);
@@ -573,5 +659,6 @@ export function cut(id) {
   }
   trace();
   save();
-  inspect(node(G.sel));
+  say("K" + e.id + " törölve: " + cableDirection(e));
+  inspectSel();
 }
