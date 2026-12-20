@@ -7,8 +7,10 @@ import { node } from "./network.js";
 import { hide, save } from "./runtime.js";
 import {
   askCut,
+  askUnbox,
   cancelCable,
   cut,
+  unbox,
   equip,
   equipAndAct,
   repair,
@@ -61,7 +63,9 @@ export const actions = {
   equipAndAct,
   tray,
   repair,
+  askUnbox,
   askCut,
+  unbox,
   cut,
   inspectSel,
   fault,
