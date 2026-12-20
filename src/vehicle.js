@@ -56,12 +56,14 @@ export function vehicleTorus(parent, x, y, z, radius, tube, color) {
 }
 vehicleBox(vehicleParts, 0, 0, 0.13, 0.9, 0.39, 0.12, 0xf0f5f2);
 vehicleBox(vehicleParts, 0.33, 0, 0.23, 0.24, 0.39, 0.12, 0xf0f5f2);
-vehicleBox(vehicleParts, -0.25, 0, 0.39, 0.39, 0.39, 0.04, 0xf5fbff);
-vehicleBox(vehicleParts, 0.16, 0, 0.46, 0.33, 0.39, 0.035, 0xf5fbff);
+// magas tetős, egyszintes kisfurgon (a fotó szerint): a raktér és a fülke teteje egy szintben
+export const roofs = [
+  vehicleBox(vehicleParts, 0.16, 0, 0.46, 0.33, 0.39, 0.035, 0xf5fbff),
+  vehicleBox(vehicleParts, -0.25, 0, 0.46, 0.39, 0.39, 0.035, 0xf5fbff),
+];
 vehicleBox(vehicleParts, -0.09, 0, 0.3, 0.025, 0.39, 0.32, 0xf0f5f2);
 for (let s of [-1, 1]) {
-  vehicleBox(vehicleParts, -0.25, s * 0.19, 0.29, 0.39, 0.025, 0.24, 0xf0f5f2);
-  vehicleBox(vehicleParts, -0.25, s * 0.205, 0.18, 0.4, 0.01, 0.045, 0x08bda9);
+  vehicleBox(vehicleParts, -0.25, s * 0.19, 0.31, 0.39, 0.025, 0.3, 0xf0f5f2);
   vehicleBox(vehicleParts, 0.35, s * 0.19, 0.31, 0.025, 0.025, 0.27, 0xf5fbff);
   vehicleBox(vehicleParts, -0.07, s * 0.19, 0.31, 0.025, 0.025, 0.27, 0xf5fbff);
   vehicleBox(vehicleParts, 0.14, s * 0.195, 0.22, 0.4, 0.02, 0.08, 0xf0f5f2);
@@ -96,27 +98,129 @@ for (let s of [-1, 1]) {
     0.012,
     0x384b53,
   );
-  vehicleBox(
-    vehicleParts,
-    -0.24,
-    s * 0.205,
-    0.31,
-    0.28,
-    0.012,
-    0.012,
-    0xd9e4e0,
-  );
 }
-vehicleBox(vehicleParts, -0.25, 0, 0.415, 0.4, 0.32, 0.018, 0xe6efeb);
+vehicleBox(vehicleParts, -0.25, 0, 0.445, 0.4, 0.32, 0.018, 0xe6efeb);
 vehicleBox(vehicleParts, 0.46, 0, 0.11, 0.03, 0.41, 0.04, 0x313d45);
 vehicleBox(vehicleParts, -0.46, 0, 0.11, 0.03, 0.41, 0.04, 0x313d45);
 for (let s of [-1, 1]) {
   let hinge = new THREE.Group();
   hinge.position.set(-0.445, s * 0.19, 0);
   vehicleParts.add(hinge);
-  vehicleBox(hinge, 0, -s * 0.095, 0.28, 0.025, 0.19, 0.27, 0xe9f0ee);
+  vehicleBox(hinge, 0, -s * 0.095, 0.305, 0.025, 0.19, 0.32, 0xe9f0ee);
   vehicleBox(hinge, -0.016, -s * 0.16, 0.23, 0.01, 0.02, 0.07, 0xd93628);
   vehicleDoors.push({ hinge, sign: s });
+}
+// Fényezés a fotó szerint: a fehér oldalon alul a hátsó rész felé emelkedő kék ív, fekete
+// oldalvédő léc, sötét küszöb, a raktér oldalán kék „2CONNECT” felirat, a kék íven fehér
+// webcím. Oldalanként egy vászon-matrica a karosszéria előtt; a front mindkét oldalon elöl van,
+// a szöveg kívülről olvasható. Az átlátszó részeket az alphaTest dobja el (a fülke ablaka).
+const LIVERY = { x0: -0.447, x1: 0.345, z0: 0.07, z1: 0.46, W: 1024, H: 512 };
+function drawLivery(ctx, frontLeft) {
+  const { x0, x1, z0, z1, W, H } = LIVERY,
+    X = (x) => (frontLeft ? (x1 - x) / (x1 - x0) : (x - x0) / (x1 - x0)) * W,
+    Z = (z) => ((z1 - z) / (z1 - z0)) * H,
+    k = W / (x1 - x0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#3a4248"; // küszöb
+  ctx.fillRect(0, Z(0.085), W, Z(z0) - Z(0.085));
+  ctx.fillStyle = "#1838c8"; // kék ív
+  ctx.beginPath();
+  ctx.moveTo(X(0.14), Z(0.085));
+  ctx.quadraticCurveTo(X(-0.17), Z(0.13), X(x0), Z(0.37));
+  ctx.lineTo(X(x0), Z(0.085));
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#24292e"; // oldalvédő léc
+  ctx.fillRect(
+    Math.min(X(0.03), X(-0.33)),
+    Z(0.18),
+    Math.abs(X(0.03) - X(-0.33)),
+    Z(0.145) - Z(0.18),
+  );
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#1a36b4";
+  ctx.font = `bold ${Math.round(0.05 * k)}px sans-serif`;
+  ctx.fillText("2CONNECT", X(-0.215), Z(0.37));
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${Math.round(0.027 * k)}px sans-serif`;
+  ctx.fillText("www.2connect.hu", X(-0.25), Z(0.112));
+}
+export const livery = [1, -1].map((side) => {
+  const { x0, x1, z0, z1, W, H } = LIVERY,
+    canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  // a +y oldalon kívülről nézve a front (+x) balra esik
+  drawLivery(canvas.getContext("2d"), side > 0);
+  const material = new THREE.MeshLambertMaterial({
+    map: new THREE.CanvasTexture(canvas),
+    alphaTest: 0.5,
+  });
+  material.userData.baseOpacity = 1;
+  vehicleMaterials["livery" + side] = material;
+  const decal = new THREE.Mesh(
+    new THREE.PlaneGeometry(x1 - x0, z1 - z0),
+    material,
+  );
+  // a sík normálja kifelé, a helyi y felfelé, a helyi x = y × n
+  const n = new THREE.Vector3(0, side, 0),
+    up = new THREE.Vector3(0, 0, 1);
+  decal.quaternion.setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(
+      new THREE.Vector3().crossVectors(up, n),
+      up,
+      n,
+    ),
+  );
+  decal.position.set((x0 + x1) / 2, side * 0.209, (z0 + z1) / 2);
+  decal.receiveShadow = true;
+  vehicleParts.add(decal);
+  return decal;
+});
+// Tetőcsomagtartó (két hosszanti sín lábakon, három keresztrúd) és rajta egy alumínium létra.
+const ROOF_TOP = 0.46 + 0.035 / 2;
+export const roofRack = new THREE.Group(),
+  ladder = new THREE.Group();
+vehicleParts.add(roofRack);
+roofRack.add(ladder);
+for (const y of [-0.17, 0.17]) {
+  for (const x of [-0.38, -0.08, 0.22])
+    vehicleBox(roofRack, x, y, ROOF_TOP + 0.0075, 0.03, 0.02, 0.015, 0x22262a);
+  vehicleBox(
+    roofRack,
+    -0.08,
+    y,
+    ROOF_TOP + 0.0225,
+    0.66,
+    0.016,
+    0.015,
+    0x2b2f33,
+  );
+}
+for (const x of [-0.36, -0.08, 0.2])
+  vehicleBox(roofRack, x, 0, ROOF_TOP + 0.036, 0.022, 0.36, 0.012, 0x2b2f33);
+const LADDER_Z = ROOF_TOP + 0.042 + 0.007,
+  LADDER_LEN = 0.62;
+for (const y of [-0.065, 0.065])
+  vehicleBox(
+    ladder,
+    -0.08,
+    y,
+    LADDER_Z + 0.002,
+    LADDER_LEN,
+    0.016,
+    0.018,
+    0xb4bcc3,
+  );
+ladder.userData.rungs = 0;
+for (
+  let x = -0.08 - LADDER_LEN / 2 + 0.04;
+  x < -0.08 + LADDER_LEN / 2 - 0.02;
+  x += 0.062
+) {
+  vehicleBox(ladder, x, 0, LADDER_Z, 0.01, 0.13, 0.009, 0xb9bfc5);
+  ladder.userData.rungs++;
 }
 for (let x of [-0.29, 0.29])
   for (let y of [-0.21, 0.21]) {
@@ -129,12 +233,12 @@ for (let x of [-0.29, 0.29])
     wheel.add(
       new THREE.Mesh(
         new THREE.CylinderGeometry(0.055, 0.055, 0.075, 16),
-        vehicleMaterial(0xa4b4bb),
+        vehicleMaterial(0xd9dde0), // acélfelni
       ),
     );
     for (let side of [-1, 1]) {
-      vehicleBox(wheel, 0, side * 0.039, 0, 0.085, 0.004, 0.009, 0x45535b);
-      vehicleBox(wheel, 0, side * 0.039, 0, 0.009, 0.004, 0.085, 0x45535b);
+      vehicleBox(wheel, 0, side * 0.039, 0, 0.085, 0.004, 0.009, 0x8e979c);
+      vehicleBox(wheel, 0, side * 0.039, 0, 0.009, 0.004, 0.085, 0x8e979c);
     }
     vehicle.add(pivot);
     pivot.add(wheel);
