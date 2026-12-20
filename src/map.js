@@ -208,6 +208,7 @@ export function map() {
     c.lineWidth = 5;
     c.stroke();
   }
+  if (G.planLayer && G.g.won && G.g.plan) drawPlan(X, Y);
   if (fresh)
     for (let { n, text, x, y, w, h } of mapLabels()) {
       c.fillStyle = n.t ? color(n) : "#93552c";
@@ -233,4 +234,41 @@ export function map() {
   c.lineTo(-8, 9);
   c.fill();
   c.resetTransform();
+}
+
+// A referenciaterv rétege (győzelem után, R): a terv kábelei szaggatott,
+// típusszínű vonallal, a dobozos pontokon négyzet, az osztós pontokon az
+// osztók mérete.
+const PLAN_COLORS = ["#5b8def", "#9b59b6", "#e67e22", "#c0392b"];
+export function drawPlan(X, Y) {
+  const plan = G.g.plan;
+  c.save();
+  c.setLineDash([8, 6]);
+  c.lineWidth = 3;
+  for (const e of plan.edges) {
+    const a = node(e.a),
+      b = node(e.b);
+    if (!a || !b) continue;
+    c.strokeStyle = PLAN_COLORS[e.k];
+    c.beginPath();
+    c.moveTo(X(a.x), Y(a.y));
+    c.lineTo(X(b.x), Y(b.y));
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.fillStyle = "#1f2d3d";
+  c.textAlign = "center";
+  for (const id of plan.boxes) {
+    const n = node(id);
+    if (!n) continue;
+    c.fillRect(X(n.x) - 4, Y(n.y) - 4, 8, 8);
+    const list = plan.splitters[id] || [],
+      count = {};
+    for (const s of list) count[s.size] = (count[s.size] || 0) + 1;
+    const label = Object.entries(count)
+      .map(([size, k]) => "1:" + size + " ×" + k)
+      .join(" ");
+    if (label) c.fillText(label, X(n.x), Y(n.y) - 8);
+  }
+  c.restore();
 }

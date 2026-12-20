@@ -11,6 +11,7 @@ import {
   lotSize,
 } from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
+import { planReference } from "./planner.js";
 
 // Az út és a járda félszélessége, valamint a mozgáshatár a település
 // geometriája szerint. Csak az applyGeometry() írja őket; a többi modul
@@ -445,11 +446,22 @@ const shuffle = (list) => {
 };
 // Az új, háromszintes település (townGeometry: 3) az alaprajzból. A telkek
 // közül a választott számú lesz előfizető; a többi díszletként áll.
-export function fresh(count) {
+// `opts.want`: az összetétel a mix(count) helyett; `opts.nearest`: típusonként
+// a KP-hoz legközelebbi telkek a véletlen választás helyett.
+export function fresh(count, opts = {}) {
   count = Math.max(0, Math.min(count, 20));
-  let want = mix(count),
+  const hubDistance = (i) =>
+    Math.hypot(
+      LAYOUT.lots[i].x - LAYOUT.hub[0],
+      LAYOUT.lots[i].y - LAYOUT.hub[1],
+    );
+  let want = opts.want || mix(count),
+    order = (list) =>
+      opts.nearest
+        ? list.sort((a, b) => hubDistance(a) - hubDistance(b))
+        : shuffle(list),
     chosen = ["house", "flat", "panel"].flatMap((kind) =>
-      shuffle(
+      order(
         LAYOUT.lots.flatMap((lot, i) => (lot.kind == kind ? [i] : [])),
       ).slice(0, want[kind == "house" ? "houses" : kind + "s"]),
     );
@@ -500,4 +512,47 @@ export function fresh(count) {
   applyGeometry();
   plantTrees();
   begin();
+}
+
+// Nehézségi szintek: előfizetők, összetétel, tartalék a referenciaterven
+// felül, és a terv által nem használt típusokból adott darabszám.
+export const LEVELS = {
+  easy: {
+    name: "Könnyű",
+    count: 6,
+    want: { houses: 5, flats: 1, panels: 0 },
+    reserve: 0.3,
+    spare: 2,
+  },
+  normal: { name: "Normál", count: 12, want: mix(12), reserve: 0.15, spare: 1 },
+  hard: {
+    name: "Nehéz",
+    count: 20,
+    want: { houses: 11, flats: 5, panels: 4 },
+    reserve: 0.05,
+    spare: 0,
+  },
+};
+// Kezdőkészlet a terv összesítőjéből: ceil(terv × (1 + tartalék)), de
+// legalább +1; a nem használt tételből `spare` darab. Az FBT osztó a
+// választható többlet (a terv PLC-vel számol).
+export function stockFromPlan(totals, level) {
+  const { reserve, spare } = LEVELS[level],
+    more = (n) =>
+      n > 0 ? Math.max(Math.ceil(n * (1 + reserve)), n + 1) : spare;
+  return {
+    stock: totals.cables.map(more),
+    boxes: more(totals.boxes),
+    split: totals.split.map(more),
+    splitFBT: totals.split.map(() => spare),
+  };
+}
+// Új játék a választott nehézséggel: pálya, referenciaterv, kezdőkészlet.
+export function freshLevel(level) {
+  const L = LEVELS[level];
+  fresh(L.count, { want: L.want, nearest: level == "easy" });
+  G.g.plan = planReference(G.g);
+  Object.assign(G.g, stockFromPlan(G.g.plan.totals, level), {
+    difficulty: level,
+  });
 }

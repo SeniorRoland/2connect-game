@@ -12,6 +12,24 @@ Az utcák enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb
 
 A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, illetve a hibajavítás nem ad újabb XP-t. A már kiosztott pont nem változik, ha később több ház osztozik a hálózaton. Korábbi mentés betöltésekor a már aktív házak jutalmazottnak számítanak, de nem kapnak visszamenőleg pontot.
 
+## Nehézség, győzelem és tipp
+
+Új játékot a menüben (O) három szinten indíthatsz; az új játék felülírja a mentést. Mentés nélküli első induláskor a Normál szint indul.
+
+| Szint  | Előfizetők                                                     | Tartalék a referenciaterven felül |
+| ------ | -------------------------------------------------------------- | --------------------------------- |
+| Könnyű | 6: öt családi ház és egy társasház, a központhoz legközelebb   | +30%                              |
+| Normál | 12, véletlen telkeken                                          | +15%                              |
+| Nehéz  | 20, négy panelházzal, minden szinten                           | +5%                               |
+
+A játék a pálya generálásakor kiszámol egy referenciatervet: egy jó, de nem bizonyítottan optimális bekötést az összes házhoz. A költsége az XP-képlettel azonos (kábelhossz × típussúly, doboz, osztó). A raktér kezdőkészlete a terv anyaga a szint tartalékával, a terv minden tételéből legalább egy darab többlettel; a terv által nem használt kábeltípusból és az FBT osztóból Könnyűn 2, Normálon 1 darab is jár. A terv PLC osztókkal számol, de az FBT osztó ugyanúgy működik.
+
+Ha nehézségi pályán van még jel nélküli ház, és a meglévő hálózatod befejezéséhez (a terv szerinti útvonalon, a szabad szálak felhasználásával) valamelyik tételből kevesebb van a raktérben és az inventoriban, a fejlécben „Kevés az anyag – Tipp (J)” jelzés látszik. A J megnyitja a tippet: az anyagmérleget (terv / beépítve), egy mondatot a legnagyobb eltérésről és azt, mi hiányzik. A tipp nem nevez meg pontot vagy kábelt. A bontott kábel és osztó visszakerül a raktárba, ezért bontás után a jelzés el is tűnhet.
+
+Ha minden ház minden lakása jelet kap, egyszer megjelenik a győzelmi panel: a szint, az XP, a költséged a referenciaterv százalékában és az anyagmérleg. Innen a térképre léphetsz a referenciatervvel, új játékot kezdhetsz, vagy tovább építhetsz. A térképen (M) győzelem után az R ki- és bekapcsolja a terv rétegét: a terv kábelei szaggatott, típusszínű vonallal látszanak a sajátjaid mellett, a dobozos pontokon négyzet, az osztós pontokon az osztók mérete áll.
+
+A korábbi mentések szabad játékként folytatódnak, a készletük változatlan; a referenciatervük betöltéskor készül el, így a győzelmi panel és a terv rétege náluk is elérhető, tipp nincs. Ha egy régi mentés már teljesen kész volt, a győzelmi panel utólag nem jelenik meg, a terv rétege viszont elérhető.
+
 ## Kezelés
 
 | Billentyű                      | Funkció                                                                                                                                                                                                                                                                                                    |
@@ -37,7 +55,9 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 | M                              | Térkép megnyitása és bezárása (a jobb felső ikonsorban is)                                                                                                                                                                                                                                                                              |
 | H                              | Súgó be- és kikapcsolása (a jobb felső ikonsorban is): a jobb alsó sarokban a helyzethez illő billentyűk listája. Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (pl. E KP, F Beszállás, T Kötéstálca), és eltűnik, ha nincs ilyen; térképen a jelmagyarázat                                                                |
 | N                              | Hang némítása és visszakapcsolása (a jobb felső ikonsorban is) (a hang az első kattintás vagy billentyű után indul)                                                                                                                                                                                                                     |
-| O                              | Menü: útmutató, hangerő, hibaszimuláció vagy új játék 1–20 házzal                                                                                                                                                                                                                                          |
+| O                              | Menü: útmutató, hangerő, hibaszimuláció vagy új játék Könnyű, Normál vagy Nehéz szinten                                                                                                                                                                                                                                          |
+| J                              | Tipp, ha kevés az anyag a befejezéshez (a fejléc jelzi): anyagmérleg a referenciatervvel, helyszín nélkül                                                                                                                                                                                                                        |
+| R                              | Térképen, győzelem után: a referenciaterv rétegének ki- és bekapcsolása                                                                                                                                                                                                                                                          |
 | Esc vagy ×                     | Egér felszabadítása, panel vagy térkép bezárása (a panel fejlécén a × görgetéskor is látszik)                                                                                                                                                                                                              |
 
 Képernyő: bal felül a valós helyi idő (óó:pp, sárgával), a település, a bekötött házak, az XP és alatta a kézben levő eszköz (autóban „Autó”, elkezdett kábelnél a kezdőpont). Jobb felül négy ikon: nézetváltás (a célnézet ikonjával: kocka az izometrikus, szem a belső nézet), hang (áthúzva, ha némítva), súgó és térkép; a bekapcsolt súgó, a némítás és a nyitott térkép ikonja kiemelt, a billentyű az ikon sarkában látszik. Nyitott panelnél és térképen a nézetváltás nem érhető el. Az FPS-ben rögzített egérnél az ikonok az Esc után kattinthatók. A játék üzenetei (hibák, figyelmeztetések, például hogy hol nem lehet kiszállni) felül középen, sárga keretes sávban jelennek meg pár másodpercre. A térkép jelmagyarázata az alsó sávban látszik.

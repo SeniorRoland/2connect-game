@@ -1,8 +1,8 @@
 // A panelek gombjainak és mezőinek műveletei, delegált eseménykezeléssel.
 // A HTML-ben: data-action="név" data-args='[…]' (kattintás), data-change="név" (változás),
 // draggable + data-side + data-drop (kötéstálca húzás).
-import { $, G } from "./state.js";
-import { fresh } from "./town.js";
+import { G } from "./state.js";
+import { freshLevel } from "./town.js";
 import { node } from "./network.js";
 import { hide, save } from "./runtime.js";
 import {
@@ -42,7 +42,7 @@ import {
   trayUndo,
   trayView,
 } from "./tray.js";
-import { fault } from "./menu.js";
+import { fault, hintPanel, menu } from "./menu.js";
 import { setVolume } from "./audio.js";
 import {
   switchView,
@@ -65,11 +65,18 @@ export const actions = {
   cut,
   inspectSel,
   fault,
-  restart() {
-    fresh(Math.min(20, Math.max(1, Math.floor(+$("count").value || 8))));
-    G.g.boxes = 24;
+  newGame(level) {
+    freshLevel(level);
     save();
   },
+  menu,
+  showHint: hintPanel,
+  showPlanMap() {
+    hide();
+    G.planLayer = true;
+    G.view = "map";
+  },
+  keepBuilding: hide,
   trayUndoSel: () => trayUndo(node(G.sel)),
   traySwap,
   trayOneToOne,

@@ -1122,3 +1122,7 @@ header .clock {
   color: #ffd84a;
   font-variant-numeric: tabular-nums;
 }
+/* Hiányjelzés a fejlécben: kevés az anyag a befejezéshez (J: tipp). */
+header .warn {
+  color: #ffd23f;
+}

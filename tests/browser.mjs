@@ -3275,6 +3275,54 @@ try {
   await page.keyboard.press("Escape");
   assert.deepEqual(errors, []);
   console.log("WebGL, FPS, bekötés, beágyazott vezérlés OK");
+
+  // Nehézség, győzelem, referenciaterv-réteg és tipp (tiszta tárolóval).
+  {
+    const page = await newPage({ viewport: { width: 800, height: 600 } }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    assert.equal(await page.evaluate(() => g.difficulty), "normal");
+    await page.evaluate(() => actions.newGame("easy"));
+    assert.equal(await page.evaluate(() => g.difficulty), "easy");
+    // hiány: elvont készlet mellett a J a tipp panelt nyitja
+    await page.evaluate(() => {
+      g.stock = [0, 0, 0, 0];
+      trace();
+    });
+    assert.equal(await page.evaluate(() => shortage), true);
+    await page.keyboard.press("j");
+    await page.waitForFunction(
+      () => !ui.hidden && ui.innerHTML.includes("Tipp"),
+    );
+    await page.keyboard.press("Escape");
+    // a referenciaterv megépítve: győzelmi panel, utána a térképréteg
+    // a győzelem a kötéstálcán jön: a trace() után a tálca azonnal újra
+    // rajzolja a panelt; a győzelmi panel ennek ellenére megjelenik
+    await page.evaluate(() => {
+      g = buildPlan(g, g.plan);
+      trace();
+      menu();
+    });
+    await page.waitForFunction(() =>
+      ui.innerHTML.includes("Minden ház bekötve!"),
+    );
+    await page.click('button[data-action="showPlanMap"]');
+    assert.deepEqual(await page.evaluate(() => [view, planLayer]), [
+      "map",
+      true,
+    ]);
+    await page.keyboard.press("r");
+    assert.equal(await page.evaluate(() => planLayer), false);
+    await page.keyboard.press("r");
+    assert.equal(await page.evaluate(() => planLayer), true);
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log("Nehézség, tipp, győzelem, referenciaterv-réteg OK");
+  }
 } finally {
   await browser.close();
   await server.close();

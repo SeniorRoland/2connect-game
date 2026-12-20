@@ -186,3 +186,76 @@ test("a 3-as települést semmi nem migrálja", () => {
   assert.deepEqual(G.g.trees, trees);
   assert.equal(G.g.townGeometry, 3);
 });
+
+const { levelAt } = await import("../src/terrain.js");
+const { sizes } = await import("../src/state.js");
+
+test("freshLevel: házszám és összetétel", () => {
+  const count = (kind) => kinds(kind).length;
+  town.freshLevel("easy");
+  assert.equal(G.g.difficulty, "easy");
+  assert.deepEqual([hs().length, count("flat"), count("panel")], [6, 1, 0]);
+  town.freshLevel("normal");
+  assert.equal(G.g.difficulty, "normal");
+  const m = town.mix(12);
+  assert.deepEqual(
+    [hs().length, count("house"), count("flat"), count("panel")],
+    [12, m.houses, m.flats, m.panels],
+  );
+  town.freshLevel("hard");
+  assert.equal(G.g.difficulty, "hard");
+  assert.deepEqual([hs().length, count("flat"), count("panel")], [20, 5, 4]);
+});
+
+test("easy: típusonként a KP-hoz legközelebbi telkek", () => {
+  town.freshLevel("easy");
+  const hub = LAYOUT.hub,
+    d = (lot) => Math.hypot(lot.x - hub[0], lot.y - hub[1]);
+  for (const [kind, n] of [
+    ["house", 5],
+    ["flat", 1],
+  ]) {
+    const want = LAYOUT.lots
+      .map((lot, i) => ({ lot, i }))
+      .filter(({ lot }) => lot.kind == kind)
+      .sort((a, b) => d(a.lot) - d(b.lot))
+      .slice(0, n)
+      .map(({ i }) => i)
+      .sort((a, b) => a - b);
+    assert.deepEqual(
+      kinds(kind)
+        .map((h) => h.lot)
+        .sort((a, b) => a - b),
+      want,
+      kind,
+    );
+  }
+});
+
+test("hard: minden szinten van előfizető", () => {
+  town.freshLevel("hard");
+  assert.deepEqual(
+    [...new Set(hs().map((h) => levelAt(h.x, h.y)))].sort(),
+    [0, 1, 2],
+  );
+});
+
+test("a készlet a terv + tartalék", () => {
+  for (const level of ["easy", "normal", "hard"]) {
+    town.freshLevel(level);
+    const { reserve, spare } = town.LEVELS[level],
+      t = G.g.plan.totals,
+      check = (have, plan, what) =>
+        assert.equal(
+          have,
+          plan > 0
+            ? Math.max(Math.ceil(plan * (1 + reserve)), plan + 1)
+            : spare,
+          level + " " + what,
+        );
+    t.cables.forEach((p, k) => check(G.g.stock[k], p, "kábel " + k));
+    check(G.g.boxes, t.boxes, "doboz");
+    t.split.forEach((p, i) => check(G.g.split[i], p, "osztó " + sizes[i]));
+    assert.deepEqual(G.g.splitFBT, [spare, spare, spare], level + " FBT");
+  }
+});

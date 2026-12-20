@@ -6,7 +6,7 @@ import { G } from "./state.js";
 
 const STORE = "2connect-help";
 
-// s: { view, mode, ride, start, hand, near, nearRear, nearVan }
+// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage }
 // Eredmény: [billentyű, leírás] párok.
 export function helpEntries(s) {
   if (s.view == "map")
@@ -15,6 +15,7 @@ export function helpEntries(s) {
       ["Piros", "szakadás"],
       ["Szürke", "nincs jel"],
       ["Kék nyíl", "a szerelő"],
+      ...(s.won ? [["R", "referenciaterv be / ki"]] : []),
       ["M", "vissza"],
       ["H", "súgó elrejtése"],
     ];
@@ -70,6 +71,7 @@ export function helpEntries(s) {
       ["Kattintás · Esc", "rögzítés, rögzítve alapakció · feloldás"],
       ["← → ↑ ↓", "nézelődés"],
     );
+  if (s.shortage) out.push(["J", "tipp: kevés az anyag a befejezéshez"]);
   out.push(
     ["M", "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],

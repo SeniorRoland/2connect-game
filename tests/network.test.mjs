@@ -886,7 +886,10 @@ test("Raktárképernyő: két oldal, mindkettőn kábelek, osztók, kötésszere
   const html = ui.innerHTML;
   for (const side of ["stock", "carried"]) {
     const part = html.split('data-store="' + side + '"')[1];
-    assert.match(part, /data-group="cable"[\s\S]*data-group="splitter"[\s\S]*data-group="box"/);
+    assert.match(
+      part,
+      /data-group="cable"[\s\S]*data-group="splitter"[\s\S]*data-group="box"/,
+    );
   }
   // minden slot látszik, a célzott csoport kiemelve
   assert.equal(html.match(/class="slot[ "]/g).length, 22);
@@ -1019,10 +1022,10 @@ test("Ház bekötésekor automatikus lakáselosztó doboz kerül a házra", () =
   assert.equal(a.house.boxType, "Lakáselosztó");
   assert.match(a.house.boxId, /^P\d+$/);
   assert.equal(a.g.carried.boxes[0], a.boxes, "nem fogy kötődoboz");
-  assert.deepEqual(
-    network.apartmentFibers(a.house).slice(0, 2),
-    ["K2·P1·Sz1", "K2·P1·Sz2"],
-  );
+  assert.deepEqual(network.apartmentFibers(a.house).slice(0, 2), [
+    "K2·P1·Sz1",
+    "K2·P1·Sz2",
+  ]);
 });
 test("12 lakásos ház 12 szállal, a megfelelő szálakon aktív", () => {
   let a = flatSetup(12, 3);
@@ -1105,8 +1108,18 @@ function pathSetup() {
   ];
   const pass = (from, to, n) =>
     range(1, n).map((f) => [
-      "K" + from + "·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
-      "K" + to + "·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+      "K" +
+        from +
+        "·P" +
+        (1 + Math.floor((f - 1) / 6)) +
+        "·Sz" +
+        (1 + ((f - 1) % 6)),
+      "K" +
+        to +
+        "·P" +
+        (1 + Math.floor((f - 1) / 6)) +
+        "·Sz" +
+        (1 + ((f - 1) % 6)),
     ]);
   return { g, node, trace, house, pass };
 }
@@ -1132,7 +1145,10 @@ test("Jelút: a központ utáni oszlopon hiányzó kötés ott jelzi a megakadá
   node("O2").links = pass(2, 3, 12);
   trace();
   const path = network.signalPath(house);
-  assert.deepEqual(path.hops.map((h) => h.live), [24, 3, 3]);
+  assert.deepEqual(
+    path.hops.map((h) => h.live),
+    [24, 3, 3],
+  );
   assert.equal(path.stop.at, "O1");
   assert.match(path.stop.text, /O1/);
   assert.match(path.stop.text, /K2/);
@@ -1193,7 +1209,9 @@ test("Pontképernyő: fejlécben állapot és kötéstálca ikon, nincs felszere
   assert.doesNotMatch(ui.innerHTML, /Felszerelés kiválasztása/);
   assert.doesNotMatch(ui.innerHTML, /data-action="showCarried"/);
   a.inspect(a.node("O3"));
-  const head3 = ui.innerHTML.match(/<div class="panel-head">[\s\S]*?<\/div>/)[0];
+  const head3 = ui.innerHTML.match(
+    /<div class="panel-head">[\s\S]*?<\/div>/,
+  )[0];
   assert.match(head3, /class="signal off"[^>]*>[^<]*Nincs jel/);
   assert.doesNotMatch(head3, /data-action="tray"/, "doboz nélkül nincs tálca");
 });
@@ -1295,4 +1313,44 @@ test("Vágott jelölés eltávolítása: a szál szabad, visszavonható", () => 
   n.links = [["K1·P1·Sz2", "K9·P1·Sz1", "Átmenő"]];
   a.trayUncut("K1·P1·Sz2");
   assert.equal(n.links.length, 1);
+});
+
+const planner = await import("../src/planner.js");
+test("győzelem egyszer: won beáll, onWin egyszer hívódik", () => {
+  town.freshLevel("easy");
+  const built = planner.buildPlan(G.g, G.g.plan);
+  G.g = built;
+  let calls = 0;
+  G.onWin = () => calls++;
+  try {
+    network.trace();
+    assert.ok(built.won > 0);
+    assert.equal(calls, 1);
+    const removed = built.edges.pop();
+    network.trace();
+    built.edges.push(removed);
+    network.trace();
+    assert.equal(calls, 1);
+  } finally {
+    G.onWin = undefined;
+  }
+});
+
+test("betöltéskor nincs utólagos panel: onWin nélkül csendben beáll a won", () => {
+  town.freshLevel("easy");
+  const built = planner.buildPlan(G.g, G.g.plan);
+  G.g = built;
+  G.onWin = undefined;
+  network.trace();
+  assert.ok(built.won > 0);
+});
+
+test("hiányos pálya: nincs győzelem, a trace kiszámolja a G.shortage-et", () => {
+  town.freshLevel("easy");
+  network.trace();
+  assert.equal(G.g.won, undefined);
+  assert.equal(G.shortage, false);
+  G.g.stock = [0, 0, 0, 0];
+  network.trace();
+  assert.equal(G.shortage, true);
 });

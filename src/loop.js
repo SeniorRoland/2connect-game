@@ -16,7 +16,7 @@ import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene } from "./renderer.js";
 import { map } from "./map.js";
-import { lotDistance, mapHalf, solidDistance } from "./town.js";
+import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { vanAllows, vanCorners, walkVanAllows } from "./collide.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
@@ -248,6 +248,7 @@ export function frame(time) {
     clockText() +
     "</b>" +
     G.g.town +
+    (LEVELS[G.g.difficulty] ? " · " + LEVELS[G.g.difficulty].name : "") +
     "　<b>" +
     G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length +
     " / " +
@@ -255,6 +256,7 @@ export function frame(time) {
     " ház</b>　" +
     (G.g.progress?.xp || 0) +
     " XP" +
+    (G.shortage ? '　<b class="warn">Kevés az anyag – Tipp (J)</b>' : "") +
     (G.view == "map"
       ? ""
       : '<small class="hand">' +
@@ -290,7 +292,9 @@ export function frame(time) {
   }
   const footHtml =
       G.view == "map"
-        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 M vissza</b><br><small>Zöld • van jel　 Piros • szakadás　 Szürke • nincs jel　 Kék nyíl • szerelő</small>"
+        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 " +
+          (G.g.won ? "R referenciaterv　 " : "") +
+          "M vissza</b><br><small>Zöld • van jel　 Piros • szakadás　 Szürke • nincs jel　 Kék nyíl • szerelő</small>"
         : items
             .map(
               ([k, label]) =>
@@ -315,6 +319,8 @@ export function frame(time) {
       near: G.near,
       nearRear: nearRear(),
       nearVan: dist(G.me, G.van) < VAN.board,
+      won: !!G.g.won,
+      shortage: !!G.shortage,
     },
     ui.hidden && (G.view == "play" || G.view == "map"),
   );
