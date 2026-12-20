@@ -2,6 +2,7 @@ import { G } from "./state.js";
 import { HUB, isFiber, isSplitter } from "./ids.js";
 import { types } from "./state.js";
 import { say } from "./runtime.js";
+import { shortage } from "./planner.js";
 
 export const node = (id) => G.g.nodes.find((n) => n.id == id),
   incoming = (n) => G.g.edges.filter((e) => e.b == n.id),
@@ -80,7 +81,12 @@ export function signalPath(house) {
     if (e.bad)
       stop = {
         at: e.a,
-        text: "K" + e.id + " szakadt (" + route(e) + "): javítsd a pont kezelésében.",
+        text:
+          "K" +
+          e.id +
+          " szakadt (" +
+          route(e) +
+          "): javítsd a pont kezelésében.",
       };
     else if (i && live < need && live < hops[i - 1].live)
       stop = {
@@ -186,6 +192,18 @@ export function trace() {
     if (n.t == "H" && houseFibers(n).length >= apartmentCount(n))
       G.active.add(n.id);
   awardConnections(previous);
+  checkWin();
+  G.shortage = shortage(G.g);
+}
+// Győzelem: minden ház aktív. Egyszer jelez (G.g.won megmarad bontás után
+// is); a panelt a main.js által beállított G.onWin mutatja. Betöltéskor
+// (még nincs G.onWin) csak a jelzés áll be, utólagos panel nincs.
+export function checkWin() {
+  const homes = G.g.nodes.filter((n) => n.t == "H");
+  if (G.g.won || !homes.length || !homes.every((n) => G.active.has(n.id)))
+    return;
+  G.g.won = Date.now();
+  G.onWin?.();
 }
 export function awardConnections(previous) {
   let houses = G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id));

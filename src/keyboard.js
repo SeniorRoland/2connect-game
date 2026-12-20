@@ -8,7 +8,7 @@ import { canMove, isNewTown, sameGround } from "./terrain.js";
 import { mapHalf, solidDistance } from "./town.js";
 import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
-import { menu } from "./menu.js";
+import { hintPanel, menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
 import { vanDistance, WALK_VAN_CLEAR } from "./collide.js";
@@ -72,6 +72,10 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "0") zoomReset();
   if (k == "h") toggleHelp();
   if (k == "o") menu();
+  if (k == "j") {
+    if (G.shortage) hintPanel();
+    else say("Most elég az anyag a befejezéshez.");
+  }
   if (k == "n") toggleSound();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();

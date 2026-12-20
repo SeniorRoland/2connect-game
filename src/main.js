@@ -21,6 +21,7 @@ import * as stateModule from "./state.js";
 import * as townModule from "./town.js";
 import * as plannerModule from "./planner.js";
 import { ensurePlan } from "./planner.js";
+import { winPanel } from "./menu.js";
 import * as networkModule from "./network.js";
 import * as runtimeModule from "./runtime.js";
 import * as scene3dModule from "./scene3d.js";
@@ -151,6 +152,12 @@ try {
   freshLevel("normal");
   save();
 }
+// győzelmi panel: a betöltés utáni első trace() után, így régi, kész
+// mentésnél nem ugrik fel utólag
+G.onWin = () => {
+  winPanel();
+  save();
+};
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
 cv.onwheel = (e) => {
   if (G.mode == 2) zoomStep(Math.sign(e.deltaY));
