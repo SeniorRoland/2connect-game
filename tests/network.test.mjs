@@ -1354,3 +1354,41 @@ test("hiányos pálya: nincs győzelem, a trace kiszámolja a G.shortage-et", ()
   network.trace();
   assert.equal(G.shortage, true);
 });
+
+// A kötődoboz leszerelése az oszlopról vagy aknáról: a pontképernyő ikonjával,
+// megerősítés után; a szálkötések megszűnnek, az osztók és a doboz visszakerül
+// az inventoriba, a kábelek a ponton maradnak.
+test("Kötődoboz leszerelése: ikon a pontképernyőn, megerősítés nélkül nem szerel le", () => {
+  const a = chainSetup();
+  a.inspect(a.node("O1"));
+  assert.match(ui.innerHTML, /data-action="askUnbox"/);
+  a.askUnbox();
+  assert.equal(a.node("O1").box, true, "a kérdés még nem szerel le");
+  assert.match(ui.innerHTML, /data-action="unbox"/);
+  assert.match(ui.innerHTML, /data-action="inspectSel"/);
+  a.inspectSel();
+  assert.equal(a.node("O1").box, true, "Mégse: marad");
+  assert.equal(a.node("O1").links.length, 1);
+  // doboz nélküli ponton és a ház lakáselosztóján nincs leszerelés
+  a.inspect(a.node("O3"));
+  assert.doesNotMatch(ui.innerHTML, /data-action="askUnbox"/);
+  a.node("H4").box = true;
+  a.inspect(a.node("H4"));
+  assert.doesNotMatch(ui.innerHTML, /data-action="askUnbox"/);
+});
+test("Kötődoboz leszerelése: a doboz és az osztók az inventoriba, a kötések megszűnnek", () => {
+  const a = chainSetup();
+  const before = a.g.carried.boxes[0];
+  a.setSel("O1");
+  a.askUnbox();
+  a.unbox();
+  const n = a.node("O1");
+  assert.ok(!n.box, "nincs doboz");
+  assert.equal(n.boxId, undefined);
+  assert.equal(n.links.length, 0, "a szálkötések megszűntek");
+  assert.equal(a.g.carried.boxes[0], before + 1, "a doboz az inventoriba");
+  assert.equal(a.g.edges.length, 3, "a kábelek maradnak");
+  assert.equal(a.activeAt("H4"), false);
+  assert.equal(G.view, "node");
+  assert.doesNotMatch(ui.innerHTML, /data-action="askUnbox"/);
+});

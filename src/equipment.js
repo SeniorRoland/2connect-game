@@ -445,6 +445,14 @@ export function inspect(n) {
             btn(TRAY_ICON, "tray"),
             'class="icon-btn" title="Kötéstálca · T" aria-label="Kötéstálca · T"',
           )
+        : "",
+    // a kötődoboz leszerelése (a ház lakáselosztója nem szerelhető le)
+    unboxIcon =
+      n.box && n.t != "H"
+        ? withAttrs(
+            btn(UNBOX_ICON, "askUnbox"),
+            'class="icon-btn danger" title="Kötődoboz leszerelése" aria-label="Kötődoboz leszerelése"',
+          )
         : "";
   panel(
     "Hálózati pont · " + G.sel,
@@ -485,6 +493,7 @@ export function inspect(n) {
       (lit ? "● Van jel" : "○ Nincs jel") +
       "</span>" +
       trayIcon +
+      unboxIcon +
       "</span>",
   );
 }
@@ -528,6 +537,10 @@ const TRAY_ICON = lineIcon(
   ),
   TRASH_ICON = lineIcon(
     '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  ),
+  // doboz, fölötte felfelé mutató nyíl: leszerelés
+  UNBOX_ICON = lineIcon(
+    '<rect x="4" y="12" width="16" height="9" rx="2"/><path d="M12 9V2M8.5 5.5 12 2l3.5 3.5"/>',
   );
 const withAttrs = (html, attrs) => html.replace("<button", "<button " + attrs);
 // A kábel végpontjának neve: a központ szóval, egyébként a pont azonosítója.
@@ -573,6 +586,41 @@ function cableListHtml(n) {
       .join("") +
     "</ul>"
   );
+}
+// A kötődoboz leszerelése előtti megerősítés a játék saját paneljén.
+export function askUnbox() {
+  const n = node(G.sel);
+  if (!n || !n.box || n.t == "H") return;
+  G.view = "node";
+  panel(
+    "Kötődoboz leszerelése · " + n.id,
+    "<p>Biztosan leszereled a(z) " +
+      (n.boxType || "Kötődoboz") +
+      (n.boxId ? " " + n.boxId : "") +
+      " dobozt a(z) " +
+      n.id +
+      " pontról?</p><p>A dobozban levő szálkötések megszűnnek, az osztók és a doboz visszakerülnek az inventoriba. A kábelek a ponton maradnak.</p>" +
+      withAttrs(btn("Leszerelés", "unbox"), 'class="danger"') +
+      btn("Mégse", "inspectSel"),
+  );
+}
+export function unbox() {
+  const n = node(G.sel);
+  if (!n || !n.box || n.t == "H") return;
+  (n.sp || []).forEach((size, i) => {
+    if (size) detachSplitter(n, "S" + (i + 1));
+  });
+  n.links = [];
+  n.history = [];
+  n.box = false;
+  const name = n.boxId || "Kötődoboz";
+  delete n.boxType;
+  delete n.boxId;
+  G.g.carried.boxes[0]++;
+  trace();
+  save();
+  say(name + " leszerelve: " + n.id);
+  inspectSel();
 }
 // Törlés előtti megerősítés a játék saját paneljén.
 export function askCut(id) {

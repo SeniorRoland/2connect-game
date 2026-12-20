@@ -125,9 +125,11 @@ Az autóba csak azon a szinten lehet beszállni, ahol áll (rámpán a kocsi mel
 
 ## Térkép, javítás és kábeltörlés
 
-Hálózati pont képernyő: nyomj E-t a pontnál (kézben levő eszközzel is), vagy üres kézzel vizsgáld a pontot. A fejlécben a pont neve, jól látható állapotjelző (● Van jel / ○ Nincs jel), és ha a ponton kötődoboz van, a kötéstálca ikonja (T is nyitja). Alatta a doboz, háznál a lakások és a jelút az elakadási ponttal, majd a Kábelek lista: minden, a ponton levő kábel egy sor a kábeltípus raktári ikonjával, a nevével (K2 · 1×12), az irányával (honnan → hova, például „központ → O1” vagy „O1 → O3”, bejövő vagy kimenő) és a kuka ikonnal. A szakadt kábelnél a Szakadás javítása gomb is megjelenik.
+Hálózati pont képernyő: nyomj E-t a pontnál (kézben levő eszközzel is), vagy üres kézzel vizsgáld a pontot. A fejlécben a pont neve, jól látható állapotjelző (● Van jel / ○ Nincs jel), és ha a ponton kötődoboz van, a kötéstálca ikonja (T is nyitja) és a doboz leszerelésének ikonja. Alatta a doboz, háznál a lakások és a jelút az elakadási ponttal, majd a Kábelek lista: minden, a ponton levő kábel egy sor a kábeltípus raktári ikonjával, a nevével (K2 · 1×12), az irányával (honnan → hova, például „központ → O1” vagy „O1 → O3”, bejövő vagy kimenő) és a kuka ikonnal. A szakadt kábelnél a Szakadás javítása gomb is megjelenik.
 
 Kábel törlése: a kuka ikon a játék saját paneljén megerősítést kér (a kábel neve és két vége). Mégse esetén semmi nem változik. Törléskor a kábeldob visszakerül a raktárba, a kábel mindkét végén megszűnnek a szálkötései (a rá illesztett osztók visszakerülnek az inventoriba), és a jel újraszámolódik: a kábelen át ellátott házak elveszítik a jelet. Továbbmenő kábellel rendelkező kábel is törölhető; a ráépülő szakasz jel nélkül marad, amíg újra nem kötöd.
+
+Kötődoboz leszerelése: az oszlopon vagy aknán levő kötődobozt a pontképernyő fejlécének leszerelés ikonjával szedheted le; a játék előbb megerősítést kér. Leszereléskor a dobozban levő szálkötések megszűnnek, az osztók és a doboz visszakerülnek az inventoriba, a kábelek a ponton maradnak, és a jel újraszámolódik. A ház lakáselosztó doboza nem szerelhető le.
 
 KP a központ, O az oszlop, A az akna, H a ház. A kék nyíl a játékos. Zöld ponton van jel, szürke ponton nincs. A sárga kábel jel nélküli, a piros szakasz szakadt. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak szürkék.
 
