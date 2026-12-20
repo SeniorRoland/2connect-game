@@ -37,7 +37,54 @@ function part(group, u, v, h, hu, hv, l, color, opacity = 1) {
   }
   group.add(mesh);
 }
-export function buildCar(color) {
+// Ülő utas (törzs, fej, haj) a kocsi helyi koordinátáiban; v balra a
+// világban, ami a rajzon (tükrözve) jobbra esik: a sofőr v < 0.
+const SHIRTS = [0x3a6ea5, 0xb5473a, 0x4f7f4a, 0xd8c9a3, 0x55505a, 0xe0a030],
+  SKINS = [0xf1c9a5, 0xd9a47a, 0x9c6b4a],
+  HAIRS = [0x2b211b, 0x6b4a2b, 0xc9a25a, 0x8a8a8a];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function rider(group, u, v) {
+  const person = new THREE.Group();
+  person.position.set(u, -v, 0);
+  part(person, 0, 0, 0.1, 0.03, 0.04, 0.09, pick(SHIRTS)); // törzs
+  part(person, 0.004, 0, 0.19, 0.024, 0.022, 0.045, pick(SKINS)); // fej
+  part(person, -0.004, 0, 0.226, 0.026, 0.024, 0.014, pick(HAIRS)); // haj
+  group.add(person);
+  return person;
+}
+// Rendőrautó: fehér test kék csíkkal, a tetőn kék villogó (a fény anyaga
+// kocsinként saját, hogy villoghasson).
+function policeKit(group) {
+  const { L, W, BELT, ROOF } = CAR,
+    blue = 0x1f4fa8;
+  for (const s of [-1, 1]) {
+    part(group, 0, s * (W + 0.002), BELT - 0.05, L * 0.97, 0.002, 0.03, blue);
+    part(
+      group,
+      L * 0.79,
+      s * (W * 0.5),
+      BELT + 0.002,
+      L * 0.2,
+      0.01,
+      0.004,
+      blue,
+    );
+  }
+  part(group, -L * 0.1, 0, ROOF + 0.016, 0.03, W * 0.6, 0.012, 0x2a2d33);
+  return [-1, 1].map((s) => {
+    const lamp = new THREE.Mesh(
+      boxGeometry,
+      new THREE.MeshLambertMaterial({ color: 0x2f6dff, emissive: 0x0a2a90 }),
+    );
+    lamp.position.set(-L * 0.1, -s * W * 0.32, ROOF + 0.028 + 0.012);
+    lamp.scale.set(0.05, W * 0.5, 0.024);
+    group.add(lamp);
+    return lamp;
+  });
+}
+// `riders`: a sofőrrel együtt (0: üres, parkoló kocsi); `police`: rendőrautó.
+export function buildCar(color, { riders = 0, police = false } = {}) {
+  if (police) color = 0xf4f4f2;
   const group = new THREE.Group(),
     { L, W, BELT, ROOF, R } = CAR,
     trim = 0x16181c,
@@ -99,18 +146,9 @@ export function buildCar(color) {
       );
     part(group, s * (L + 0.003), 0, R * 0.62, 0.003, 0.05, 0.022, 0xf2f2f2); // rendszám
   }
-  part(
-    group,
-    L * 0.56,
-    0,
-    BELT,
-    0.025,
-    W - 0.016,
-    (ROOF - BELT) * 0.85,
-    glass,
-    0.75,
-  ); // szélvédő
-  part(group, -L * 0.1, 0, BELT, L * 0.63, W - 0.012, ROOF - BELT, glass, 0.75); // utastér üvege
+  // az utastér üvege: elöl a szélvédő, oldalt az ablakok, mind egy vékony
+  // üvegfelület (a külön, vastag szélvédő-tömb túl vastagnak látszott)
+  part(group, -L * 0.1, 0, BELT, L * 0.63, W - 0.012, ROOF - BELT, glass, 0.75);
   part(group, -L * 0.1, 0, ROOF, L * 0.66, W - 0.005, 0.016, color); // tető
   part(group, L * 0.79, 0, BELT - 0.006, L * 0.21, W - 0.005, 0.008, color); // motorháztető
   part(group, L + 0.002, 0, R * 0.95, 0.003, W * 0.42, 0.03, trim); // hűtőrács
@@ -130,6 +168,14 @@ export function buildCar(color) {
       wheels.push(hub);
     }
   group.userData.wheels = wheels;
+  group.userData.riders = [];
+  if (riders > 0) {
+    group.userData.riders.push(rider(group, L * 0.1, -W * 0.45));
+    const rear = riders > 2 ? [-1, 1] : [Math.random() < 0.5 ? -1 : 1];
+    for (const s of rear)
+      group.userData.riders.push(rider(group, -L * 0.33, s * W * 0.45));
+  }
+  group.userData.lights = police ? policeKit(group) : [];
   group.rotation.order = "ZYX";
   return group;
 }
@@ -159,11 +205,23 @@ export function updateCars() {
         parked.push(car);
       });
   }
-  while (moving.length < G.traffic.length) {
-    const car = buildCar(CAR_COLORS[5 + (moving.length % 4)]);
-    world3.add(car);
-    moving.push(car);
-  }
+  // a közlekedő kocsi a kinézete (utasok, rendőr) változásakor újraépül
+  const blink = Math.floor(performance.now() / 260) % 2;
+  G.traffic.forEach((t, i) => {
+    let car = moving[i];
+    if (car?.userData.look !== t.look) {
+      if (car) {
+        world3.remove(car);
+        for (const lamp of car.userData.lights) lamp.material.dispose();
+      }
+      car = moving[i] = buildCar(CAR_COLORS[5 + (i % 4)], t);
+      car.userData.look = t.look;
+      world3.add(car);
+    }
+    car.userData.lights.forEach((lamp, k) =>
+      lamp.material.emissive.setHex(k == blink ? 0x3f7fff : 0x061640),
+    );
+  });
   moving.forEach((car, i) => {
     const t = G.traffic[i];
     car.visible = !!t;

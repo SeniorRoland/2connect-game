@@ -28,8 +28,10 @@ test("forgalom: csak átmenő utakon, a jobb oldali sávban, a menetiránynak me
   ];
   const east = A.lanePoint(road, 0.5, 1),
     west = A.lanePoint(road, 0.5, -1);
-  assert.deepEqual([east.x, east.y, east.a], [2, -town.roadHalf / 2, 0]);
-  assert.equal(west.y, town.roadHalf / 2);
+  // a rajzon a világ y tükrözött (three y = −y): kelet felé haladva a jobb
+  // oldal a +y irány
+  assert.deepEqual([east.x, east.y, east.a], [2, town.roadHalf / 2, 0]);
+  assert.equal(west.y, -town.roadHalf / 2);
   assert.ok(Math.abs(Math.abs(west.a) - Math.PI) < 1e-9);
 });
 
@@ -171,4 +173,46 @@ test("a kocsiba nem lehet belépni; aki benne áll, csak kifelé léphet", () =>
     true,
     "bentről befelé nem",
   );
+});
+
+test("forgalom: a kocsik nagyobb, legalább 1,4-es követési távolságot tartanak", () => {
+  setup();
+  const [lead, next] = G.traffic;
+  // ugyanazon az úton, ugyanabba az irányba, az első áll
+  Object.assign(next, { road: lead.road, dir: lead.dir, speed: 0.9 });
+  lead.cruise = 0;
+  lead.speed = 0;
+  next.cruise = 0.9;
+  G.traffic.length = 2;
+  G.me = { x: -14, y: -14 };
+  G.van = { x: -13.5, y: -14, a: 0 };
+  // a második 2,2-vel mögötte indul
+  next.t = lead.t - lead.dir * 0.05;
+  A.stepAmbient(0);
+  for (let k = 0; k < 400; k++) {
+    const d = Math.hypot(lead.x - next.x, lead.y - next.y);
+    if (d > 2.2) next.t += lead.dir * 0.002;
+    else if (d < 2.15) next.t -= lead.dir * 0.002;
+    else break;
+    A.stepAmbient(0);
+  }
+  lead.speed = 0;
+  for (let i = 0; i < 300; i++) A.stepAmbient(1 / 30);
+  const gap = Math.hypot(lead.x - next.x, lead.y - next.y);
+  assert.ok(gap >= 1.4, "követési távolság: " + gap.toFixed(2));
+});
+
+test("forgalom: sofőr és 1–2 hátsó utas, néha rendőrautó", () => {
+  let police = 0,
+    cars = 0;
+  for (let k = 0; k < 40; k++) {
+    fresh(8);
+    A.stepAmbient(0);
+    for (const car of G.traffic) {
+      cars++;
+      if (car.police) police++;
+      assert.ok(car.riders >= 2 && car.riders <= 3, "utasok: " + car.riders);
+    }
+  }
+  assert.ok(police > 0 && police < cars / 2, `rendőrautó: ${police} / ${cars}`);
 });
