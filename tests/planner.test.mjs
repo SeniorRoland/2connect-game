@@ -308,3 +308,17 @@ test("hintText nem árul el helyet", () => {
   assert.ok(lines.some((l) => l.includes("visszakerül a raktárba")));
   for (const line of lines) assert.doesNotMatch(line, /\b[OAH]\d+\b|KP/);
 });
+
+test("kábelkör (O1→O2→O1, a felső kábel törölve): completionNeeds nem akad el", () => {
+  town.freshLevel("normal");
+  const g = G.g,
+    [o1, o2] = g.nodes.filter((n) => n.t == "O");
+  g.edges.push(
+    { a: o1.id, b: o2.id, id: ++g.serial, k: 2 },
+    { a: o2.id, b: o1.id, id: ++g.serial, k: 2 },
+  );
+  network.trace();
+  const needs = planner.completionNeeds(g);
+  assert.ok(nonNegative(needs));
+  assert.ok(sum(needs) >= 1);
+});

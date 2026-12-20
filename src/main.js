@@ -154,9 +154,11 @@ try {
 }
 // győzelmi panel: a betöltés utáni első trace() után, így régi, kész
 // mentésnél nem ugrik fel utólag
+// A panelt a hívó művelet (például a kötéstálca újrarajzolása) után, a
+// következő eseményciklusban mutatja, így az nem írja felül.
 G.onWin = () => {
-  winPanel();
   save();
+  setTimeout(winPanel, 0);
 };
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
 cv.onwheel = (e) => {

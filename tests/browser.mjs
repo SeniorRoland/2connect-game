@@ -3300,9 +3300,12 @@ try {
     );
     await page.keyboard.press("Escape");
     // a referenciaterv megépítve: győzelmi panel, utána a térképréteg
+    // a győzelem a kötéstálcán jön: a trace() után a tálca azonnal újra
+    // rajzolja a panelt; a győzelmi panel ennek ellenére megjelenik
     await page.evaluate(() => {
       g = buildPlan(g, g.plan);
       trace();
+      menu();
     });
     await page.waitForFunction(() =>
       ui.innerHTML.includes("Minden ház bekötve!"),

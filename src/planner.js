@@ -396,8 +396,20 @@ export function completionNeeds(g) {
   // gyökere a legközelebbi bekötött ponthoz csatolódik
   for (const id of [...parent.keys()]) {
     if (reachable(parent).has(id)) continue;
+    // a gyökér keresése; kábelkörnél (felső kábel törölve, majd visszafelé
+    // kötve) a kört bontjuk, és a bontott pontot csatoljuk
     let root = id;
-    while (parent.has(root)) root = parent.get(root);
+    const seen = new Set();
+    while (parent.has(root) && !seen.has(root)) {
+      seen.add(root);
+      root = parent.get(root);
+    }
+    if (seen.has(root)) {
+      // a bontott kábel helyett új bekötés kell
+      parent.delete(root);
+      existing.delete(root);
+      caps.delete(root);
+    }
     if (root != HUB && isDist(byId.get(root))) attach(byId, parent, root);
   }
   const { kind, need, split, children } = evaluate(byId, parent, caps);
