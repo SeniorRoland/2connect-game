@@ -114,7 +114,7 @@ export function frame(time) {
   const prevAngle = G.angle;
   if (
     !playingFPS() &&
-    (G.soft || G.pending || document.pointerLockElement === cv)
+    (G.pending || document.pointerLockElement === cv)
   )
     release();
   const raw = (time - G.last) / 1000;
@@ -132,9 +132,7 @@ export function frame(time) {
     G.angle +=
       dt *
       2.35 *
-      ((G.soft ? G.edge : 0) +
-        Number(!!G.keys.arrowright) -
-        Number(!!G.keys.arrowleft));
+      (Number(!!G.keys.arrowright) - Number(!!G.keys.arrowleft));
     G.pitch = Math.max(
       -1.35,
       Math.min(
@@ -142,9 +140,7 @@ export function frame(time) {
         G.pitch +
           dt *
             1.45 *
-            ((G.soft ? G.vertical : 0) +
-              Number(!!G.keys.arrowdown) -
-              Number(!!G.keys.arrowup)),
+            (Number(!!G.keys.arrowdown) - Number(!!G.keys.arrowup)),
       ),
     );
   }
@@ -274,11 +270,9 @@ export function frame(time) {
                   (G.near.box ? "　 T　Kötéstálca" : "")
                 : "") +
               (G.mode == 1 && !G.ride && G.view == "play"
-                ? G.soft
-                  ? "　 Kattintás　Akció, megállítás"
-                  : document.pointerLockElement === cv
-                    ? "　 Kattintás　Akció　 Esc　Kurzor"
-                    : "　 Kattintás　Egér rögzítése"
+                ? document.pointerLockElement === cv
+                  ? "　 Kattintás　Akció　 Esc　Kurzor"
+                  : "　 Kattintás　Egér rögzítése"
                 : "")
           ).trim(),
     footHtml =

@@ -3108,12 +3108,16 @@ try {
   // nyithatja): Esc bezárja, utána jön a nézetváltás
   await page.keyboard.press("Escape");
   await page.keyboard.press("v");
+  // a keret tiltja az egérrögzítést: körös vezérlés nincs, csak jelzés,
+  // és a nyilakkal lehet nézelődni
   await page.mouse.click(320, 200);
-  await frame.waitForFunction(() => soft);
-  await page.mouse.move(360, 200);
-  await frame.waitForFunction(() => edge > 0);
+  await frame.waitForFunction(() => notice.includes("nyilakkal"));
+  assert.equal(await frame.evaluate(() => typeof soft), "undefined");
+  const angleBefore = await frame.evaluate(() => angle);
+  await page.keyboard.down("ArrowRight");
+  await frame.waitForFunction((a) => angle > a + 0.05, angleBefore);
+  await page.keyboard.up("ArrowRight");
   await page.keyboard.press("Escape");
-  await frame.waitForFunction(() => !soft);
   assert.deepEqual(errors, []);
   console.log("WebGL, FPS, bekötés, beágyazott vezérlés OK");
 } finally {
