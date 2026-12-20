@@ -63,10 +63,10 @@ Ezek esetén kudarc a funkció, még ha technikailag működik is:
 |---|---|---|---|
 | Előfizetők | 6 | 12 | 20 |
 | Összetétel | családi ház és legfeljebb 1 társasház, panelház nélkül | a mai `mix(count)` | a `mix` és +1 panelház (a családi ház rovására) |
-| Telkek | a KP szintjén lévők | bármely | bármely; legalább 1 előfizető minden szinten |
+| Telkek | típusonként a KP-hoz legközelebbi telkek | véletlen | véletlen (a típusok miatt minden szinten van előfizető) |
 | Tartalék | +30% | +15% | +5% |
 
-A telek szintjét a terrain.js `levelAt(x, y)` adja. Ha a KP szintjén nincs elég telek, a szomszédos szintről pótol.
+Az ütemterv írásakor kiderült, hogy az alaprajzon a telektípus és a szint össze van kötve. A családi házak mind a 2-es szinten állnak, a társasházak az 1-esen, a panelházak a 0-son, a KP-val együtt. A „KP szintje” szűrő ezért Könnyűn panelházat jelentene. Helyette Könnyűn típusonként a KP-hoz legközelebbi telkek az előfizetők, így az útvonal rövid. Nehézen a 3 típus miatt minden szinten van előfizető.
 
 Tartalékszabály: `ceil(terv × (1 + p))`, a terv minden használt tételéből legalább +1 darab. Olyan típus is kerülhet a készletbe, amelyet a terv nem használ: ebből a szinttől függően 2 / 1 / 0 darab, hogy legyen választási lehetőség.
 
@@ -161,7 +161,7 @@ Regressziós teszt egy régi (plan/difficulty nélküli) field3 mintával: betö
 ## Érintett részek
 
 - új `src/planner.js`, a main.js `window.__game` fogantyújába is;
-- `src/town.js`: `freshLevel`, telekszűrés szintre;
+- `src/town.js`: `freshLevel`, telekválasztás szintenként;
 - `src/network.js`: győzelemfigyelés a `trace()` után, a `G.g.won` beállítása;
 - `src/menu.js`, `src/actions.js`: nehézséggombok, Tipp és győzelmi panel műveletei;
 - `src/map.js`: a referenciaterv-réteg;
@@ -172,7 +172,7 @@ Regressziós teszt egy régi (plan/difficulty nélküli) field3 mintával: betö
 ## Tesztek
 
 - **Planner, Node-ban.** Több véletlen maggal, szintenként: `buildPlan` + `trace()` mellett minden H aktív. A `totals` legfeljebb a kezdőkészlet, és minden használt tételből van legalább +1. A futásidő 20 háznál ~100 ms alatti.
-- **Szintgenerálás.** A házszám, az összetétel és a telekszűrés (Könnyű: a KP szintje; Nehéz: minden szinten van előfizető).
+- **Szintgenerálás.** A házszám, az összetétel és a telekválasztás (Könnyű: a KP-hoz legközelebbi telkek; Nehéz: minden szinten van előfizető).
 - **Tippszabály.** Pozitív eset: elvont anyag, maradt inaktív ház, a jelzés kigyullad. Elutasított eset: elég anyag; minden ház aktív; bontás után a hiány megszűnik.
 - **Győzelem.** Egyszer jelenik meg. Régi, már kész mentésnél nem ugrik fel.
 - **Mentés.** Régi minta visszafelé kompatibilis, és az új mezők körbejárnak mentésen és betöltésen át.
