@@ -17,7 +17,7 @@ import { scene } from "./renderer.js";
 import { map } from "./map.js";
 import { lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
-import { nearRear } from "./equipment.js";
+import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { guide, playingFPS, release } from "./pointer.js";
 
 export function vehiclePersonDistance(person, position, heading) {
@@ -242,45 +242,49 @@ export function frame(time) {
           : !G.g.edges.length && !G.hand
             ? "B vagy E az autó hátuljánál • Raktárképernyő"
             : G.start
-              ? "E vagy kattintás • Második vég rögzítése　X • Mégse"
+              ? "Kattintás • Második vég rögzítése　X • Mégse"
               : G.hand
-                ? "E vagy kattintás • Felszerelés a helyszínen"
+                ? "Kattintás • Felszerelés　E • Pont kezelése, bontás"
                 : G.near && G.near.t != "H"
-                  ? "E vagy kattintás • Kézbe vétel az inventoriból"
+                  ? "Kattintás vagy E • Kézbe vétel az inventoriból"
                   : "O • Útmutató és új játék");
   // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
-  // helyzethez illő billentyűlista a H súgóban van); ha nincs ilyen, eltűnik.
-  const actionText =
+  // helyzethez illő billentyűlista a H súgóban van); minden billentyű alatt,
+  // más színnel az, amit ott valóban csinál. Ha nincs ilyen, eltűnik.
+  const items = [];
+  if (G.view != "map") {
+    if (G.ride) items.push(["F", "Kiszállás"]);
+    else {
+      const locked = document.pointerLockElement === cv,
+        fpsPlay = G.mode == 1 && G.view == "play",
+        click = clickLabel(),
+        e = eLabel();
+      if (fpsPlay && !locked) items.push(["Kattintás", "Egér rögzítése"]);
+      else if (click) items.push(["Kattintás", click]);
+      if (e) items.push(["E", e]);
+      if (G.near?.box && G.near.t != "H") items.push(["T", "Kötéstálca"]);
+      if (G.start) items.push(["X", "Kábel megszakítása"]);
+      if (nearRear() && !G.start)
+        items.push(["B", "Hátsó ajtó " + (G.doorOpen ? "bezárása" : "nyitása")]);
+      if (dist(G.me, G.van) < VAN.board && !G.start)
+        items.push(["F", "Beszállás"]);
+      if (fpsPlay && locked) items.push(["Esc", "Kurzor"]);
+    }
+  }
+  const footHtml =
       G.view == "map"
-        ? ""
-        : (G.ride
-            ? "F　Kiszállás"
-            : (nearRear() && !G.start
-                ? "B　Hátsó ajtó " +
-                  (G.doorOpen ? "bezárása　 " : "nyitása　 ") +
-                  (cargo ? "E　" + cargoLabel(cargo) + "　" : "")
-                : "") +
-              (dist(G.me, G.van) < VAN.board && !G.start
-                ? "F　Beszállás　 "
-                : "") +
-              (G.start ? "X　Kábel megszakítása　 " : "") +
-              (G.near
-                ? (G.mode == 2 ? "E/Kattintás　" : "E　") +
-                  G.near.id +
-                  (G.near.box ? "　 T　Kötéstálca" : "")
-                : "") +
-              (G.mode == 1 && !G.ride && G.view == "play"
-                ? document.pointerLockElement === cv
-                  ? "　 Kattintás　Akció　 Esc　Kurzor"
-                  : "　 Kattintás　Egér rögzítése"
-                : "")
-          ).trim(),
-    footHtml =
-      G.view == "map"
-        ? "KP központ　 O oszlop　 A akna　 H ház　 M vissza"
-        : actionText && "<b>" + actionText + "</b>",
+        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 M vissza</b>"
+        : items
+            .map(
+              ([k, label]) =>
+                '<span class="act"><kbd>' +
+                k +
+                "</kbd><small>" +
+                label +
+                "</small></span>",
+            )
+            .join(""),
     foot = document.querySelector("footer");
-  // a billentyű és a felirata közt nem tördel, csak a párok között
   const footShown = footHtml.replace(/　(?! )/g, "&nbsp;&nbsp;");
   if (foot.innerHTML != footShown) foot.innerHTML = footShown;
   foot.hidden = !footHtml;

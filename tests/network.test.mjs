@@ -955,3 +955,138 @@ test("Pászma–pászma húzás: a szabad szálpárok 1:1-ben kötődnek, egy vi
   assert.equal(n.links.length, full);
   assert.match(a.getMessage(), /Nincs szabad pár/);
 });
+// Hiba: az utántöltés óta a kézben marad a kábel, és a pont E-je új kábelt
+// indított, így a pontvizsgálat (és benne a Bontás) elérhetetlen volt.
+test("Kézben levő kábellel is bontható az oszlopra helyezett kábel (E: pont kezelése)", () => {
+  let a = inventorySetup();
+  a.g.carried.cables = [0, 0, 3, 0];
+  a.equip("cable", 2);
+  a.setNear("KP");
+  a.act();
+  a.setNear("O1");
+  a.act();
+  assert.equal(a.g.edges.length, 1);
+  assert.equal(a.getHand(), "Kábel 2×6", "utántöltés: kábel a kézben");
+  a.useKey();
+  assert.equal(a.getStart(), null, "az E nem indít új kábelt");
+  assert.equal(G.view, "node");
+  assert.match(ui.innerHTML, /data-action="cut"[^>]*data-args='\[1\]'/);
+  const stock = a.g.stock[2];
+  a.cut(1);
+  assert.equal(a.g.edges.length, 0);
+  assert.equal(a.g.stock[2], stock + 1);
+  // a kattintás (alapakció) továbbra is a kézben levő kábelt használja
+  a.act();
+  assert.equal(a.getStart(), null, "betáp nélküli oszlopról nem indul");
+  a.setNear("KP");
+  a.act();
+  assert.equal(a.getStart(), "KP");
+});
+// 12 lakásos ház: a bekötéskor automatikus lakáselosztó doboz kerül rá, és a
+// kábel 1–12. szála a 1–12. lakásra fut.
+function flatSetup(apartments, cableK) {
+  let a = inventorySetup(),
+    house = a.node("H4");
+  house.apartments = apartments;
+  a.g.carried.cables = [0, 0, 0, 0];
+  a.g.carried.cables[3] = 1;
+  a.g.carried.cables[cableK] += 1;
+  const boxes = a.g.carried.boxes[0];
+  a.equip("cable", 3);
+  a.setNear("KP");
+  a.act();
+  a.setNear("O1");
+  a.act();
+  a.equip("cable", cableK);
+  a.act();
+  a.setNear(house.id);
+  a.act();
+  const link = (fibers) =>
+    (a.node("O1").links = fibers.map((f) => [
+      "K1·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+      "K2·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+    ]));
+  return { ...a, house, boxes, link };
+}
+const range = (from, to) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i);
+test("Ház bekötésekor automatikus lakáselosztó doboz kerül a házra", () => {
+  let a = flatSetup(12, 2);
+  assert.equal(a.g.edges.length, 2);
+  assert.equal(a.house.box, true);
+  assert.equal(a.house.boxType, "Lakáselosztó");
+  assert.match(a.house.boxId, /^P\d+$/);
+  assert.equal(a.g.carried.boxes[0], a.boxes, "nem fogy kötődoboz");
+  assert.deepEqual(
+    network.apartmentFibers(a.house).slice(0, 2),
+    ["K2·P1·Sz1", "K2·P1·Sz2"],
+  );
+});
+test("12 lakásos ház 12 szállal, a megfelelő szálakon aktív", () => {
+  let a = flatSetup(12, 3);
+  a.link(range(1, 12));
+  a.trace();
+  assert.equal(a.activeAt("H4"), true);
+  assert.equal(network.litApartments(a.house).length, 12);
+  a.setNear("H4");
+  a.inspect(a.house);
+  assert.match(ui.innerHTML, /Lakáselosztó/);
+  assert.match(ui.innerHTML, /12 \/ 12 lakás/);
+});
+test("12 lakásos ház nem aktív, ha a jel nem a lakások szálain érkezik", () => {
+  let a = flatSetup(12, 3);
+  a.link(range(13, 24)); // 12 élő szál, de a P3–P4 pászmán
+  a.trace();
+  assert.equal(network.receivedFibers(a.house).length, 12);
+  assert.equal(a.activeAt("H4"), false);
+  a.link(range(1, 11)); // egy lakás szála hiányzik
+  a.trace();
+  assert.equal(a.activeAt("H4"), false);
+  assert.equal(network.litApartments(a.house).length, 11);
+});
+test("Régi mentés doboz nélküli háza a régi szabállyal aktív marad", () => {
+  let { g, node, trace, activeAt } = setup(),
+    house = node("H4");
+  house.apartments = 12;
+  delete house.box;
+  g.edges = [
+    { id: 1, a: "KP", b: "O1", k: 3 },
+    { id: 2, a: "O1", b: "H4", k: 3 },
+  ];
+  node("O1").links = range(13, 24).map((f) => [
+    "K1·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+    "K2·P" + (1 + Math.floor((f - 1) / 6)) + "·Sz" + (1 + ((f - 1) % 6)),
+  ]);
+  trace();
+  assert.equal(activeAt("H4"), true);
+});
+test("Az alsó sáv a kattintás és az E valódi műveletét mondja", () => {
+  let a = inventorySetup();
+  a.g.carried.cables = [0, 0, 2, 0];
+  a.g.carried.boxes[0] = 1;
+  G.mode = 2;
+  a.setNear("KP");
+  assert.equal(a.clickLabel(), "Kézbe vétel");
+  a.equip("cable", 2);
+  assert.equal(a.clickLabel(), "Kábel indítása");
+  assert.equal(a.eLabel(), "KP kezelése");
+  a.act();
+  a.setNear("O1");
+  assert.equal(a.clickLabel(), "Kábel rögzítése");
+  assert.equal(a.eLabel(), "Kábel rögzítése");
+  a.act();
+  a.equip("box", 0);
+  assert.equal(a.clickLabel(), "Kötődoboz felszerelése");
+  a.setNear("H4");
+  assert.equal(a.clickLabel(), "Itt nem használható");
+  a.equip("none", 0);
+  assert.equal(a.clickLabel(), "Vizsgálat");
+  a.setNear(null);
+  G.near = null;
+  a.setDoor(false);
+  assert.equal(a.clickLabel(), "Hátsó ajtó nyitása");
+  a.setDoor(true);
+  assert.equal(a.eLabel(), "Raktér");
+  a.setPosition(5);
+  assert.equal(a.clickLabel(), null);
+});

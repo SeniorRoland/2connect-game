@@ -956,7 +956,7 @@ try {
   });
   assert.equal(await drivingPage.evaluate(() => view), "pick");
   assert.equal(await drivingPage.locator("aside .group").count(), 3);
-  await drivingPage.locator('aside .slot[data-code="2×6"] b').dblclick();
+  await drivingPage.locator('aside .slot[data-code="2×6"]').dblclick();
   assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
     start: null,
     hand: "Kábel 2×6",
@@ -1316,17 +1316,17 @@ try {
   assert.equal(await stockSlot("2×6").locator("svg").count(), 1);
   await stockSlot("2×6").getByRole("button", { name: "Felvesz" }).click();
   // húzás a raktérből az inventoriba
-  await stockSlot("FBT 1:4").locator("b").dragTo(
+  await stockSlot("FBT 1:4").dragTo(
     page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
-  assert.match(await carriedSlot("FBT 1:4").innerText(), /1 db/);
+  assert.equal(await carriedSlot("FBT 1:4").locator(".count").innerText(), "1");
   // vissza is húzható, aztán újra fel
-  await carriedSlot("FBT 1:4").locator("b").dragTo(
+  await carriedSlot("FBT 1:4").dragTo(
     page.locator('aside [data-store="stock"] [data-group="splitter"]'),
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
-  await stockSlot("FBT 1:4").locator("b").dragTo(
+  await stockSlot("FBT 1:4").dragTo(
     page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
   await page

@@ -2,7 +2,7 @@ import { panBy, rotateBy } from "./camera.js";
 import { G } from "./state.js";
 import { c, cv, ui } from "./state.js";
 import { say } from "./runtime.js";
-import { useKey } from "./equipment.js";
+import { primaryAction } from "./equipment.js";
 
 G.pending = false;
 // A rögzítés utolsó megszűnésének ideje (performance.now). A Chrome ezután kb.
@@ -121,7 +121,7 @@ export function setupPointer() {
         locked: document.pointerLockElement === cv,
       }) == "act"
     )
-      return useKey();
+      return primaryAction();
     capture(e);
   });
   cv.addEventListener("click", capture);
@@ -165,7 +165,7 @@ export function setupPointer() {
       ride: G.ride,
       moved: was.moved,
     });
-    if (G.mode == 2 && intent == "act") useKey();
+    if (G.mode == 2 && intent == "act") primaryAction();
   });
   window.addEventListener("blur", () => (drag = null));
 }

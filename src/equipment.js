@@ -5,6 +5,7 @@ import {
   apartmentCount,
   fib,
   incoming,
+  litApartments,
   node,
   out,
   receivedFibers,
@@ -12,7 +13,7 @@ import {
 } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
 import { itemIcon, slotGroups, slotOfHand } from "./slots.js";
-import { cargoTarget } from "./vehicle.js";
+import { cargoLabels, cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
 
@@ -104,7 +105,8 @@ export function transfer(kind, i, tech, direction) {
   save();
   inventory();
 }
-// Egy slot: rajz, azonosító, típus, darabszám. A raktérpanelen húzható
+// Egy kompakt slot: rajz (a típust az ikon, a szín és a jelölés – szálszám,
+// osztásarány – mondja meg, névfelirat nincs), darabszám-jelvény. A raktérpanelen húzható
 // (data-move, data-from), az inventoriban dupla kattintással kiválasztható
 // (data-dbl). `extra`: a slot gombjai (billentyűzetes tartalék).
 function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
@@ -127,15 +129,19 @@ function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
         attrJson([s.kind, s.i]) +
         "'"
       : "") +
-    ">" +
-    itemIcon(s) +
-    "<b>" +
-    s.code +
-    "</b><small>" +
+    ' title="' +
     s.type +
-    '</small><span class="count">' +
+    " " +
+    s.code +
+    " · " +
     s.count +
-    " db</span>" +
+    ' db">' +
+    itemIcon(s) +
+    '<span class="count" aria-label="' +
+    s.count +
+    ' db">' +
+    s.count +
+    "</span>" +
     extra +
     "</div>"
   );
@@ -180,7 +186,18 @@ export function inventory(section = G.cargoSection) {
       (s) =>
         slotHtml(s, side, {
           extra: s.count
-            ? btn(label, "transfer", s.kind, s.i, s.tech, direction)
+            ? btn(
+                '<span aria-hidden="true">' +
+                  (direction == 1 ? "→" : "←") +
+                  '</span><span class="sr">' +
+                  label +
+                  "</span>",
+                "transfer",
+                s.kind,
+                s.i,
+                s.tech,
+                direction,
+              )
             : "",
         }),
       section,
@@ -307,6 +324,13 @@ export function act() {
         );
       G.g.edges.push({ a: G.start, b: n.id, id: ++G.g.serial, k: G.g.tool });
       G.g.carried.cables[G.g.tool]--;
+      // a ház bekötésekor automatikusan lakáselosztó doboz kerül a házra,
+      // ebbe fut be a kábel; az 1–N. szál az 1–N. lakásé
+      if (n.t == "H" && !n.box) {
+        n.box = true;
+        n.boxType = "Lakáselosztó";
+        n.boxId = "P" + (G.g.boxSerial = (G.g.boxSerial || 0) + 1);
+      }
       // utántöltés: azonos kábel kerül kézbe, amíg van az inventoriban
       if (!G.g.carried.cables[G.g.tool]) G.hand = "";
       G.start = null;
@@ -336,12 +360,57 @@ export function usableHere(n) {
 export function inspectNear() {
   if (G.near) inspect(G.near);
 }
-// Az E billentyű a helyzettől függően: a célzott raktári tároló (FPS),
-// a közeli hálózati pont, végül az autó hátulja (ajtónyitás, raktérpanel).
-export function useKey() {
+// Mit tenne az act a ponton (az alsó sáv felirata), mellékhatás nélkül.
+export function actLabel(n) {
+  ensureInventory();
+  if (G.hand == "Doboz")
+    return "OA".includes(n.t) && !n.box && G.g.carried.boxes[0]
+      ? "Kötődoboz felszerelése"
+      : "Itt nem használható";
+  if (G.hand) {
+    if (!G.start)
+      return n.t == "H" || (n.t != "K" && !incoming(n).length)
+        ? "Itt nem használható"
+        : "Kábel indítása";
+    return ["KO", "OO", "OA", "AO", "AA", "OH", "AH"].includes(
+      node(G.start).t + n.t,
+    ) && !incoming(n).length
+      ? "Kábel rögzítése"
+      : "Itt nem használható";
+  }
+  return usableHere(n) ? "Kézbe vétel" : "Vizsgálat";
+}
+const cargoHere = () =>
+  G.mode == 1 && G.doorOpen && nearRear() && !G.start ? cargoTarget() : null;
+// Az autó hátuljánál, pont nélkül: ajtónyitás vagy a raktárképernyő.
+function rearLabel() {
+  return !G.start && nearRear()
+    ? G.doorOpen
+      ? "Raktér"
+      : "Hátsó ajtó nyitása"
+    : null;
+}
+// A bal kattintás (alapakció) felirata: a kézben levő eszköz használata.
+export function clickLabel() {
+  if (G.ride) return null;
+  let cargo = cargoHere();
+  if (cargo) return cargoLabels[cargo];
+  if (G.near) return actLabel(G.near);
+  return rearLabel();
+}
+// Az E felirata: kézben levő eszköznél a pont kezelése (vizsgálat, bontás,
+// javítás, kötéstálca), egyébként azonos a kattintással.
+export function eLabel() {
+  if (G.ride) return null;
+  if (!cargoHere() && G.near && G.hand && !G.start)
+    return G.near.id + " kezelése";
+  return clickLabel();
+}
+// Bal kattintás: a célzott raktári tároló (FPS), a közeli pont (a kézben
+// levő eszköz használata), végül az autó hátulja.
+export function primaryAction() {
   if (G.ride) return;
-  let cargo =
-    G.mode == 1 && G.doorOpen && nearRear() && !G.start ? cargoTarget() : null;
+  let cargo = cargoHere();
   if (cargo) return inventory(cargo);
   if (G.near) return markWork(act);
   if (!G.start && nearRear()) {
@@ -349,13 +418,31 @@ export function useKey() {
     return inventory(null);
   }
 }
+// E: mint a kattintás, de kézben levő eszköznél (kábel indítása előtt) a
+// pont kezelése nyílik, így a bontás és a javítás eszközzel is elérhető.
+export function useKey() {
+  if (G.ride) return;
+  if (!cargoHere() && G.near && G.hand && !G.start) return inspect(G.near);
+  return primaryAction();
+}
 export function inspect(n) {
   G.sel = n.id;
   G.view = "node";
   panel(
     "Hálózati pont · " + G.sel,
     (G.active.has(G.sel) ? "● Van jel" : "Nincs jel") +
-      (n.t == "H" && apartmentCount(n) > 1
+      (n.t == "H" && n.box
+        ? "<p>" +
+          (n.boxType || "Lakáselosztó") +
+          (n.boxId ? " · " + n.boxId : "") +
+          " · " +
+          litApartments(n).length +
+          " / " +
+          apartmentCount(n) +
+          " lakás kap jelet (a kábel 1–" +
+          apartmentCount(n) +
+          ". szála)</p>"
+        : n.t == "H" && apartmentCount(n) > 1
         ? "<p>" +
           apartmentCount(n) +
           " lakás · " +
@@ -364,7 +451,7 @@ export function inspect(n) {
           apartmentCount(n) +
           " szükséges szálon van jel</p>"
         : "") +
-      (n.box
+      (n.box && n.t != "H"
         ? "<p>" +
           (n.boxType || "Kötődoboz") +
           (n.boxId ? " · " + n.boxId : "") +
@@ -374,7 +461,7 @@ export function inspect(n) {
           ? "<p>Hozz kötődobozt az autóból.</p>"
           : "") +
       btn("Felszerelés kiválasztása · I", "showCarried") +
-      (!G.start && !G.hand
+      (!G.start && !G.hand && n.t != "H"
         ? "<h3>Használat az inventoriból</h3>" +
           types
             .map((t, i) =>
