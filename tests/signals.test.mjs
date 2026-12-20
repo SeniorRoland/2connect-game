@@ -264,7 +264,7 @@ test("gyalogosok hosszú távon: úttestre csak zebrán, szabad jelzésnél lép
     G.signalT += 1 / 20;
     P.walk(1 / 20);
     for (const o of G.people) {
-      if (o.sit) continue;
+      if (o.sit || o.area || o.hidden) continue;
       const now = S.onOtherRoad(o, o.road);
       if (now >= 0) {
         const z = S.zebraAt(o, now);

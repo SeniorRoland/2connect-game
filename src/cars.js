@@ -9,6 +9,7 @@ import { world3 } from "./runtime.js";
 import { SHADOW_LAYER } from "./layers.js";
 import { CAR, carPose } from "./ambient.js";
 import { isNewTown } from "./terrain.js";
+import { lampsLit } from "./streetlights.js";
 
 export const CAR_COLORS = [
   0xc0392b, 0x2e6fb7, 0xe8e4da, 0x3d4450, 0xd4a017, 0x2f7d5b, 0x8e8e93,
@@ -22,13 +23,59 @@ const material = (color, opacity = 1) =>
     opacity,
     depthWrite: opacity == 1,
   }));
+// A fényszóró és a hátsó lámpa minden kocsin közös anyag: szürkülettől
+// (az utcai lámpák küszöbével) világít (emissive), így egy beállítás elég.
+export const HEAD_MAT = new THREE.MeshLambertMaterial({ color: 0xf5f2e8 }),
+  TAIL_MAT = new THREE.MeshLambertMaterial({ color: 0xc0262a });
+// A közlekedő kocsik előtt halvány fénykúp az úttesten (fényforrás nélkül,
+// additív, átlátszó lap: nem kell hozzá árnyaló-újrafordítás).
+const BEAM_MAT = new THREE.MeshBasicMaterial({
+  color: 0xffe9b0,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+});
+export function updateCarLights(lamps = G.lamps) {
+  const on = lampsLit(lamps),
+    k = Math.min(1, lamps);
+  HEAD_MAT.emissive.setHex(on ? 0xfff4d0 : 0);
+  HEAD_MAT.emissiveIntensity = 0.6 + 0.6 * k;
+  TAIL_MAT.emissive.setHex(on ? 0xd01818 : 0);
+  TAIL_MAT.emissiveIntensity = 0.5 + 0.5 * k;
+  BEAM_MAT.opacity = on ? 0.3 * k : 0;
+  BEAM_MAT.visible = on;
+  return on;
+}
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1),
   tyreGeometry = new THREE.CylinderGeometry(1, 1, 1, 20),
-  rimGeometry = new THREE.CylinderGeometry(1, 1, 1, 12);
+  rimGeometry = new THREE.CylinderGeometry(1, 1, 1, 12),
+  // fénykúp: trapéz a kocsi előtt (keskeny vége a lámpánál); első
+  // használatkor épül (a CAR az ambient.js körkörös importja miatt később él)
+  beamGeometry = () =>
+    (beamGeo ??= (() => {
+      const g = new THREE.BufferGeometry(),
+        w0 = CAR.W * 0.8,
+        w1 = CAR.W * 1.5,
+        d = 0.42;
+      g.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(
+          [-d, -w0, 0, -d, w0, 0, d, w1, 0, -d, -w0, 0, d, w1, 0, d, -w1, 0],
+          3,
+        ),
+      );
+      return g;
+    })());
+let beamGeo;
 // Doboz a kocsi helyi koordinátáiban: u előre, v balra, h a talaj fölött;
 // félméretek (hu, hv) és teljes magasság (l), mint a cube-nál.
 function part(group, u, v, h, hu, hv, l, color, opacity = 1) {
-  const mesh = new THREE.Mesh(boxGeometry, material(color, opacity));
+  const mesh = new THREE.Mesh(
+    boxGeometry,
+    color?.isMaterial ? color : material(color, opacity),
+  );
   mesh.position.set(u, -v, h + l / 2);
   mesh.scale.set(2 * hu, 2 * hv, l);
   if (opacity == 1) {
@@ -101,7 +148,7 @@ export function buildCar(color, { riders = 0, police = false } = {}) {
       0.005,
       W * 0.2,
       0.024,
-      0xf5f2e8,
+      HEAD_MAT,
     ); // fényszóró
     part(
       group,
@@ -111,7 +158,7 @@ export function buildCar(color, { riders = 0, police = false } = {}) {
       0.005,
       W * 0.16,
       0.03,
-      0xc0262a,
+      TAIL_MAT,
     ); // hátsó lámpa
     part(
       group,
@@ -176,6 +223,12 @@ export function buildCar(color, { riders = 0, police = false } = {}) {
       group.userData.riders.push(rider(group, -L * 0.33, s * W * 0.45));
   }
   group.userData.lights = police ? policeKit(group) : [];
+  if (riders > 0) {
+    const beam = new THREE.Mesh(beamGeometry(), BEAM_MAT);
+    beam.position.set(L + 0.42, 0, 0.02);
+    beam.renderOrder = 2;
+    group.add(beam);
+  }
   group.rotation.order = "ZYX";
   return group;
 }
@@ -191,6 +244,7 @@ function place(group, x, y, a, spin = 0) {
 // Képkockánként a renderer hívja: a parkoló autók egyszer kerülnek a
 // helyükre, a közlekedők a G.traffic szerint.
 export function updateCars() {
+  updateCarLights();
   if (builtFor !== G.g) {
     builtFor = G.g;
     for (const g of [...(parked || []), ...moving]) world3.remove(g);

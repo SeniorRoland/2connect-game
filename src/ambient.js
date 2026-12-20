@@ -217,7 +217,7 @@ export function stepTraffic(dt) {
       ),
       // a zebrán (az úttesten) előtte átkelő gyalogost megvárja
       walker = G.people.some((o) => {
-        if (o.sit) return false;
+        if (o.sit || o.hidden) return false;
         const { u } = local(car, o);
         return (
           u > 0 &&

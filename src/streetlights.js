@@ -19,6 +19,9 @@ export const LAMP_OFF = 0.86,
   LAMP_H = 0.62,
   ARM = 0.2;
 G.lamps = 0;
+// Szürkületi küszöb: efölött égnek az utcai lámpák és az autók lámpái is.
+export const LAMPS_ON = 0.05;
+export const lampsLit = (lamps = G.lamps) => lamps > LAMPS_ON;
 let cache;
 export function streetLamps() {
   if (!isNewTown()) return [];
@@ -121,7 +124,7 @@ const POLE = 0x3d4449,
 // A lámpák rajza és a közeli lámpák pontfénye (`focus`: a szerelő vagy az
 // autó). A `near(x, y, r)` a kamera környéki kiválogatás.
 export function drawStreetLamps(near, cube, focus) {
-  const on = G.lamps > 0.05,
+  const on = lampsLit(),
     shown = [];
   for (const l of streetLamps()) {
     if (!near(l.x, l.y, 0.6)) continue;

@@ -25,6 +25,7 @@ import { garden, modelAt } from "./scenery.js";
 import { ZEBRA_HALF, zebras } from "./signals.js";
 import { glow } from "./streetlights.js";
 import { handAngles } from "./daytime.js";
+import { drawPlayground } from "./playground.js";
 
 // FPS-ben a nagy tárgyak (épületek, díszletek, utak, támfalak) kiválogatási
 // sugara; a kicsiké (kert, fa, fű) a near alapértéke.
@@ -775,7 +776,7 @@ const propHeight = {
   mall: 1.2,
   parking: 0.5,
   car: 0.25,
-  playground: 0.5,
+  playground: 0.62,
   plaza: 0.5,
 };
 const models = {
@@ -910,42 +911,8 @@ const models = {
       m(u, -0.3, 1.05, 0.25, 0.18, 0.15, 0xa9adb1);
     m(2.4, -(D + 0.03), 0, 0.5, 0.03, 0.4, 0x8b8f94);
   },
-  playground(m) {
-    const [hu, hv] = PROP_FOOTPRINT.playground,
-      wood = 0x9a6a3c,
-      metal = 0x5a6470,
-      red = 0xd04a3a,
-      yellow = 0xe0b030;
-    m(0, 0, -0.009, hu, hv, 0.012, 0xe2cf96);
-    for (const s of [-1, 1]) {
-      m(0, s * (hv - 0.02), 0, hu, 0.02, 0.04, wood);
-      m(s * (hu - 0.02), 0, 0, 0.02, hv, 0.04, wood);
-    }
-    // Csúszda toronnyal és létrával.
-    for (const du of [-1, 1])
-      for (const dv of [-1, 1])
-        m(-0.7 + du * 0.12, 0.3 + dv * 0.12, 0, 0.015, 0.015, 0.45, red);
-    m(-0.7, 0.3, 0.25, 0.14, 0.14, 0.02, wood);
-    m(-0.7, 0.3, 0.45, 0.16, 0.16, 0.03, yellow);
-    for (let j = 0; j < 6; j++)
-      m(-0.52 + j * 0.08, 0.3, 0.25 - j * 0.045, 0.045, 0.07, 0.015, 0x3f8fd0);
-    for (let j = 0; j < 4; j++)
-      m(-0.86, 0.3, 0.05 + j * 0.06, 0.01, 0.08, 0.01, wood);
-    // Hinta.
-    for (const u of [0.25, 0.95])
-      for (const dv of [-0.08, 0.08])
-        m(u, -0.35 + dv, 0, 0.015, 0.015, 0.45, metal);
-    m(0.6, -0.35, 0.45, 0.37, 0.015, 0.015, metal);
-    for (const u of [0.45, 0.75]) {
-      for (const du of [-0.04, 0.04])
-        m(u + du, -0.35, 0.15, 0.004, 0.004, 0.3, 0x333333);
-      m(u, -0.35, 0.14, 0.06, 0.03, 0.01, red);
-    }
-    // Mérleghinta.
-    m(0.4, 0.5, 0, 0.03, 0.03, 0.08, metal);
-    m(0.4, 0.5, 0.08, 0.35, 0.025, 0.015, yellow);
-    for (const s of [-1, 1])
-      m(0.4 + s * 0.3, 0.5, 0.095, 0.008, 0.02, 0.06, metal);
+  playground(m, p) {
+    drawPlayground(m, p, ...PROP_FOOTPRINT.playground);
   },
 };
 // A díszletek a kamera közelében (FPS-ben a nagyok a messzi sugárig), a
