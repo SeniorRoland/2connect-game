@@ -7,6 +7,7 @@ import { damp } from "./camera.js";
 import { turnToward } from "./movement.js";
 import { world3 } from "./runtime.js";
 import { groundH } from "./terrain.js";
+import { MAX_HUMANS } from "./population.js";
 import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
 
 // a modell méterben készül; ennyi világegység egy méter. A régi kockás figurák mérete: az autóhoz, oszlopokhoz, állatokhoz
@@ -78,10 +79,11 @@ export function sitKnee(r, seatH) {
   const c = (seatH - 0.04) / r.kneeH;
   return c >= 1 ? 1.45 : Math.min(1.45, 1.5 - Math.acos(c));
 }
-export function poseSit(r, seatH) {
+// straight: kinyújtott láb (csúszdán).
+export function poseSit(r, seatH, straight = false) {
   if (!r.hip[0]) return;
   const hy = seatH + (r.thighR || 0) + 0.02,
-    knee = sitKnee(r, hy + 0.04);
+    knee = straight ? 0.15 : sitKnee(r, hy + 0.04);
   for (let i = 0; i < 2; i++) {
     r.hip[i].rotation.x = -Math.PI / 2;
     r.knee[i].rotation.x = knee;
@@ -104,16 +106,12 @@ export function markWork(fn, now = performance.now()) {
 }
 
 // ---------------------------------------------------------------- betöltés és képkockánkénti frissítés
-// a járókelők modelljei; a padon ülőknek egy-egy újabb példány (ugyanazok a GLB-k)
-const FILES = [
-  "szerelo",
-  "jarokelo1",
-  "jarokelo2",
-  "jarokelo3",
-  "jarokelo4",
-  "jarokelo2",
-  "jarokelo3",
-];
+// a szerelő és a járókelők modelljei; a járókelőkből MAX_HUMANS példány
+// készül (a fájlonként egyszer letöltött GLB-ből, mindegyik saját
+// geometriával, mert a rig a csontsúlyokat módosítja)
+const FILES = ["szerelo", "jarokelo1", "jarokelo2", "jarokelo3", "jarokelo4"];
+// a gyerekek a felnőtt modellek kicsinyített példányai
+export const CHILD = 0.62;
 G.figures = null;
 // a régi kockás figurák csak sikertelen betöltés után rajzolódnak (betöltés közben nem villannak fel)
 G.figuresFailed = false;
@@ -125,10 +123,20 @@ const motion = new WeakMap();
 export async function setupCharacters() {
   try {
     const loader = new GLTFLoader();
-    const gltfs = await Promise.all(
+    const data = await Promise.all(
       FILES.map((n) =>
-        loader.loadAsync(import.meta.env.BASE_URL + "models/" + n + ".glb"),
+        fetch(import.meta.env.BASE_URL + "models/" + n + ".glb").then((r) => {
+          if (!r.ok) throw Error(n + ": " + r.status);
+          return r.arrayBuffer();
+        }),
       ),
+    );
+    const order = [
+      0,
+      ...Array.from({ length: MAX_HUMANS }, (_, i) => 1 + (i % 4)),
+    ];
+    const gltfs = await Promise.all(
+      order.map((k) => loader.parseAsync(data[k].slice(0), "")),
     );
     const rigs = gltfs.map((g) => {
       const r = rigFromSkinned(g),
@@ -155,7 +163,8 @@ export async function setupCharacters() {
 }
 
 // séta (amt: 0…1, phase: lépésfázis), állás közben enyhe karlengés
-function pose(r, s, dt, speed, crouch = 0, sit = false) {
+// sit: az ülőlap magassága a modell egységeiben (vagy false); straight: kinyújtott láb
+function pose(r, s, dt, speed, crouch = 0, sit = false, straight = false) {
   s.amt = damp(s.amt, speed > 0.05 ? 1 : 0, 9, dt);
   s.phase += dt * stepRate(speed);
   resetPose(r);
@@ -167,7 +176,7 @@ function pose(r, s, dt, speed, crouch = 0, sit = false) {
     r.sh[1].rotation.z += 0.05 + b * 0.5;
   }
   poseCrouch(r, crouch);
-  if (sit) poseSit(r, BENCH_SEAT);
+  if (sit) poseSit(r, sit === true ? BENCH_SEAT : sit, straight);
   r.apply();
 }
 
@@ -193,17 +202,30 @@ export function updateCharacters(dt) {
     if (G.walkSpeed > 0.05) G.workUntil = 0;
     pose(F.worker, F, dt, G.walkSpeed, F.crouch);
   }
-  const humans = G.people.filter((o) => !o.kind);
+  const byFig = [];
+  for (const o of G.people) if (!o.kind && o.fig != null) byFig[o.fig] = o;
   F.people.forEach((r, i) => {
-    const o = humans[i],
+    const o = byFig[i],
       holder = r.root.parent;
-    holder.visible = !!o;
-    if (!o) return;
-    const want = (o.heading || 0) + (o.dir < 0 ? Math.PI : 0);
+    holder.visible = !!o && !o.hidden;
+    if (!holder.visible) return;
+    const want = (o.heading || 0) + (o.dir < 0 ? Math.PI : 0),
+      scale = o.child ? CHILD : 1;
     let s = motion.get(o);
     if (!s) motion.set(o, (s = { heading: want, amt: 0, phase: i * 1.7 }));
-    s.heading = turnToward(s.heading, want, dt, 9);
-    placeFigure(holder, o.x, o.y, s.heading, groundH(o.x, o.y));
-    pose(r, s, dt, o.moving && G.view == "play" ? o.speed : 0, 0, o.sit);
+    // a játszótéren (hinta, körhinta) gyorsabban fordul, hogy kövesse az eszközt
+    s.heading = turnToward(s.heading, want, dt, o.playing ? 30 : 9);
+    placeFigure(holder, o.x, o.y, s.heading, groundH(o.x, o.y) + (o.z || 0));
+    holder.scale.setScalar(METER * scale);
+    const sit = o.sit || (o.sitH ? o.sitH / (METER * scale) : false);
+    pose(
+      r,
+      s,
+      dt,
+      o.moving && G.view == "play" ? o.speed : 0,
+      o.crouch || 0,
+      sit,
+      o.legsOut,
+    );
   });
 }

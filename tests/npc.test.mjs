@@ -10,6 +10,7 @@ const { walk } = await import("../src/population.js");
 
 const setup = () => {
   town.fresh(8);
+  G.clockOverride = Date.UTC(2026, 5, 21, 10, 0); // nyári dél: mindenki kint van
   G.view = "play";
   G.ride = false;
   G.me = { x: -14, y: -14 };

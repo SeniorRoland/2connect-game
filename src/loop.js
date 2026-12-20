@@ -92,7 +92,9 @@ export function reach(n) {
 // egyik sem megy, az iránya is a régi marad.
 export function moveTo(p, prev) {
   const allowed = (q, a) =>
-    !G.people.some((o) => personBlocksMovement(o, G.me, q, G.ride, a)) &&
+    !G.people.some(
+      (o) => !o.hidden && personBlocksMovement(o, G.me, q, G.ride, a),
+    ) &&
     Math.abs(q.x) < mapHalf &&
     Math.abs(q.y) < mapHalf &&
     terrainAllows(G.me, q, G.ride, a, prev) &&

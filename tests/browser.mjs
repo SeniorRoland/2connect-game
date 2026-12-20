@@ -864,7 +864,10 @@ try {
   const tools = page.locator("#tools button.tool");
   assert.equal(await tools.count(), 4);
   const toolBox = await page.locator("#tools").boundingBox();
-  assert.ok(toolBox.x + toolBox.width > 800 - 30 && toolBox.y < 30, "jobb felső sarok");
+  assert.ok(
+    toolBox.x + toolBox.width > 800 - 30 && toolBox.y < 30,
+    "jobb felső sarok",
+  );
   const modeBefore = await page.evaluate(() => mode);
   await page.locator('#tools [data-action="switchView"]').click();
   assert.notEqual(await page.evaluate(() => mode), modeBefore);
@@ -878,7 +881,10 @@ try {
   await page.locator('#tools [data-action="toggleSound"]').click();
   assert.equal(await page.evaluate(() => !!sound.muted), !mutedBefore);
   await page.locator("#toast").waitFor({ state: "visible", timeout: 2000 });
-  assert.match(await page.locator("#toast").innerText(), /Hang (némítva|bekapcsolva)/);
+  assert.match(
+    await page.locator("#toast").innerText(),
+    /Hang (némítva|bekapcsolva)/,
+  );
   await page.locator('#tools [data-action="toggleSound"]').click();
   assert.equal(await page.evaluate(() => !!sound.muted), mutedBefore);
   await page.locator('#tools [data-action="toggleMap"]').click();
@@ -1149,10 +1155,16 @@ try {
   await row.locator('[data-action="askCut"]').click();
   assert.match(await aside.innerText(), /Biztosan törlöd a K900/);
   await aside.getByRole("button", { name: "Mégse" }).click();
-  assert.equal(await page.evaluate(() => g.edges.some((e) => e.id == 900)), true);
+  assert.equal(
+    await page.evaluate(() => g.edges.some((e) => e.id == 900)),
+    true,
+  );
   await row.locator('[data-action="askCut"]').click();
   await aside.getByRole("button", { name: "Törlés", exact: true }).click();
-  assert.equal(await page.evaluate(() => g.edges.some((e) => e.id == 900)), false);
+  assert.equal(
+    await page.evaluate(() => g.edges.some((e) => e.id == 900)),
+    false,
+  );
   assert.ok(await aside.locator(".panel-head .signal.off").isVisible());
   await page.evaluate(() => hide());
   const cableGeometry = await page.evaluate(() => {
@@ -2048,10 +2060,9 @@ try {
   // a vágott jelölésre (lezáróra) kattintva csak az eltávolítás kínálkozik
   await click3d("K1·P1·Sz4");
   assert.equal(await page.evaluate(() => chosen), "K1·P1·Sz4");
-  assert.deepEqual(
-    await menu3d.getByRole("menuitem").allInnerTexts(),
-    ["Vágott jelölés eltávolítása"],
-  );
+  assert.deepEqual(await menu3d.getByRole("menuitem").allInnerTexts(), [
+    "Vágott jelölés eltávolítása",
+  ]);
   await menu3d
     .getByRole("menuitem", { name: "Vágott jelölés eltávolítása" })
     .click();
@@ -2229,9 +2240,15 @@ try {
   // FPS-ben is az egyetlen raktárképernyő nyílik, minden csoporttal
   await page.keyboard.press("b");
   assert.ok(
-    await page.locator("aside h2").getByText("Autó raktere és inventori").isVisible(),
+    await page
+      .locator("aside h2")
+      .getByText("Autó raktere és inventori")
+      .isVisible(),
   );
-  assert.equal(await page.locator('aside [data-store="stock"] .group').count(), 3);
+  assert.equal(
+    await page.locator('aside [data-store="stock"] .group').count(),
+    3,
+  );
   await page.keyboard.press("Escape");
   for (const [kind, title, row] of [
     ["cable", "Kábelek", "1×1"],
@@ -2250,7 +2267,9 @@ try {
     await page.keyboard.press("e");
     // minden slot látszik, a célzott tároló csoportja kiemelve
     assert.equal(
-      await page.locator('aside [data-store="stock"] .group.focus h4').textContent(),
+      await page
+        .locator('aside [data-store="stock"] .group.focus h4')
+        .textContent(),
       title,
     );
     assert.equal(
@@ -2310,13 +2329,19 @@ try {
       visible: holder.visible,
       at: [holder.position.x - me.x, -holder.position.y - me.y],
       ...height(),
-      people: humans.map((p, i) =>
-        Math.hypot(
-          figures.people[i].root.parent.position.x - p.x,
-          -figures.people[i].root.parent.position.y - p.y,
+      // minden látható emberi szereplő a saját (o.fig) figuráján
+      people: humans
+        .filter((p) => !p.hidden)
+        .map((p) =>
+          Math.hypot(
+            figures.people[p.fig].root.parent.position.x - p.x,
+            -figures.people[p.fig].root.parent.position.y - p.y,
+          ),
         ),
-      ),
       shown: figures.people.map((r) => r.root.parent.visible),
+      want: figures.people.map((r, i) =>
+        humans.some((p) => p.fig === i && !p.hidden),
+      ),
     };
     out.cubeVest = colorsInScene().has(0xff8126);
     // gyorsulás, séta, kifutás szabad helyen
@@ -2387,11 +2412,11 @@ try {
     walk(0);
     updateCharacters(0.016);
     out.fresh = people
-      .filter((p) => !p.kind)
-      .map((p, i) =>
+      .filter((p) => !p.kind && !p.hidden)
+      .map((p) =>
         Math.hypot(
-          figures.people[i].root.parent.position.x - p.x,
-          -figures.people[i].root.parent.position.y - p.y,
+          figures.people[p.fig].root.parent.position.x - p.x,
+          -figures.people[p.fig].root.parent.position.y - p.y,
         ),
       );
     return out;
@@ -2406,10 +2431,7 @@ try {
     figs.place.people.every((d) => d < 1e-6),
     String(figs.place.people),
   );
-  assert.deepEqual(
-    figs.place.shown,
-    [0, 1, 2, 3, 4, 5].map((i) => i < figs.place.people.length),
-  );
+  assert.deepEqual(figs.place.shown, figs.place.want);
   assert.equal(figs.cubeVest, false);
   const ramp = figs.ramp.filter((v) => v > 0);
   assert.ok(ramp[0] < 0.7 * WALK_SPEED, "első képkocka: " + figs.ramp);
@@ -2637,10 +2659,12 @@ try {
     walk(0);
     updateCharacters(0.016);
     out.people = people
-      .filter((p) => !p.kind)
+      .filter((p) => !p.kind && !p.hidden)
       .map(
-        (p, i) =>
-          figures.people[i].root.parent.position.z - T.groundH(p.x, p.y),
+        (p) =>
+          figures.people[p.fig].root.parent.position.z -
+          T.groundH(p.x, p.y) -
+          (p.z || 0),
       );
     out.levels = people.map((p) => T.groundH(p.x, p.y));
     // Régi pálya: sík, a ±5,65-ös határ marad.
