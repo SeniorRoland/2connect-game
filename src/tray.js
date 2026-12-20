@@ -523,7 +523,7 @@ export function tray() {
         '<div class="tray3d">' +
         trayMenu(n) +
         "</div>" +
-        "<p class=tray3d-hint>Kötés: kattints két szálvégre vagy portra, vagy húzd az egyiket a másikra; pászmát pászmára húzva a szabad szálak 1:1-ben kötődnek. Kötésre kattintva bontás. Dupla kattintás a pászmán: nyitás/csukás, üres helyen: alaphelyzet. Jobb gomb: forgatás, középső gomb: mozgatás, görgő: nagyítás.</p>" +
+        "<p class=tray3d-hint>Kötés: kattints két szálvégre vagy portra, vagy húzd az egyiket a másikra; pászmát pászmára húzva a szabad szálak 1:1-ben kötődnek. Kötésre kattintva bontás, vágott jelölésre kattintva eltávolítás a menüben. Dupla kattintás a pászmán: nyitás/csukás, üres helyen: alaphelyzet. Jobb gomb: forgatás, középső gomb: mozgatás, görgő: nagyítás.</p>" +
         table,
       head,
     );
@@ -634,13 +634,16 @@ const menuItem = (html, action, ...args) =>
     btn(html, action, ...args),
     'role="menuitem" class="tray-menu-item"',
   );
-function trayMenu(n) {
+export function trayMenu(n) {
   let f = G.chosen;
   if (!f) return "";
-  let free = !n.links.some((l) => l[0] == f || l[1] == f),
+  let cutMark = isCutMark(n, f),
+    free = !n.links.some((l) => l[0] == f || l[1] == f),
     level = 0,
     items = "";
-  if (free && isFiber(f) && G.trayChosenSide == 0) {
+  if (cutMark)
+    items += menuItem(ICON.cut + "Vágott jelölés eltávolítása", "trayUncut", f);
+  else if (free && isFiber(f) && G.trayChosenSide == 0) {
     items += menuItem(ICON.cut + "Vágottként jelölés", "trayCut", f);
     level = 1;
   } else if (free && /^S\d+·/.test(f) && splitterDepth(n, f.split("·")[0]) == 1)
@@ -674,7 +677,11 @@ function trayMenu(n) {
     f +
     '"><div class="tray-menu-head">' +
     (pos ? "Sz" + pos.s + " · P" + pos.p : f) +
-    " kijelölve<small>kattints a párjára, vagy újra rá az elengedéshez</small></div>" +
+    " kijelölve<small>" +
+    (cutMark
+      ? "vágottként jelölve; kattints újra rá az elengedéshez"
+      : "kattints a párjára, vagy újra rá az elengedéshez") +
+    "</small></div>" +
     items +
     (splits
       ? '<div class="tray-menu-sub">' +
@@ -1047,7 +1054,8 @@ export function trayPort(f, side) {
   let n = node(G.sel);
   if (!G.chosen) {
     let occupied = n.links.find((l) => l[0] == f || l[1] == f);
-    if (occupied) {
+    // a vágott jelölés kijelölhető: a menüben eltávolítható
+    if (occupied && !isCutMark(n, f)) {
       say(
         "A végpont foglalt. A kötést a vonal vagy táblázat bontásával oldhatod.",
       );
@@ -1080,6 +1088,15 @@ export function trayCut(f) {
   trace();
   save();
   tray();
+}
+// A szál vágott jelölése (bal oldali szál → CUT).
+const isCutMark = (n, f) => n.links.some((l) => l[0] == f && l[1] == "CUT");
+export function trayUncut(f) {
+  let n = node(G.sel),
+    i = n.links.findIndex((l) => l[0] == f && l[1] == "CUT");
+  if (i < 0) return say("Ezen a szálon nincs vágott jelölés.");
+  if (G.chosen == f) G.chosen = G.trayChosenSide = "";
+  trayRemoveLink(i);
 }
 export function cutPort(f) {
   trayCut(f);

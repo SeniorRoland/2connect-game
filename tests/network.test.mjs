@@ -1245,3 +1245,54 @@ test("Kábeltörlés után mindkét végén nincs szálkötés, a ház inaktív"
   assert.equal(G.view, "node");
   assert.equal(rowOf(2), undefined);
 });
+
+// Vágott jelölés: a szálra (3D-ben a lezáróra) kattintva kijelölhető, és a
+// helyzetérzékeny menüben csak az eltávolítás szerepel.
+function cutSetup() {
+  const a = inventorySetup();
+  a.transfer("splitter", 0, 0, 1);
+  a.node("O1").box = true;
+  a.g.edges.push({ id: 1, a: "KP", b: "O1", k: 2 });
+  a.setSel("O1");
+  a.trayCut("K1·P1·Sz1");
+  return a;
+}
+const menuItems = (html) =>
+  [...html.matchAll(/role="menuitem"[^>]*>([\s\S]*?)<\/button>/g)].map((m) =>
+    m[1].replace(/<[^>]+>/g, ""),
+  );
+test("Vágott szálra kattintva kijelölés, a menüben csak az eltávolítás", () => {
+  const a = cutSetup(),
+    n = a.node("O1");
+  a.trayPort("K1·P1·Sz1", 0);
+  assert.equal(G.chosen, "K1·P1·Sz1");
+  assert.doesNotMatch(a.getMessage(), /foglalt/);
+  const html = a.trayMenu(n);
+  assert.deepEqual(menuItems(html), ["Vágott jelölés eltávolítása"]);
+  assert.match(html, /data-action="trayUncut"[^>]*data-args='\["K1·P1·Sz1"\]'/);
+  // szabad szálnál a menü változatlan: vágottként jelölés és osztó
+  G.chosen = "K1·P1·Sz2";
+  G.trayChosenSide = 0;
+  const free = menuItems(a.trayMenu(n));
+  assert.equal(free[0], "Vágottként jelölés");
+  assert.ok(free.some((t) => /PLC 1:/.test(t)));
+  assert.ok(!free.includes("Vágott jelölés eltávolítása"));
+  // újra rákattintva elenged
+  G.chosen = "K1·P1·Sz1";
+  a.trayPort("K1·P1·Sz1", 0);
+  assert.equal(G.chosen, "");
+});
+test("Vágott jelölés eltávolítása: a szál szabad, visszavonható", () => {
+  const a = cutSetup(),
+    n = a.node("O1");
+  a.trayPort("K1·P1·Sz1", 0);
+  a.trayUncut("K1·P1·Sz1");
+  assert.equal(n.links.length, 0);
+  assert.equal(G.chosen, "", "a kijelölés megszűnik");
+  a.trayUndo(n);
+  assert.deepEqual(n.links, [["K1·P1·Sz1", "CUT", "Vágott"]]);
+  // kötött szálra nem vonatkozik
+  n.links = [["K1·P1·Sz2", "K9·P1·Sz1", "Átmenő"]];
+  a.trayUncut("K1·P1·Sz2");
+  assert.equal(n.links.length, 1);
+});
