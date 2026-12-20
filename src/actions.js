@@ -44,6 +44,12 @@ import {
 } from "./tray.js";
 import { fault } from "./menu.js";
 import { setVolume } from "./audio.js";
+import {
+  switchView,
+  toggleHelpButton,
+  toggleMap,
+  toggleSound,
+} from "./toolbar.js";
 
 export const actions = {
   hide,
@@ -88,6 +94,10 @@ export const actions = {
   trayView,
   trayPaszma,
   setVolume,
+  switchView,
+  toggleSound,
+  toggleHelpButton,
+  toggleMap,
 };
 
 const argsOf = (element) =>

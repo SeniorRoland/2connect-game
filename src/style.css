@@ -14,7 +14,7 @@ svg {
 header,
 footer,
 aside,
-#tip {
+#toast {
   position: fixed;
   background: #102338f5;
   padding: 14px 20px;
@@ -70,11 +70,6 @@ button:hover,
 }
 small {
   color: #bad0e3;
-}
-#tip {
-  right: 16px;
-  top: 16px;
-  max-width: 290px;
 }
 .tray {
   display: grid;
@@ -319,7 +314,7 @@ p {
 }
 header,
 footer,
-#tip {
+#toast {
   pointer-events: none;
 }
 
@@ -1056,4 +1051,68 @@ button.danger,
 .cable-row .icon-btn.danger:hover {
   background: #a33;
   color: white;
+}
+
+/* Bal felső fejléc: a kézben levő eszköz a pontszám alatt. */
+header .hand {
+  display: block;
+  margin-top: 2px;
+}
+/* Jobb felső ikonsor: nézetváltás, hang, súgó, térkép. */
+#tools {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+}
+#tools .tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: #102338f0;
+  box-shadow: 0 4px 16px #10233833;
+}
+#tools .tool svg {
+  position: static;
+  width: 22px;
+  height: 22px;
+}
+#tools .tool kbd {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font: bold 9px system-ui;
+  color: #9fb3c8;
+}
+#tools .tool[aria-pressed="true"] {
+  background: #63edcc;
+  color: #102338;
+}
+#tools .tool[aria-pressed="true"] kbd {
+  color: #102338;
+}
+#tools .tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Üzenetsáv (a korábbi infópanel hibaüzenetei): felül középen. */
+#toast {
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 18px;
+  border: 1px solid #ffd166;
+  color: #ffe7a6;
+  text-align: center;
+}
+#toast[hidden] {
+  display: none;
 }

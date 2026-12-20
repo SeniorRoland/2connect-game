@@ -10,8 +10,8 @@ import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
-import { toggleMute } from "./audio.js";
-import { release, resume } from "./pointer.js";
+import { release } from "./pointer.js";
+import { switchView, toggleMap, toggleSound } from "./toolbar.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
 // oldala, a hátulja vagy az eleje; null, ha egyik sem szabad.
@@ -54,14 +54,12 @@ function onKeyDown(e) {
   }
   if (e.repeat || !ui.hidden) return;
   if (k == "m") {
-    G.view = G.view == "map" ? "play" : "map";
-    G.keys = {};
-    if (G.view == "play") resume();
+    toggleMap();
     return;
   }
   if (G.view != "play") return;
   G.keys[k] = true;
-  if (k == "v") G.mode = G.mode == 1 ? 2 : 1;
+  if (k == "v") switchView();
 
   if (k.startsWith("arrow")) e.preventDefault();
   if (G.mode == 2 && k == "arrowright") turnBy(1);
@@ -71,7 +69,7 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "0") zoomReset();
   if (k == "h") toggleHelp();
   if (k == "o") menu();
-  if (k == "n") say(toggleMute() ? "Hang némítva" : "Hang bekapcsolva");
+  if (k == "n") toggleSound();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
   if (k == "e") useKey();

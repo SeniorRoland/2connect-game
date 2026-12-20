@@ -2,10 +2,11 @@ import { damp, updateCamera } from "./camera.js";
 import { VAN } from "./van.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
-import { $, c, cv, ui } from "./state.js";
+import { c, cv, ui } from "./state.js";
 import { cos, dist, hypot, say, sin } from "./runtime.js";
 import { watchFrame } from "./quality.js";
 import { renderHelp } from "./help.js";
+import { renderToolbar } from "./toolbar.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
 import { stepAmbient, trafficBlocks } from "./ambient.js";
@@ -231,30 +232,14 @@ export function frame(time) {
     G.g.nodes.filter((n) => n.t == "H").length +
     " ház</b>　" +
     (G.g.progress?.xp || 0) +
-    " XP";
-  $("tip").innerHTML =
-    G.view == "map"
-      ? "Zöld • van jel<br>Piros • szakadás<br>Szürke • nincs jel<br>Kék nyíl • szerelő"
-      : (G.ride ? "Autó" : "Szerelő") +
-        "　" +
-        ["", "FPS", "Izometrikus"][G.mode] +
-        "<p>" +
-        (G.hand || "Üres kéz") +
-        (G.start ? " • " + G.start + " → ?" : "") +
-        "</p>" +
-        (time < G.until
-          ? G.notice
-          : !G.g.edges.length && !G.hand
-            ? "B vagy E az autó hátuljánál • Raktárképernyő"
-            : G.start
-              ? "Kattintás • Második vég rögzítése　X • Mégse"
-              : G.hand
-                ? "Kattintás • Felszerelés　E • Pont kezelése, kábel törlése"
-                : G.near && G.near.t != "H"
-                  ? "Kattintás vagy E • Kézbe vétel az inventoriból"
-                  : G.mode == 1 && !G.ride
-                    ? "Célkereszt • Nézz a pontra a kezeléséhez"
-                    : "O • Útmutató és új játék");
+    " XP" +
+    (G.view == "map"
+      ? ""
+      : '<small class="hand">' +
+        (G.ride ? "Autó" : "Kézben: " + (G.hand || "üres")) +
+        (G.start ? " · " + G.start + " → ?" : "") +
+        "</small>");
+  renderToolbar(time);
   // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
   // helyzethez illő billentyűlista a H súgóban van); minden billentyű alatt,
   // más színnel az, amit ott valóban csinál. Ha nincs ilyen, eltűnik.
@@ -280,7 +265,7 @@ export function frame(time) {
   }
   const footHtml =
       G.view == "map"
-        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 M vissza</b>"
+        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 M vissza</b><br><small>Zöld • van jel　 Piros • szakadás　 Szürke • nincs jel　 Kék nyíl • szerelő</small>"
         : items
             .map(
               ([k, label]) =>
