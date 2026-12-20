@@ -944,8 +944,8 @@ try {
     .click();
   assert.equal(await drivingPage.evaluate(() => start), null);
   assert.equal(await drivingPage.evaluate(() => g.carried.cables[0]), 1);
-  // helyzetfüggő E: üres kézzel, két kábeltípussal a kábelválasztó nyílik,
-  // a slotra duplán kattintva a kábel a közeli pontról indul
+  // helyzetfüggő E: üres kézzel az inventori nyílik (kézbe vétel), a slotra
+  // duplán kattintva kézbe kerül; a használat a bal kattintás (alapakció)
   await drivingPage.evaluate(() => {
     equip("none", 0);
     g.carried.cables[2] = 1;
@@ -954,9 +954,16 @@ try {
     near = k;
     useKey();
   });
-  assert.equal(await drivingPage.evaluate(() => view), "chooser");
-  assert.equal(await drivingPage.locator("aside .slot").count(), 2);
-  await drivingPage.locator('aside .slot[data-code="2×6"]').dblclick();
+  assert.equal(await drivingPage.evaluate(() => view), "pick");
+  assert.equal(await drivingPage.locator("aside .group").count(), 3);
+  await drivingPage.locator('aside .slot[data-code="2×6"] b').dblclick();
+  assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
+    start: null,
+    hand: "Kábel 2×6",
+  });
+  assert.equal(await drivingPage.locator("aside").isHidden(), true);
+  await drivingPage.evaluate(() => (near = node("KP")));
+  await drivingPage.mouse.click(400, 300);
   assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
     start: "KP",
     hand: "Kábel 2×6",
@@ -1309,18 +1316,18 @@ try {
   assert.equal(await stockSlot("2×6").locator("svg").count(), 1);
   await stockSlot("2×6").getByRole("button", { name: "Felvesz" }).click();
   // húzás a raktérből az inventoriba
-  await stockSlot("FBT 1:4").dragTo(
-    page.locator('aside [data-store="carried"]'),
+  await stockSlot("FBT 1:4").locator("b").dragTo(
+    page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
   assert.match(await carriedSlot("FBT 1:4").innerText(), /1 db/);
   // vissza is húzható, aztán újra fel
-  await carriedSlot("FBT 1:4").dragTo(
-    page.locator('aside [data-store="stock"]'),
+  await carriedSlot("FBT 1:4").locator("b").dragTo(
+    page.locator('aside [data-store="stock"] [data-group="splitter"]'),
   );
   assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
-  await stockSlot("FBT 1:4").dragTo(
-    page.locator('aside [data-store="carried"]'),
+  await stockSlot("FBT 1:4").locator("b").dragTo(
+    page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
   await page
     .locator("aside")
@@ -2092,11 +2099,16 @@ try {
     doorOpen = false;
     hide();
   });
+  // FPS-ben is az egyetlen raktárképernyő nyílik, minden csoporttal
   await page.keyboard.press("b");
-  assert.equal(await page.locator("aside").isHidden(), true);
+  assert.ok(
+    await page.locator("aside h2").getByText("Autó raktere és inventori").isVisible(),
+  );
+  assert.equal(await page.locator('aside [data-store="stock"] .group').count(), 3);
+  await page.keyboard.press("Escape");
   for (const [kind, title, row] of [
     ["cable", "Kábelek", "1×1"],
-    ["box", "Kötődobozok", "KD"],
+    ["box", "Kötésszerelvények", "KD"],
     ["splitter", "Osztók", "PLC 1:2"],
   ]) {
     await page.evaluate((kind) => {
@@ -2109,11 +2121,14 @@ try {
     }, kind);
     await page.waitForFunction((kind) => cargoTarget() === kind, kind);
     await page.keyboard.press("e");
-    assert.ok(await page.locator("aside h2").getByText(title).isVisible());
-    // csak a célzott tároló slotjai látszanak
+    // minden slot látszik, a célzott tároló csoportja kiemelve
+    assert.equal(
+      await page.locator('aside [data-store="stock"] .group.focus h4').textContent(),
+      title,
+    );
     assert.equal(
       await page.locator('aside [data-store="stock"] .slot').count(),
-      { cable: 4, box: 1, splitter: 6 }[kind],
+      11,
     );
     const slot = (side) =>
       page.locator(
@@ -3089,6 +3104,9 @@ try {
     () => typeof cursor !== "undefined" && cursor > 0,
   );
   await page.mouse.click(320, 200);
+  // izometrikusan a kattintás alapakció (az autó mögött a raktárképernyőt
+  // nyithatja): Esc bezárja, utána jön a nézetváltás
+  await page.keyboard.press("Escape");
   await page.keyboard.press("v");
   await page.mouse.click(320, 200);
   await frame.waitForFunction(() => soft);

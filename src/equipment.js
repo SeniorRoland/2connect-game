@@ -11,8 +11,8 @@ import {
   trace,
 } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
-import { itemIcon, slotList, slotOfHand } from "./slots.js";
-import { cargoLabel, cargoTarget } from "./vehicle.js";
+import { itemIcon, slotGroups, slotOfHand } from "./slots.js";
+import { cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
 
@@ -60,8 +60,8 @@ export function openCargo() {
     return say("Állj az autó hátsó ajtajához gyalog.");
   G.doorOpen = !G.doorOpen;
   G.cargoSection = null;
-  if (G.doorOpen && G.mode == 2) inventory();
-  else if (G.doorOpen) say("Nézz egy feliratozott tárolóra, majd nyomj E-t.");
+  // mindkét nézetben az egyetlen raktárképernyő nyílik
+  if (G.doorOpen) inventory();
   else say("A hátsó ajtó bezárva.");
 }
 export function transfer(kind, i, tech, direction) {
@@ -140,8 +140,27 @@ function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
     "</div>"
   );
 }
-// Nyitott raktér: balra az autó raktere, jobbra az inventori; a slotok
-// húzással pakolhatók (vagy a slot gombjaival).
+// Csoportok (kábelek, osztók, kötésszerelvények) egy oldalon; `render` a
+// slot HTML-je, `focus` a kiemelt csoport (FPS-ben a célzott tároló).
+function groupsHtml(side, render, focus = null) {
+  return slotGroups(G.g, side)
+    .map(
+      (group) =>
+        '<div class="group' +
+        (group.key == focus ? " focus" : "") +
+        '" data-group="' +
+        group.key +
+        '"><h4>' +
+        group.title +
+        '</h4><div class="slots">' +
+        group.slots.map(render).join("") +
+        "</div></div>",
+    )
+    .join("");
+}
+// Az egyetlen raktárképernyő: balra az autó raktere, jobbra az inventori,
+// mindkét oldalon csoportosítva; a slotok húzással (vagy a slot gombjával)
+// pakolhatók. `section`: a kiemelt csoport (FPS-ben a célzott tároló).
 export function inventory(section = G.cargoSection) {
   if (G.ride || !G.doorOpen || !nearRear())
     return say("A raktérhez nyisd ki a hátsó ajtót, és állj mögé.");
@@ -155,53 +174,62 @@ export function inventory(section = G.cargoSection) {
     title +
     '"><h3>' +
     title +
-    '</h3><div class="slots">' +
-    slotList(G.g, side, section)
-      .map((s) =>
+    "</h3>" +
+    groupsHtml(
+      side,
+      (s) =>
         slotHtml(s, side, {
           extra: s.count
             ? btn(label, "transfer", s.kind, s.i, s.tech, direction)
             : "",
         }),
-      )
-      .join("") +
-    "</div></section>";
+      section,
+    ) +
+    "</section>";
   panel(
-    section
-      ? cargoLabel(section) + " · raktér és inventori"
-      : "Nyitott hátsó raktér és inventori",
-    "<p>Húzd a tárgyat a raktérből az inventoriba, vagy vissza. Kiválasztás: I, majd dupla kattintás a slotra.</p>" +
+    "Autó raktere és inventori",
+    "<p>Húzd a tárgyat a raktérből az inventoriba, vagy vissza. Kézbe venni az inventoriból lehet: I, majd dupla kattintás a slotra.</p>" +
       '<div class="stores">' +
-      column("stock", "Raktér", "Felvesz", 1) +
+      column("stock", "Autó raktere", "Felvesz", 1) +
       column("carried", "Inventori", "Visszatesz", -1) +
       "</div>" +
       btn("Inventori megtekintése · I", "showCarried"),
   );
+  ui.classList?.add("wide");
 }
-export function showCarried() {
+// Inventori (I), illetve kézbe vétel egy pontnál (`n`): üres kézzel a
+// lerakási művelet ide vezet, és innen kell egy elemet kézbe venni.
+// Kábel és kötődoboz vehető kézbe; az osztót a kötéstálcán használod.
+export function showCarried(n = null) {
   ensureInventory();
-  G.view = "inventory";
+  const pick = !!n?.id;
+  if (pick) G.sel = n.id;
+  G.view = pick ? "pick" : "inventory";
   const selected = slotOfHand(G.hand, G.g.tool);
   panel(
-    "Inventori",
-    "<p>Kiválasztva: " +
-      (G.hand || "semmi") +
-      "</p>" +
+    pick ? "Kézbe vétel · " + n.id : "Inventori",
+    (pick
+      ? "<p>Üres a kezed. Kattints duplán arra, amit kézbe veszel, aztán kattints vagy nyomj E-t a ponton.</p>"
+      : "<p>Kézben: " + (G.hand || "semmi") + "</p>") +
       (G.start
         ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable")
         : "") +
-      "<p>Kábelt vagy kötődobozt a slotjára duplán kattintva választasz ki; az osztót a kötéstálcán használod.</p>" +
-      '<div class="slots">' +
-      slotList(G.g, "carried")
-        .map((s) =>
-          slotHtml(s, "carried", {
-            selected: s.code == selected,
-            dbl: s.kind != "splitter",
-          }),
-        )
-        .join("") +
-      "</div>" +
-      btn("Kiválasztás megszüntetése", "equip", "none", 0),
+      (pick
+        ? ""
+        : "<p>Kábelt vagy kötődobozt a slotjára duplán kattintva veszel kézbe; az osztót a kötéstálcán használod.</p>") +
+      groupsHtml("carried", (s) =>
+        slotHtml(s, "carried", {
+          selected: s.code == selected,
+          dbl: s.kind != "splitter",
+          extra:
+            pick && s.count && s.kind != "splitter"
+              ? btn("Kézbe", "equip", s.kind, s.i)
+              : "",
+        }),
+      ) +
+      (pick
+        ? btn("Pont vizsgálata", "inspectNear")
+        : btn("Kéz kiürítése", "equip", "none", 0)),
   );
 }
 // Húzás a raktérpanelen: a slot a másik oszlopba ejtve átkerül.
@@ -249,7 +277,8 @@ export function act() {
     n.boxType = "Kötődoboz";
     n.boxId = "P" + (G.g.boxSerial = (G.g.boxSerial || 0) + 1);
     G.g.carried.boxes[0]--;
-    G.hand = "";
+    // utántöltés: a következő kötődoboz kerül kézbe, amíg van
+    G.hand = G.g.carried.boxes[0] ? "Doboz" : "";
     say("Kötődoboz felszerelve");
   } else if (G.hand) {
     if (!G.start) {
@@ -278,47 +307,31 @@ export function act() {
         );
       G.g.edges.push({ a: G.start, b: n.id, id: ++G.g.serial, k: G.g.tool });
       G.g.carried.cables[G.g.tool]--;
-      G.hand = "";
+      // utántöltés: azonos kábel kerül kézbe, amíg van az inventoriban
+      if (!G.g.carried.cables[G.g.tool]) G.hand = "";
       G.start = null;
       say("Kábel rögzítve");
     }
   } else {
-    // Üres kéz: betáplált pontnál (vagy a központnál) a kábel indul.
-    // Egy kábeltípusnál azonnal, többnél a kábelválasztó nyílik.
-    let carried = types
-      .map((t, i) => i)
-      .filter((i) => G.g.carried.cables[i] > 0);
-    if (n.t != "H" && (n.t == "K" || incoming(n).length) && carried.length) {
-      if (carried.length > 1) return chooseCable(n);
-      equip("cable", carried[0]);
-      return act();
-    }
+    // Üres kéz: ha itt használható elem van az inventoriban (kábel a
+    // központnál vagy betáplált pontnál, kötődoboz szabad oszlopnál vagy
+    // aknánál), az inventori nyílik, és onnan kell kézbe venni; különben
+    // a pont vizsgálata.
+    if (usableHere(n)) return showCarried(n);
     inspect(n);
   }
   trace();
   save();
 }
-// Kábelválasztó: az inventori kábelslotjai; dupla kattintás (vagy a slot
-// gombja) a közeli pontról indítja a kábelt.
-export function chooseCable(n) {
-  G.sel = n.id;
-  G.view = "chooser";
-  panel(
-    "Kábel választása · " + n.id,
-    "<p>Melyik kábelt húzod innen? Kattints duplán a slotjára.</p>" +
-      '<div class="slots">' +
-      slotList(G.g, "carried", "cable")
-        .filter((s) => s.count)
-        .map((s) =>
-          slotHtml(s, "carried", {
-            dbl: "equipAndAct",
-            extra: btn("Indítás", "equipAndAct", s.kind, s.i),
-          }),
-        )
-        .join("") +
-      "</div>" +
-      btn("Pont vizsgálata", "inspectNear"),
-  );
+// Van-e az inventoriban a ponton üres kézzel kézbe vehető elem.
+export function usableHere(n) {
+  ensureInventory();
+  const cable =
+      n.t != "H" &&
+      (n.t == "K" || incoming(n).length) &&
+      G.g.carried.cables.some((c) => c > 0),
+    box = "OA".includes(n.t) && !n.box && G.g.carried.boxes[0] > 0;
+  return !!(cable || box);
 }
 export function inspectNear() {
   if (G.near) inspect(G.near);
@@ -333,7 +346,7 @@ export function useKey() {
   if (G.near) return markWork(act);
   if (!G.start && nearRear()) {
     if (!G.doorOpen) return openCargo();
-    if (G.mode == 2) return inventory(null);
+    return inventory(null);
   }
 }
 export function inspect(n) {

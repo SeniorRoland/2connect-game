@@ -2,6 +2,7 @@ import { panBy, rotateBy } from "./camera.js";
 import { G } from "./state.js";
 import { c, cv, ui } from "./state.js";
 import { hypot, say } from "./runtime.js";
+import { useKey } from "./equipment.js";
 
 G.soft = false;
 G.pending = false;
@@ -44,6 +45,17 @@ export function guide() {
     c.fill();
   }
   c.restore();
+}
+// A bal kattintás jelentése (mellékhatás nélkül): "act" az alapakció (mint
+// az E), "lock" az egér rögzítése, null semmi. Izometrikusan a kattintás
+// akció, a húzás (moved: elmozdulás képpontban) körülnézés marad. FPS-ben
+// rögzített egérnél (vagy a tiltott Pointer Lock kis körös vezérlésében)
+// akció, rögzítés nélkül az első kattintás rögzít.
+export const CLICK_SLOP = 5;
+export function clickIntent({ mode, playing, ride, locked, soft, moved = 0 }) {
+  if (!playing || ride) return null;
+  if (mode == 2) return moved < CLICK_SLOP ? "act" : null;
+  return locked || soft ? "act" : "lock";
 }
 export const playingFPS = () =>
   G.mode == 1 && !G.ride && G.view == "play" && ui.hidden;
@@ -92,7 +104,24 @@ export function setupPointer() {
   });
   cv.tabIndex = 0;
   cv.style.outline = "none";
-  cv.addEventListener("pointerdown", capture);
+  // FPS: rögzített egérnél (vagy kis körös vezérlésnél) a bal kattintás az
+  // alapakció; rögzítés nélkül a capture rögzít.
+  cv.addEventListener("pointerdown", (e) => {
+    if (e.button === 0 && playingFPS()) {
+      const intent = clickIntent({
+        mode: 1,
+        playing: true,
+        ride: G.ride,
+        locked: document.pointerLockElement === cv,
+        soft: G.soft,
+      });
+      if (intent == "act") {
+        if (G.soft) centerLook(e);
+        return useKey();
+      }
+    }
+    capture(e);
+  });
   cv.addEventListener("click", (e) => {
     if (!G.soft) capture(e);
   });
@@ -116,7 +145,7 @@ export function setupPointer() {
   let drag = null;
   cv.addEventListener("mousedown", (e) => {
     if (G.mode != 2 || G.view != "play" || !ui.hidden || e.button > 1) return;
-    drag = { button: e.button, x: e.clientX, y: e.clientY };
+    drag = { button: e.button, x: e.clientX, y: e.clientY, moved: 0 };
     if (e.button == 1) e.preventDefault();
   });
   window.addEventListener("mousemove", (e) => {
@@ -130,9 +159,22 @@ export function setupPointer() {
       dy = e.clientY - drag.y;
     drag.x = e.clientX;
     drag.y = e.clientY;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
     if (drag.button == 1) rotateBy(dx);
     else panBy(dx, dy);
   });
-  window.addEventListener("mouseup", () => (drag = null));
+  // húzás nélküli bal kattintás: alapakció (mint az E)
+  window.addEventListener("mouseup", (e) => {
+    const was = drag;
+    drag = null;
+    if (!was || was.button != 0 || e.button != 0) return;
+    const intent = clickIntent({
+      mode: G.mode,
+      playing: G.view == "play" && ui.hidden,
+      ride: G.ride,
+      moved: was.moved,
+    });
+    if (G.mode == 2 && intent == "act") useKey();
+  });
   window.addEventListener("blur", () => (drag = null));
 }

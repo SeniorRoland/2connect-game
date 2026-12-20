@@ -58,9 +58,15 @@ test("térképen jelmagyarázat és visszalépés", () => {
   assert.match(t, /Zöld/);
   assert.match(t, /M vissza/);
 });
-test("helyzetfüggő E: kábelindítás a ponton, ajtó az autó hátuljánál", () => {
-  assert.match(text({ near: { id: "KP", t: "K" } }), /E KP: kábel indítása/);
+test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljánál", () => {
+  assert.match(text({ near: { id: "KP", t: "K" } }), /E KP: kézbe vétel az inventoriból/);
+  assert.match(text({ near: { id: "O2", t: "O" }, hand: "Doboz" }), /E O2: felszerelés/);
   assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
-  assert.match(text({ nearRear: true }), /E hátsó ajtó, raktér/);
+  assert.match(text({ nearRear: true }), /E hátsó ajtó, raktárképernyő/);
   assert.doesNotMatch(text({}), /^E /m);
+});
+test("a bal kattintás alapakció: izometrikusan mindig, FPS-ben rögzített egérnél", () => {
+  assert.match(text({}), /^Kattintás alapakció/m);
+  assert.match(text({ mode: 1 }), /Kattintás · Esc rögzítés, rögzítve alapakció/);
+  assert.doesNotMatch(text({ ride: true }), /^Kattintás alapakció/m);
 });
