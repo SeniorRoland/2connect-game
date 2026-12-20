@@ -112,6 +112,17 @@ function vehicleSlab(parent, a, b, width, thick, color, opacity = 1) {
   part.rotation.y = -angle;
   return part;
 }
+// Az A-oszlop 0,002-vel a szélvédő síkja fölött, és az oldalfal síkjain (y = ±0,19, ±0,20)
+// kívül: a vele egy síkba eső lapok villództak a szélvédő két szélén.
+const PILLAR_LIFT = 0.002,
+  lifted = ([x, z]) => {
+    const dx = WINDSHIELD.base[0] - WINDSHIELD.top[0],
+      dz = WINDSHIELD.base[1] - WINDSHIELD.top[1],
+      len = Math.hypot(dx, dz);
+    // a szélvédő kifelé (előre-fel) mutató normálja
+    return [x - (dz / len) * PILLAR_LIFT, z + (dx / len) * PILLAR_LIFT];
+  };
+export const aPillars = [];
 for (const s of [-1, 1]) {
   const side = shapeOf(PROFILE);
   side.holes.push(
@@ -127,14 +138,17 @@ for (const s of [-1, 1]) {
     0.45,
   );
   // az A-oszlop és az ablak alsó éle sötét keret
-  vehicleSlab(
+  const pillar = vehicleSlab(
     vehicleParts,
-    WINDSHIELD.top,
-    WINDSHIELD.base,
+    lifted(WINDSHIELD.top),
+    lifted(WINDSHIELD.base),
     0.02,
     0.012,
     0x22282d,
-  ).position.y = s * 0.19;
+  );
+  pillar.position.y = s * 0.191;
+  pillar.userData.lift = PILLAR_LIFT;
+  aPillars.push(pillar);
 }
 // a fülke és a raktér teteje egy szintben
 export const roofs = [
@@ -144,7 +158,7 @@ export const roofs = [
     0,
     ROOF_Z - 0.0175,
     0.15,
-    0.39,
+    0.38,
     0.035,
     0xf5fbff,
   ),
@@ -154,7 +168,7 @@ export const roofs = [
     0,
     ROOF_Z - 0.0175,
     0.39,
-    0.39,
+    0.38,
     0.035,
     0xf5fbff,
   ),
@@ -164,7 +178,7 @@ export const hood = vehicleSlab(
   vehicleParts,
   HOOD.back,
   HOOD.front,
-  0.39,
+  0.38,
   0.02,
   0xf0f5f2,
 );
@@ -172,14 +186,17 @@ export const windshield = vehicleSlab(
   vehicleParts,
   WINDSHIELD.top,
   WINDSHIELD.base,
-  0.37,
+  0.36,
   0.006,
   0x2a3a44,
   0.35,
 );
 // orr: függőleges eleje, ferde átmenet a motorháztetőbe, hűtőrács, fényszórók
-vehicleBox(vehicleParts, 0.4475, 0, 0.1475, 0.015, 0.39, 0.155, 0xf0f5f2);
-vehicleSlab(vehicleParts, HOOD.front, [0.455, 0.225], 0.39, 0.015, 0xf0f5f2);
+// (0,38 széles: az oldalfal y = ±0,19-től kifelé áll, a szélük nem esik egy síkba)
+export const noseParts = [
+  vehicleBox(vehicleParts, 0.4475, 0, 0.1475, 0.015, 0.38, 0.155, 0xf0f5f2),
+  vehicleSlab(vehicleParts, HOOD.front, [0.455, 0.225], 0.38, 0.015, 0xf0f5f2),
+];
 vehicleBox(vehicleParts, 0.457, 0, 0.17, 0.006, 0.22, 0.045, 0x33434b);
 for (let y of [-0.08, -0.04, 0, 0.04, 0.08])
   vehicleBox(vehicleParts, 0.461, y, 0.17, 0.004, 0.022, 0.006, 0xa2adb1);
@@ -300,34 +317,36 @@ export const livery = [1, -1].map((side) => {
   vehicleParts.add(decal);
   return decal;
 });
-// Tetőcsomagtartó (két hosszanti sín lábakon, három keresztrúd) és rajta egy alumínium létra.
+// Tetőcsomagtartó (két hosszanti sín lábakon, három keresztrúd) a tető hosszában és szélességében,
+// rajta egy alumínium létra (az lehet hosszabb, előre a szélvédő fölé nyúlik).
 const ROOF_TOP = 0.46 + 0.035 / 2;
 export const roofRack = new THREE.Group(),
   ladder = new THREE.Group();
 vehicleParts.add(roofRack);
 roofRack.add(ladder);
 for (const y of [-0.17, 0.17]) {
-  for (const x of [-0.38, -0.08, 0.22])
+  for (const x of [-0.415, -0.1825, 0.05])
     vehicleBox(roofRack, x, y, ROOF_TOP + 0.0075, 0.03, 0.02, 0.015, 0x22262a);
   vehicleBox(
     roofRack,
-    -0.08,
+    -0.1825,
     y,
     ROOF_TOP + 0.0225,
-    0.66,
+    0.495,
     0.016,
     0.015,
     0x2b2f33,
   );
 }
-for (const x of [-0.36, -0.08, 0.2])
+for (const x of [-0.41, -0.1825, 0.045])
   vehicleBox(roofRack, x, 0, ROOF_TOP + 0.036, 0.022, 0.36, 0.012, 0x2b2f33);
 const LADDER_Z = ROOF_TOP + 0.042 + 0.007,
-  LADDER_LEN = 0.62;
+  LADDER_LEN = 0.62,
+  LADDER_X = -0.12;
 for (const y of [-0.065, 0.065])
   vehicleBox(
     ladder,
-    -0.08,
+    LADDER_X,
     y,
     LADDER_Z + 0.002,
     LADDER_LEN,
@@ -337,8 +356,8 @@ for (const y of [-0.065, 0.065])
   );
 ladder.userData.rungs = 0;
 for (
-  let x = -0.08 - LADDER_LEN / 2 + 0.04;
-  x < -0.08 + LADDER_LEN / 2 - 0.02;
+  let x = LADDER_X - LADDER_LEN / 2 + 0.04;
+  x < LADDER_X + LADDER_LEN / 2 - 0.02;
   x += 0.062
 ) {
   vehicleBox(ladder, x, 0, LADDER_Z, 0.01, 0.13, 0.009, 0xb9bfc5);
