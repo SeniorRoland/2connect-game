@@ -969,3 +969,17 @@ footer small {
   font-size: 13px;
   line-height: 18px;
 }
+
+/* Ház vizsgálata: jelút a központtól, az elakadási pont kiemelve. */
+.signal-path ol {
+  margin: 4px 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+.signal-path .short,
+.signal-path .stop {
+  color: #ffd166;
+}
+.signal-path .bad {
+  color: #ff7a85;
+}

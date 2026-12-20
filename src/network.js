@@ -43,6 +43,93 @@ export const litApartments = (n) =>
 // régi, doboz nélküli háznál bármely élő bejövő szál.
 export const houseFibers = (n) =>
   n.box ? litApartments(n) : receivedFibers(n);
+// A KP-tól a házig tartó kábelút szakaszonként (élő / összes szál) és a pont,
+// ahol a jel megakad (`stop`: { at, text }, aktív háznál null). A ház előtti
+// utolsó szakasz élő száma a házba számító szálaké (houseFibers).
+export function signalPath(house) {
+  let hops = [],
+    n = house,
+    seen = new Set();
+  while (n && n.id != HUB && !seen.has(n.id)) {
+    seen.add(n.id);
+    let e = incoming(n)[0];
+    if (!e) break;
+    let all = fib(e).filter((f) => G.live.has(f)).length;
+    hops.unshift({
+      e,
+      all,
+      live: e.bad ? 0 : n == house ? houseFibers(house).length : all,
+      total: fib(e).length,
+    });
+    n = node(e.a);
+  }
+  const need = apartmentCount(house);
+  let stop = null;
+  if (G.active?.has(house.id)) return { hops, need, stop };
+  const route = (e) => e.a + " → " + e.b;
+  if (!hops.length || hops[0].e.a != HUB)
+    stop = {
+      at: hops[0]?.e.a || house.id,
+      text:
+        "A(z) " +
+        (hops[0]?.e.a || house.id) +
+        " pontra nem érkezik kábel a központ felől.",
+    };
+  for (let i = 0; !stop && i < hops.length; i++) {
+    let { e, live } = hops[i];
+    if (e.bad)
+      stop = {
+        at: e.a,
+        text: "K" + e.id + " szakadt (" + route(e) + "): javítsd a pont kezelésében.",
+      };
+    else if (i && live < need && live < hops[i - 1].live)
+      stop = {
+        at: e.a,
+        text:
+          e.b == house.id && house.box && hops[i].all >= need
+            ? "A jel elakadási pontja: " +
+              e.a +
+              ". A K" +
+              e.id +
+              " bekötőkábelen nem a lakások szálain (1–" +
+              need +
+              ".) érkezik. Köss a kötéstálcán a kábel első " +
+              need +
+              " szálára."
+            : "A jel elakadási pontja: " +
+              e.a +
+              ". A K" +
+              hops[i - 1].e.id +
+              " kábelen " +
+              hops[i - 1].live +
+              " szál visz jelet, a továbbmenő K" +
+              e.id +
+              " kábelen csak " +
+              live +
+              " (szükséges: " +
+              need +
+              "). Köss be további szálakat ennek a pontnak a kötéstálcáján.",
+      };
+  }
+  if (!stop) {
+    let h = hops.find((h) => h.live < need);
+    if (h)
+      stop = {
+        at: h.e.b,
+        text:
+          "A K" +
+          h.e.id +
+          " kábelen csak " +
+          h.live +
+          " szál visz jelet (szükséges: " +
+          need +
+          "); bővítsd osztóval a(z) " +
+          h.e.b +
+          " ponton, vagy használj több szálas kábelt.",
+      };
+  }
+  return { hops, need, stop };
+}
 export const linkType = (a, b) =>
   b == "CUT"
     ? "Vágott"
