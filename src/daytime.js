@@ -93,5 +93,6 @@ export function applyDaytime({ scene, sun, hemi, sunDir }, d = clockNow()) {
   hemi.color.setHex(L.hemiColor);
   sunDir.set(L.dir.x, L.dir.y, L.dir.z).normalize();
   G.lamps = L.lamps;
+  G.daylight = L.daylight;
   return L;
 }
