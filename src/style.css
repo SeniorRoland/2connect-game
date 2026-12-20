@@ -983,3 +983,77 @@ footer small {
 .signal-path .bad {
   color: #ff7a85;
 }
+
+/* Hálózati pont: állapotjelző és kötéstálca ikon a fejlécben, kábellista. */
+.node-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.node-head .signal {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.node-head .signal.on {
+  background: #1f7a4d;
+  color: #d9ffe9;
+}
+.node-head .signal.off {
+  background: #6b2b2b;
+  color: #ffd9d9;
+}
+.node-head .icon-btn,
+.cable-row .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.node-head .icon-btn svg,
+.cable-row svg {
+  position: static;
+  width: 20px;
+  height: 20px;
+}
+.cable-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cable-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #ffffff1a;
+}
+.cable-row > svg {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.cable-row .cable-name {
+  min-width: 70px;
+}
+.cable-row .cable-dir {
+  flex: 1;
+}
+.cable-row .cable-dir small {
+  color: #9fb3c8;
+}
+.cable-row.bad .cable-dir {
+  color: #ff9b9b;
+}
+.cable-row button {
+  margin: 0;
+}
+button.danger,
+.cable-row .icon-btn.danger:hover {
+  background: #a33;
+  color: white;
+}

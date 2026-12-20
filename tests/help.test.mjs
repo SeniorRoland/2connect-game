@@ -60,7 +60,7 @@ test("térképen jelmagyarázat és visszalépés", () => {
 });
 test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljánál", () => {
   assert.match(text({ near: { id: "KP", t: "K" } }), /E KP: kézbe vétel az inventoriból/);
-  assert.match(text({ near: { id: "O2", t: "O" }, hand: "Doboz" }), /E O2: kezelés \(vizsgálat, bontás/);
+  assert.match(text({ near: { id: "O2", t: "O" }, hand: "Doboz" }), /E O2: kezelés \(jel, kábelek, törlés/);
   assert.match(text({ near: { id: "O2", t: "O" }, hand: "Doboz" }), /Kattintás a kézben levő eszköz/);
   assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
   assert.match(text({ nearRear: true }), /E hátsó ajtó, raktárképernyő/);

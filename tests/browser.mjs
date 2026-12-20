@@ -1092,6 +1092,29 @@ try {
       .isVisible(),
   );
   await page.evaluate(() => hide());
+  // Pontképernyő: kábellista, törlés ikon, saját megerősítő panel.
+  const pole = await page.evaluate(() => {
+    let o = g.nodes.find((n) => n.t == "O");
+    g.edges.push({ id: 900, a: "KP", b: o.id, k: 0 });
+    trace();
+    inspect(o);
+    return o.id;
+  });
+  const aside = page.locator("aside");
+  assert.ok(await aside.locator(".panel-head .signal.on").isVisible());
+  const row = aside.locator('.cable-row[data-cable="900"]');
+  assert.match(await row.innerText(), new RegExp("központ → " + pole));
+  const rowBox = await row.locator("svg").first().boundingBox();
+  assert.ok(rowBox.width <= 40, "kis típusikon a sorban");
+  await row.locator('[data-action="askCut"]').click();
+  assert.match(await aside.innerText(), /Biztosan törlöd a K900/);
+  await aside.getByRole("button", { name: "Mégse" }).click();
+  assert.equal(await page.evaluate(() => g.edges.some((e) => e.id == 900)), true);
+  await row.locator('[data-action="askCut"]').click();
+  await aside.getByRole("button", { name: "Törlés", exact: true }).click();
+  assert.equal(await page.evaluate(() => g.edges.some((e) => e.id == 900)), false);
+  assert.ok(await aside.locator(".panel-head .signal.off").isVisible());
+  await page.evaluate(() => hide());
   const cableGeometry = await page.evaluate(() => {
     let original = cableSegment;
     function sample(a, b, color, temporary = false) {
