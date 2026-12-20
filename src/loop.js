@@ -117,7 +117,7 @@ export function frame(time) {
     !playingFPS() &&
     (G.pending || document.pointerLockElement === cv)
   )
-    release();
+    release(G.mode == 1 && !G.ride); // panel, térkép: bezáráskor visszakéri
   const raw = (time - G.last) / 1000;
   let dt = Math.min(0.05, raw);
   G.last = time;

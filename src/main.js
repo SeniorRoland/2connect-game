@@ -135,7 +135,7 @@ try {
   fresh(8);
   save();
 }
-G.mode = 2;
+G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
 cv.onwheel = (e) => {
   if (G.mode == 2) zoomStep(Math.sign(e.deltaY));
 };

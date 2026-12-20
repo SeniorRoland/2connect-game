@@ -80,6 +80,48 @@ try {
   // ellenőrzi teljes minőségen.
   await page.goto(server.url + "?quality=low");
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  // a játék FPS nézetben indul; a tesztek izometrikusan folytatódnak
+  assert.equal(await page.evaluate(() => mode), 1);
+  // FPS-ben a panel miatt elengedett rögzítést kattintásos bezárás után a
+  // játék visszakéri, Esc után nem (a rögzítést itt álcázzuk).
+  await page.evaluate(() => {
+    let fake = cv;
+    window.__lock = { asked: 0, exit: document.exitPointerLock };
+    Object.defineProperty(document, "pointerLockElement", {
+      configurable: true,
+      get: () => fake,
+    });
+    document.exitPointerLock = () => (fake = null);
+    cv.requestPointerLock = () => {
+      __lock.asked++;
+      fake = cv;
+      return Promise.resolve();
+    };
+    Object.assign(G, { ride: false, view: "play", lockExit: null });
+    hide();
+  });
+  await page.keyboard.press("i");
+  await page.waitForTimeout(200);
+  const opened = await page.evaluate(() => ({
+    relock: G.relock,
+    locked: document.pointerLockElement === cv,
+    asked: __lock.asked,
+  }));
+  assert.deepEqual(opened, { relock: true, locked: false, asked: 0 });
+  await page.click('aside [data-action="hide"]');
+  await page.waitForTimeout(1300);
+  assert.equal(await page.evaluate(() => __lock.asked), 1, "× után visszaáll");
+  await page.keyboard.press("i");
+  await page.waitForTimeout(200);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1300);
+  assert.equal(await page.evaluate(() => __lock.asked), 1, "Esc után nem");
+  await page.evaluate(() => {
+    delete document.pointerLockElement;
+    document.exitPointerLock = __lock.exit;
+    delete cv.requestPointerLock;
+  });
+  await page.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   // Mentés nélkül az új (3-as) település indul, és hiba nélkül kirajzolódik.
   const newTown = await page.evaluate(() => ({
     geometry: g.townGeometry,
@@ -284,6 +326,7 @@ try {
   await skyPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
+  await skyPage.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   const sky = await skyState(skyPage);
   await skyPage.close();
   assert.deepEqual(sky.quality, { level: 2, forced: true });
@@ -844,6 +887,7 @@ try {
   await drivingPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
+  await drivingPage.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   const pedestrianRoutes = await drivingPage.evaluate(() => {
     freshClassic(8);
     g.nodes = [];
@@ -977,6 +1021,7 @@ try {
   await drivingPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
+  await drivingPage.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   assert.equal(await drivingPage.evaluate(() => start), null);
   await drivingPage.close();
   const apartmentLabel = await page.evaluate(() => {
@@ -1348,6 +1393,7 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  await page.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   assert.equal(
     await page.evaluate(() =>
       JSON.stringify({ roads: g.roads, trees: g.trees }),
@@ -1989,6 +2035,7 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  await page.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   assert.deepEqual(
     await page.evaluate(() => g.carried.splitters[0]),
     [3, 2, 1],
@@ -2023,6 +2070,7 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
+  await page.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   assert.equal(
     await page.evaluate(() =>
       JSON.stringify({
@@ -2927,6 +2975,7 @@ try {
   await slowPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
+  await slowPage.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   const loading = await slowPage.evaluate(() => {
     const colors = new Set(),
       orig = cube;
@@ -2949,6 +2998,7 @@ try {
   await plainPage.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
+  await plainPage.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   await plainPage.waitForTimeout(2000);
   const plain = await plainPage.evaluate(() => {
     const colors = new Set(),
@@ -2970,6 +3020,7 @@ try {
     await mapPage.waitForFunction(
       () => typeof cursor !== "undefined" && cursor > 0,
     );
+    await mapPage.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
     // Térkép a teljes pályát mutatja: minden H csomópont címkéje a vásznon belül.
     const mapped = await mapPage.evaluate(() => {
       const out = {};
@@ -3103,6 +3154,7 @@ try {
   await frame.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );
+  await frame.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
   await page.mouse.click(320, 200);
   // izometrikusan a kattintás alapakció (az autó mögött a raktárképernyőt
   // nyithatja): Esc bezárja, utána jön a nézetváltás

@@ -11,7 +11,7 @@ import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
 import { toggleMute } from "./audio.js";
-import { release } from "./pointer.js";
+import { release, resume } from "./pointer.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
 // oldala, a hátulja vagy az eleje; null, ha egyik sem szabad.
@@ -56,6 +56,7 @@ function onKeyDown(e) {
   if (k == "m") {
     G.view = G.view == "map" ? "play" : "map";
     G.keys = {};
+    if (G.view == "play") resume();
     return;
   }
   if (G.view != "play") return;

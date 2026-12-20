@@ -110,6 +110,7 @@ export function hide() {
   G.view = "play";
   G.chosen = "";
   G.keys = {};
+  G.onResume?.(); // FPS-ben az elengedett egérrögzítés visszakérése
 }
 export function say(s) {
   G.notice = s;

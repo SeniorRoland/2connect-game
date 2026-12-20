@@ -40,7 +40,13 @@ export function clickIntent({ mode, playing, ride, locked, moved = 0 }) {
 }
 export const playingFPS = () =>
   G.mode == 1 && !G.ride && G.view == "play" && ui.hidden;
-export function release() {
+// Panel vagy térkép miatt elengedett rögzítés (FPS-ben gyalog): bezáráskor a
+// játék magától visszakéri, ha a bezárás felhasználói mozdulat (kattintás,
+// billentyű) volt. Az Esc a böngészőben nem ad ilyen jogot: utána az első
+// kattintás rögzít, mint eddig.
+G.relock = false;
+export function release(resume = false) {
+  G.relock = resume && (G.pending || document.pointerLockElement === cv);
   G.pending = false;
   cv.style.cursor = "default";
   if (document.pointerLockElement === cv) document.exitPointerLock();
@@ -78,6 +84,20 @@ function refused() {
       "A böngésző most nem engedte az egérrögzítést. Kattints újra, vagy nézelődj a nyilakkal.",
     );
 }
+export function shouldResume({ relock, playing, locked, active }) {
+  return !!relock && playing && !locked && active !== false;
+}
+export function resume() {
+  const ok = shouldResume({
+    relock: G.relock,
+    playing: playingFPS(),
+    locked: document.pointerLockElement === cv,
+    active: navigator.userActivation?.isActive,
+  });
+  if (!ok || G.pending) return;
+  G.relock = false;
+  lockSoon();
+}
 export function capture(e) {
   if (
     e.button !== 0 ||
@@ -86,6 +106,9 @@ export function capture(e) {
     document.pointerLockElement === cv
   )
     return;
+  lockSoon();
+}
+function lockSoon() {
   retried = false;
   const wait = lockRetryDelay(performance.now(), G.lockExit);
   if (wait > 0) {
@@ -98,6 +121,7 @@ export function capture(e) {
   request();
 }
 export function setupPointer() {
+  G.onResume = resume;
   document.addEventListener("pointerlockerror", refused);
   document.addEventListener("pointerlockchange", () => {
     G.keys = {};
