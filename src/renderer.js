@@ -53,6 +53,7 @@ import { updateVehicle } from "./vehicle.js";
 import { color } from "./map.js";
 import { updateSky } from "./sky.js";
 import { SHADOW_LAYER } from "./layers.js";
+import { drawBadges, hasBadge } from "./badge.js";
 
 // Árnyékvető másolat: a nem lapos kockák (a halványítottak is) ide is
 // bekerülnek; csak az árnyéktérkép rajzolja (sky.js SHADOW_LAYER).
@@ -556,6 +557,7 @@ export function scene() {
   drawAmbient(near, G.last / 1000);
   drawSignals(near);
   if (newTown) drawStreetLamps(near, cube, G.ride ? G.van : G.me);
+  const badges = [];
   for (let n of G.g.nodes) {
     let { x, y, t } = n;
     if (!iso && !G.mode && (x - G.me.x) * u + (y - G.me.y) * v < -0.32)
@@ -615,6 +617,17 @@ export function scene() {
     G.lift = 0;
     // Az elrejtett előfizetői épület felirata sem látszik; az új településen
     // FPS-ben csak a kirajzolt, LABEL_FPS-en belüli csomópontnak van felirata.
+    const labelH = onLot
+      ? ground + buildingHeight(n) + 0.1
+      : ground +
+        {
+          K: 1,
+          H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
+          O: 1.12,
+          A: 0.27,
+        }[t];
+    // a minden lakásában jelet kapó ház fölött forgó „one” jelvény
+    if (show && hasBadge(n)) badges.push({ x, y, h: labelH });
     if (
       newTown && G.mode != 2
         ? show && hypot(x - G.me.x, y - G.me.y) <= LABEL_FPS
@@ -622,21 +635,14 @@ export function scene() {
     )
       tag(
         n,
-        onLot
-          ? ground + buildingHeight(n) + 0.1
-          : ground +
-              {
-                K: 1,
-                H: apartmentCount(n) > 1 ? houseFloors(n) * 0.36 + 0.14 : 0.86,
-                O: 1.12,
-                A: 0.27,
-              }[t],
+        labelH,
         houseLabel(n),
         color(n),
         t == "H" && apartmentCount(n) > 1,
       );
     G.fading = false;
   }
+  drawBadges(badges, G.last / 1000);
   function model(p, a) {
     return (x, y, h, w, b, l, k) =>
       cube(
