@@ -94,3 +94,50 @@ test("a szélvédő síkja elé fölül semmi nem lóg ki (nem dobozos a fülke)
       }
     });
 });
+
+test("a tetőcsomagtartó a tető méretéhez igazodik, a létra hosszabb lehet", () => {
+  V.vehicle.updateMatrixWorld(true);
+  const roof = new THREE.Box3();
+  for (const m of V.roofs) roof.union(box(m));
+  const rails = new THREE.Box3();
+  V.roofRack.traverse((m) => {
+    if (m.isMesh && !V.ladder.children.includes(m)) rails.union(box(m));
+  });
+  assert.ok(
+    rails.min.x >= roof.min.x - 1e-6 && rails.max.x <= roof.max.x + 1e-6,
+    `csomagtartó ${rails.min.x.toFixed(3)}…${rails.max.x.toFixed(3)} a tetőn ${roof.min.x.toFixed(3)}…${roof.max.x.toFixed(3)}`,
+  );
+  assert.ok(
+    rails.min.y >= roof.min.y - 1e-6 && rails.max.y <= roof.max.y + 1e-6,
+  );
+  assert.ok(
+    rails.max.x - rails.min.x > 0.85 * (roof.max.x - roof.min.x),
+    "kitölti a tetőt",
+  );
+  const lad = box(V.ladder);
+  assert.ok(
+    lad.max.x - lad.min.x > rails.max.x - rails.min.x,
+    "a létra hosszabb",
+  );
+});
+
+test("a szélvédő melletti elemek nem esnek egy síkba az oldalfallal (nem villódznak)", () => {
+  // a karosszéria oldalfala y = ±0,19…0,20; a szélvédő, a motorháztető, a tető és az orr nem
+  // nyúlhat bele (a felső lapjuk az oldalfal szélével egy síkban villódzna)
+  for (const m of [V.windshield, V.hood, ...V.roofs, ...V.noseParts])
+    assert.ok(
+      (m.scale.y * m.geometry.parameters.depth) / 2 <= 0.19 + 1e-9,
+      "szélesség",
+    );
+  // az A-oszlop a szélvédő síkja fölött, az oldalfal síkjain kívül
+  for (const p of V.aPillars) {
+    const half = p.geometry.parameters.depth / 2;
+    assert.ok(Math.abs(Math.abs(p.position.y) + half - 0.2) > 0.0005);
+    assert.ok(Math.abs(Math.abs(p.position.y) - half - 0.19) > 0.0005);
+    assert.ok(
+      Math.abs(Math.abs(p.position.y) - half) > 0.18,
+      "nem fedi a szélvédőt",
+    );
+    assert.ok(p.userData.lift >= 0.0015, "a szélvédő fölött");
+  }
+});
