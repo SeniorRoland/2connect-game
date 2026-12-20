@@ -2266,7 +2266,7 @@ try {
   );
   assert.deepEqual(
     figs.place.shown,
-    [0, 1, 2, 3].map((i) => i < figs.place.people.length),
+    [0, 1, 2, 3, 4, 5].map((i) => i < figs.place.people.length),
   );
   assert.equal(figs.cubeVest, false);
   const ramp = figs.ramp.filter((v) => v > 0);
@@ -2558,7 +2558,8 @@ try {
   assert.ok(terrainMoves.reach.gap > 0.05, "a ház falánál áll");
   assert.ok(terrainMoves.reach.cable, "kábel a házhoz");
   assert.ok(
-    terrainMoves.scenery > 0.05 && terrainMoves.scenery < 0.2,
+    // középen a falból 0,12-vel kiálló lépcsőháznál áll meg
+    terrainMoves.scenery > 0.05 && terrainMoves.scenery < 0.25,
     "díszletház fala megállít: " + terrainMoves.scenery,
   );
   // a furgon orra a közepétől VAN.probe (0,32) távolságra

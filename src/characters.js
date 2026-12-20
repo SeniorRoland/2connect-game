@@ -47,12 +47,21 @@ export function crouchTarget(view, workUntil, now, speed = 0) {
 // előre dől, a talp vízszintes és a helyén marad, a karok előre nyúlnak (a petike bow() és ülés-számítása alapján).
 export function poseCrouch(r, k) {
   if (k < 0.001 || !r.hip[0]) return;
-  const lean = 0.75 * k, a = 1.45 * k, knee = 2.55 * k, b = knee - a,
+  const lean = 0.75 * k,
+    a = 1.45 * k,
+    knee = 2.55 * k,
+    b = knee - a,
     thigh = r.hipH - r.kneeH,
     shin = r.kneeH - r.ankleH;
   r.inner.rotation.x += lean;
-  r.inner.position.y += r.hipH * (1 - Math.cos(lean)) + thigh * Math.cos(a) + shin * Math.cos(b) - thigh - shin;
-  r.inner.position.z -= r.hipH * Math.sin(lean) + thigh * Math.sin(a) - shin * Math.sin(b);
+  r.inner.position.y +=
+    r.hipH * (1 - Math.cos(lean)) +
+    thigh * Math.cos(a) +
+    shin * Math.cos(b) -
+    thigh -
+    shin;
+  r.inner.position.z -=
+    r.hipH * Math.sin(lean) + thigh * Math.sin(a) - shin * Math.sin(b);
   for (let i = 0; i < 2; i++) {
     r.hip[i].rotation.x -= lean + a;
     r.knee[i].rotation.x += knee;
@@ -61,16 +70,50 @@ export function poseCrouch(r, k) {
   }
 }
 
+// Ülés (a petike-a-parkban Actor.animate és sitKnee szerint): a comb vízszintesen az ülésen, a csípő ízülete fél
+// combnyival az ülés fölött, a térd annyira hajlik, hogy a lábszár a földig érjen, a talp vízszintes, a karok kissé előre.
+// seatH: az ülőlap magassága a modell egységeiben (méter).
+export function sitKnee(r, seatH) {
+  if (!r.kneeH) return 1.45;
+  const c = (seatH - 0.04) / r.kneeH;
+  return c >= 1 ? 1.45 : Math.min(1.45, 1.5 - Math.acos(c));
+}
+export function poseSit(r, seatH) {
+  if (!r.hip[0]) return;
+  const hy = seatH + (r.thighR || 0) + 0.02,
+    knee = sitKnee(r, hy + 0.04);
+  for (let i = 0; i < 2; i++) {
+    r.hip[i].rotation.x = -Math.PI / 2;
+    r.knee[i].rotation.x = knee;
+    r.sh[i].rotation.x = -0.35;
+    if (r.foot) r.foot[i].rotation.x = Math.PI / 2 - knee;
+  }
+  r.inner.position.y = hy - r.hipH;
+  r.inner.position.z = -0.05;
+}
+// a pad ülőlapjának teteje (props.js bench) a modell egységeiben
+const BENCH_SEAT = 0.095 / METER;
+
 // lefuttatja a műveletet; ha az megváltoztatta a játékállapotot, a szerelő 1 másodpercig dolgozik (guggol)
 export function markWork(fn, now = performance.now()) {
   const before = JSON.stringify([G.g, G.hand, G.start]);
   const result = fn();
-  if (JSON.stringify([G.g, G.hand, G.start]) != before) G.workUntil = now + 1000;
+  if (JSON.stringify([G.g, G.hand, G.start]) != before)
+    G.workUntil = now + 1000;
   return result;
 }
 
 // ---------------------------------------------------------------- betöltés és képkockánkénti frissítés
-const FILES = ["szerelo", "jarokelo1", "jarokelo2", "jarokelo3", "jarokelo4"];
+// a járókelők modelljei; a padon ülőknek egy-egy újabb példány (ugyanazok a GLB-k)
+const FILES = [
+  "szerelo",
+  "jarokelo1",
+  "jarokelo2",
+  "jarokelo3",
+  "jarokelo4",
+  "jarokelo2",
+  "jarokelo3",
+];
 G.figures = null;
 // a régi kockás figurák csak sikertelen betöltés után rajzolódnak (betöltés közben nem villannak fel)
 G.figuresFailed = false;
@@ -95,15 +138,24 @@ export async function setupCharacters() {
       world3.add(holder);
       return r;
     });
-    G.figures = { worker: rigs[0], people: rigs.slice(1), amt: 0, phase: 0, crouch: 0 };
+    G.figures = {
+      worker: rigs[0],
+      people: rigs.slice(1),
+      amt: 0,
+      phase: 0,
+      crouch: 0,
+    };
   } catch (e) {
     G.figuresFailed = true;
-    console.warn("A szereplők modelljei nem töltődtek be, a kockás figurák maradnak.", e);
+    console.warn(
+      "A szereplők modelljei nem töltődtek be, a kockás figurák maradnak.",
+      e,
+    );
   }
 }
 
 // séta (amt: 0…1, phase: lépésfázis), állás közben enyhe karlengés
-function pose(r, s, dt, speed, crouch = 0) {
+function pose(r, s, dt, speed, crouch = 0, sit = false) {
   s.amt = damp(s.amt, speed > 0.05 ? 1 : 0, 9, dt);
   s.phase += dt * stepRate(speed);
   resetPose(r);
@@ -115,6 +167,7 @@ function pose(r, s, dt, speed, crouch = 0) {
     r.sh[1].rotation.z += 0.05 + b * 0.5;
   }
   poseCrouch(r, crouch);
+  if (sit) poseSit(r, BENCH_SEAT);
   r.apply();
 }
 
@@ -131,7 +184,12 @@ export function updateCharacters(dt) {
       G.facing ?? G.angle,
       groundH(G.me.x, G.me.y),
     );
-    F.crouch = damp(F.crouch, crouchTarget(G.view, G.workUntil, performance.now(), G.walkSpeed), 8, dt);
+    F.crouch = damp(
+      F.crouch,
+      crouchTarget(G.view, G.workUntil, performance.now(), G.walkSpeed),
+      8,
+      dt,
+    );
     if (G.walkSpeed > 0.05) G.workUntil = 0;
     pose(F.worker, F, dt, G.walkSpeed, F.crouch);
   }
@@ -146,6 +204,6 @@ export function updateCharacters(dt) {
     if (!s) motion.set(o, (s = { heading: want, amt: 0, phase: i * 1.7 }));
     s.heading = turnToward(s.heading, want, dt, 9);
     placeFigure(holder, o.x, o.y, s.heading, groundH(o.x, o.y));
-    pose(r, s, dt, o.moving && G.view == "play" ? o.speed : 0);
+    pose(r, s, dt, o.moving && G.view == "play" ? o.speed : 0, 0, o.sit);
   });
 }

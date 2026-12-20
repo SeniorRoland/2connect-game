@@ -6,7 +6,7 @@ installDom();
 const THREE = await import("three");
 const { G } = await import("../src/state.js");
 const town = await import("../src/town.js");
-const { METER, placeFigure, stepRate, stride, crouchTarget, markWork, poseCrouch } = await import("../src/characters.js");
+const { METER, placeFigure, stepRate, stride, crouchTarget, markWork, poseCrouch, poseSit } = await import("../src/characters.js");
 const { resetPose } = await import("../src/rig.js");
 const { WALK_SPEED } = await import("../src/movement.js");
 
@@ -91,4 +91,15 @@ test("poseCrouch: képkockáról képkockára ugyanaz a póz, a lábfej vízszin
   for (let i = 0; i < 5; i++) frame();
   assert.deepEqual(frame(), first);
   close(first[0] + first[1] + first[2] + first[4], 0);
+});
+
+test("poseSit: a comb vízszintes, a csípő az ülés fölött, a talp a földön", () => {
+  const o = () => new THREE.Object3D();
+  const r = { hip: [o(), o()], knee: [o(), o()], foot: [o(), o()], sh: [o(), o()], inner: o(), elbow: [0, 0], hipH: 0.84, kneeH: 0.52, ankleH: 0.08, thighR: 0.07 };
+  resetPose(r);
+  poseSit(r, 0.53);
+  close(r.hip[0].rotation.x, -Math.PI / 2);
+  assert.ok(r.knee[0].rotation.x > 1 && r.knee[0].rotation.x <= 1.45);
+  // a csípő ízülete az ülés + fél comb magasságában
+  close(r.inner.position.y + r.hipH, 0.53 + 0.07 + 0.02);
 });
