@@ -853,6 +853,41 @@ try {
   await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // H elrejti
   await page.keyboard.press("h");
   await helpBox.waitFor({ state: "visible", timeout: 2000 }); // H újra mutatja
+  // jobb felső ikonsor a régi infópanel helyén; az üzenet felül középen
+  await page.evaluate(() => document.exitPointerLock?.());
+  assert.equal(await page.locator("#tip").count(), 0, "nincs infópanel");
+  const tools = page.locator("#tools button.tool");
+  assert.equal(await tools.count(), 4);
+  const toolBox = await page.locator("#tools").boundingBox();
+  assert.ok(toolBox.x + toolBox.width > 800 - 30 && toolBox.y < 30, "jobb felső sarok");
+  const modeBefore = await page.evaluate(() => mode);
+  await page.locator('#tools [data-action="switchView"]').click();
+  assert.notEqual(await page.evaluate(() => mode), modeBefore);
+  await page.locator('#tools [data-action="switchView"]').click();
+  assert.equal(await page.evaluate(() => mode), modeBefore);
+  await page.locator('#tools [data-action="toggleHelpButton"]').click();
+  await helpBox.waitFor({ state: "hidden", timeout: 2000 });
+  await page.locator('#tools [data-action="toggleHelpButton"]').click();
+  await helpBox.waitFor({ state: "visible", timeout: 2000 });
+  const mutedBefore = await page.evaluate(() => !!sound.muted);
+  await page.locator('#tools [data-action="toggleSound"]').click();
+  assert.equal(await page.evaluate(() => !!sound.muted), !mutedBefore);
+  await page.locator("#toast").waitFor({ state: "visible", timeout: 2000 });
+  assert.match(await page.locator("#toast").innerText(), /Hang (némítva|bekapcsolva)/);
+  await page.locator('#tools [data-action="toggleSound"]').click();
+  assert.equal(await page.evaluate(() => !!sound.muted), mutedBefore);
+  await page.locator('#tools [data-action="toggleMap"]').click();
+  assert.equal(await page.evaluate(() => view), "map");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('#tools [data-action="toggleMap"]')
+        ?.getAttribute("aria-pressed") == "true",
+    undefined,
+    { timeout: 2000 },
+  );
+  await page.locator('#tools [data-action="toggleMap"]').click();
+  assert.equal(await page.evaluate(() => view), "play");
   // O: menü; a panel fejléce ragadós, benne a bezárógomb
   await page.keyboard.press("o");
   await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // panel alatt nincs súgó
