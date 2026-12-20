@@ -107,3 +107,16 @@ export function vanCorners(p, a) {
     [0, -hv],
   ].map(([u, v]) => ({ x: p.x + u * c - v * s, y: p.y + u * s + v * c }));
 }
+// A gyalogos szerelő és a parkoló saját furgon: a pont előjeles távolsága a
+// furgon aktuális (G.van) téglalapjától; belül negatív. Furgon nélkül végtelen.
+export const WALK_VAN_CLEAR = 0.1;
+export function vanDistance(x, y) {
+  if (!G.van) return Infinity;
+  return -circlePenetration(vanBox(G.van, G.van.a ?? 0), x, y, 0);
+}
+// Gyalog szabad-e a lépés a furgon mellett: a ráhagyáson belülre nem léphet,
+// a már bent rekedt szereplő csak távolodhat (mint az épületeknél).
+export function walkVanAllows(from, to) {
+  const d = vanDistance(to.x, to.y);
+  return !(d < WALK_VAN_CLEAR && d < vanDistance(from.x, from.y));
+}

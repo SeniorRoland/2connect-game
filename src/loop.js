@@ -18,7 +18,7 @@ import { scene } from "./renderer.js";
 import { map } from "./map.js";
 import { lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
-import { vanAllows, vanCorners } from "./collide.js";
+import { vanAllows, vanCorners, walkVanAllows } from "./collide.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
@@ -47,7 +47,8 @@ export function personBlocksMovement(person, from, to, driving, heading) {
 // támfalon, és lépcsőre sem hajthat. Ami már bent van (pl. lépcsőn áll), az a
 // helyzetén nem ronthat, de kijöhet. A kiinduló pontok a régi irány
 // (`fromHeading`) szerint állnak, így a fordulás is csak úgy szabad, hogy
-// egyik pont sem kerül át a falon.
+// egyik pont sem kerül át a falon. Gyalog a parkoló saját furgon is akadály
+// (collide.js walkVanAllows), mindig a mostani helyén.
 export function terrainAllows(
   from,
   to,
@@ -73,7 +74,8 @@ export function terrainAllows(
   const solid = solidDistance(to.x, to.y);
   return (
     canMove(from, to, false) &&
-    !(solid < 0.1 && solid < solidDistance(from.x, from.y))
+    !(solid < 0.1 && solid < solidDistance(from.x, from.y)) &&
+    walkVanAllows(from, to)
   );
 }
 // A csomópont elérési távolsága a szerelőtől. Az új település telkén álló
