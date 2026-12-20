@@ -55,45 +55,167 @@ export function vehicleTorus(parent, x, y, z, radius, tube, color) {
   return part;
 }
 vehicleBox(vehicleParts, 0, 0, 0.13, 0.9, 0.39, 0.12, 0xf0f5f2);
-vehicleBox(vehicleParts, 0.33, 0, 0.23, 0.24, 0.39, 0.12, 0xf0f5f2);
-// magas tetős, egyszintes kisfurgon (a fotó szerint): a raktér és a fülke teteje egy szintben
+// A karosszéria oldalprofilja a fotó szerint (helyi x előre, z fel): rövid, előre lejtő
+// motorháztető, erősen döntött szélvédő, a tető a szélvédő tetejétől hátra egyenes, függőleges far.
+export const ROOF_Z = 0.4775,
+  HOOD = { front: [0.43, 0.255], back: [0.25, 0.3] },
+  WINDSHIELD = { base: HOOD.back, top: [0.08, ROOF_Z] };
+const PROFILE = [
+    [-0.445, 0.07],
+    [0.455, 0.07],
+    [0.455, 0.225],
+    HOOD.front,
+    HOOD.back,
+    WINDSHIELD.top,
+    [-0.445, ROOF_Z],
+  ],
+  // az első ajtó ablaka: elöl az A-oszlop a szélvédővel párhuzamosan, hátul a B-oszlop
+  SIDE_WINDOW = [
+    [-0.05, 0.28],
+    [0.232, 0.29],
+    [0.077, 0.455],
+    [-0.05, 0.455],
+  ];
+const shapeOf = (points) =>
+  new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z)));
+// Az x–z síkban rajzolt alakzat a kocsi oldalán (y-ban `y`-tól befelé `depth` vastagon).
+function vehicleShape(parent, shape, y, depth, color, opacity = 1) {
+  const part = new THREE.Mesh(
+    depth
+      ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+      : new THREE.ShapeGeometry(shape),
+    vehicleMaterial(color, opacity),
+  );
+  part.rotation.x = Math.PI / 2; // a helyi y → z, a helyi z → −y
+  part.position.y = y;
+  part.castShadow = part.receiveShadow = opacity == 1;
+  if (opacity == 1) part.layers.enable(SHADOW_LAYER);
+  parent.add(part);
+  return part;
+}
+// Ferde lap két x–z pont között (a `b` előrébb), a külső lapja a két pont vonalán.
+function vehicleSlab(parent, a, b, width, thick, color, opacity = 1) {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1],
+    angle = Math.atan2(dz, dx),
+    part = vehicleBox(
+      parent,
+      (a[0] + b[0]) / 2 + (Math.sin(angle) * thick) / 2,
+      0,
+      (a[1] + b[1]) / 2 - (Math.cos(angle) * thick) / 2,
+      Math.hypot(dx, dz),
+      width,
+      thick,
+      color,
+      opacity,
+    );
+  part.rotation.y = -angle;
+  return part;
+}
+for (const s of [-1, 1]) {
+  const side = shapeOf(PROFILE);
+  side.holes.push(
+    new THREE.Path(SIDE_WINDOW.map(([x, z]) => new THREE.Vector2(x, z))),
+  );
+  vehicleShape(vehicleParts, side, s > 0 ? 0.2 : -0.19, 0.01, 0xf0f5f2);
+  vehicleShape(
+    vehicleParts,
+    shapeOf(SIDE_WINDOW),
+    s * 0.193,
+    0,
+    0x2a3a44,
+    0.45,
+  );
+  // az A-oszlop és az ablak alsó éle sötét keret
+  vehicleSlab(
+    vehicleParts,
+    WINDSHIELD.top,
+    WINDSHIELD.base,
+    0.02,
+    0.012,
+    0x22282d,
+  ).position.y = s * 0.19;
+}
+// a fülke és a raktér teteje egy szintben
 export const roofs = [
-  vehicleBox(vehicleParts, 0.16, 0, 0.46, 0.33, 0.39, 0.035, 0xf5fbff),
-  vehicleBox(vehicleParts, -0.25, 0, 0.46, 0.39, 0.39, 0.035, 0xf5fbff),
-];
-vehicleBox(vehicleParts, -0.09, 0, 0.3, 0.025, 0.39, 0.32, 0xf0f5f2);
-for (let s of [-1, 1]) {
-  vehicleBox(vehicleParts, -0.25, s * 0.19, 0.31, 0.39, 0.025, 0.3, 0xf0f5f2);
-  vehicleBox(vehicleParts, 0.35, s * 0.19, 0.31, 0.025, 0.025, 0.27, 0xf5fbff);
-  vehicleBox(vehicleParts, -0.07, s * 0.19, 0.31, 0.025, 0.025, 0.27, 0xf5fbff);
-  vehicleBox(vehicleParts, 0.14, s * 0.195, 0.22, 0.4, 0.02, 0.08, 0xf0f5f2);
   vehicleBox(
     vehicleParts,
-    0.14,
-    s * 0.19,
-    0.36,
+    0.005,
+    0,
+    ROOF_Z - 0.0175,
+    0.15,
     0.39,
-    0.006,
-    0.18,
-    0x9bd5ed,
-    0.22,
-  );
-  vehicleBox(vehicleParts, 0.43, s * 0.14, 0.17, 0.025, 0.08, 0.04, 0xffe6aa);
-}
-vehicleBox(vehicleParts, 0.35, 0, 0.36, 0.008, 0.35, 0.17, 0x9bd5ed, 0.22);
-export let windshield = vehicleParts.children[vehicleParts.children.length - 1];
-windshield.rotation.y = -0.22;
-vehicleBox(vehicleParts, 0.43, 0, 0.205, 0.035, 0.29, 0.075, 0x33434b);
-for (let y of [-0.12, -0.06, 0, 0.06, 0.12])
-  vehicleBox(vehicleParts, 0.45, y, 0.205, 0.008, 0.025, 0.008, 0xa2adb1);
+    0.035,
+    0xf5fbff,
+  ),
+  vehicleBox(
+    vehicleParts,
+    -0.25,
+    0,
+    ROOF_Z - 0.0175,
+    0.39,
+    0.39,
+    0.035,
+    0xf5fbff,
+  ),
+];
+vehicleBox(vehicleParts, -0.09, 0, 0.3, 0.025, 0.39, 0.32, 0xf0f5f2);
+export const hood = vehicleSlab(
+  vehicleParts,
+  HOOD.back,
+  HOOD.front,
+  0.39,
+  0.02,
+  0xf0f5f2,
+);
+export const windshield = vehicleSlab(
+  vehicleParts,
+  WINDSHIELD.top,
+  WINDSHIELD.base,
+  0.37,
+  0.006,
+  0x2a3a44,
+  0.35,
+);
+// orr: függőleges eleje, ferde átmenet a motorháztetőbe, hűtőrács, fényszórók
+vehicleBox(vehicleParts, 0.4475, 0, 0.1475, 0.015, 0.39, 0.155, 0xf0f5f2);
+vehicleSlab(vehicleParts, HOOD.front, [0.455, 0.225], 0.39, 0.015, 0xf0f5f2);
+vehicleBox(vehicleParts, 0.457, 0, 0.17, 0.006, 0.22, 0.045, 0x33434b);
+for (let y of [-0.08, -0.04, 0, 0.04, 0.08])
+  vehicleBox(vehicleParts, 0.461, y, 0.17, 0.004, 0.022, 0.006, 0xa2adb1);
+export const mirrors = [];
 for (let s of [-1, 1]) {
-  vehicleBox(vehicleParts, 0.24, s * 0.215, 0.34, 0.035, 0.055, 0.05, 0x2d3d45);
+  vehicleBox(
+    vehicleParts,
+    0.452,
+    s * 0.135,
+    0.205,
+    0.012,
+    0.085,
+    0.035,
+    0xffe6aa,
+  );
+  mirrors.push(
+    vehicleBox(
+      vehicleParts,
+      0.215,
+      s * 0.215,
+      0.33,
+      0.035,
+      0.05,
+      0.045,
+      0x22282d,
+    ),
+  );
+  // kerékjárati ívek (sötét műanyag), mint a fotón
+  for (const x of [-0.29, 0.29])
+    vehicleBox(vehicleParts, x, s * 0.203, 0.222, 0.25, 0.008, 0.024, 0x2b3036);
   vehicleBox(
     vehicleParts,
     0.045,
     s * 0.207,
     0.245,
-    0.065,
+    0.035,
     0.012,
     0.012,
     0x384b53,
@@ -249,10 +371,11 @@ for (let y of [-0.09, 0.09]) {
   vehicleBox(vehicleCabin, -0.025, y, 0.3, 0.04, 0.13, 0.19, 0x344452);
   vehicleBox(vehicleCabin, -0.025, y, 0.41, 0.035, 0.075, 0.045, 0x344452);
 }
-vehicleBox(vehicleCabin, 0.285, 0, 0.285, 0.11, 0.36, 0.09, 0x283c48);
-vehicleBox(vehicleCabin, 0.23, 0.09, 0.337, 0.035, 0.1, 0.02, 0x132c38);
+// műszerfal a szélvédő alatt (a döntött üveg miatt hátrébb és alacsonyabban)
+vehicleBox(vehicleCabin, 0.19, 0, 0.265, 0.1, 0.36, 0.07, 0x283c48);
+vehicleBox(vehicleCabin, 0.17, 0.09, 0.31, 0.035, 0.1, 0.02, 0x132c38);
 export let steeringPivot = new THREE.Group();
-steeringPivot.position.set(0.19, 0.09, 0.32);
+steeringPivot.position.set(0.15, 0.09, 0.315);
 vehicleCabin.add(steeringPivot);
 export let steeringWheel = vehicleTorus(
   steeringPivot,

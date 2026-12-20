@@ -47,3 +47,50 @@ test("a tetőcsomagtartón létra fekszik", () => {
   assert.ok(ladder.max.x - ladder.min.x > 0.55 * scale);
   assert.ok(ladder.min.x > body.min.x - 0.02 && ladder.max.x < body.max.x);
 });
+
+// A furgon oldalprofilja a fotó szerint (helyi koordinátákban, x előre, z fel): rövid, előre
+// lejtő motorháztető, erősen döntött szélvédő, a tető a szélvédő tetejétől hátra egyenes.
+const { WINDSHIELD } = V;
+const glassX = (z) =>
+  WINDSHIELD.base[0] +
+  ((WINDSHIELD.top[0] - WINDSHIELD.base[0]) * (z - WINDSHIELD.base[1])) /
+    (WINDSHIELD.top[1] - WINDSHIELD.base[1]);
+
+test("a szélvédő erősen döntött, az alja a motorháztető végén", () => {
+  const [bx, bz] = WINDSHIELD.base,
+    [tx, tz] = WINDSHIELD.top,
+    rake = Math.atan2(bx - tx, tz - bz);
+  assert.ok(rake > 0.6 && rake < 1.05, "dőlés a függőlegestől: " + rake);
+  assert.ok(bz < 0.33 && tz > 0.46, "alja és teteje");
+  // a motorháztető előre lejt, az orr alacsonyabb a szélvédő aljánál
+  assert.ok(V.HOOD.front[1] < V.HOOD.back[1] - 0.03);
+  assert.ok(Math.abs(V.HOOD.back[0] - bx) < 0.01);
+});
+
+test("a szélvédő síkja elé fölül semmi nem lóg ki (nem dobozos a fülke)", () => {
+  V.vehicle.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(V.vehicleParts.matrixWorld).invert(),
+    skip = new Set([...V.livery]);
+  for (const root of [V.vehicleParts, V.vehicleCabin])
+    root.traverse((m) => {
+      if (!m.isMesh || skip.has(m)) return;
+      let up = m.parent;
+      while (up && up !== root) {
+        if (up === V.roofRack) return;
+        up = up.parent;
+      }
+      if (V.mirrors.includes(m)) return;
+      // a csúcspontok a kocsi helyi koordinátáiban
+      const to = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld),
+        pos = m.geometry.attributes.position,
+        p = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(to);
+        if (p.z > WINDSHIELD.base[1] + 0.005 && p.z < WINDSHIELD.top[1] - 0.001)
+          assert.ok(
+            p.x <= glassX(p.z) + 0.012,
+            `kilóg: x ${p.x.toFixed(3)} > ${glassX(p.z).toFixed(3)} @ z ${p.z.toFixed(3)}`,
+          );
+      }
+    });
+});
