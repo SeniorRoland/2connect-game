@@ -2,11 +2,12 @@
 // nélkül). A furgon a modell méretén (VAN.half, VAN_SCALE-lel) elforgatott
 // téglalap; a tömör alapterületek a gyalogos mozgás solidBoxes téglalapjai
 // (épületek, templom, szökőkút, pad, parkoló autó, lépcsőház), a kerek tárgyak
-// a fák törzse és lombja és az oszlopok.
+// a fák törzse és lombja, az oszlopok és a közlekedési lámpák.
 import { G } from "./state.js";
 import { VAN } from "./van.js";
 import { solidBoxes } from "./town.js";
 import { isNewTown } from "./terrain.js";
+import { signalPoles } from "./signals.js";
 
 // A két elforgatott téglalap [x, y, a, hu, hv] átfedése a szétválasztó
 // tengelyek tételével: pozitív a legkisebb behatolás, negatív a távolság a
@@ -45,6 +46,7 @@ export function roundObstacles() {
   return [
     ...(G.g.trees || []).map(([x, y]) => [x, y, TREE_R]),
     ...G.g.nodes.filter((n) => n.t == "O").map((n) => [n.x, n.y, POLE_R]),
+    ...signalPoles().map((p) => [p.x, p.y, POLE_R]),
   ];
 }
 // A furgon téglalapja a `p` helyen `a` irányban, `pad` ráhagyással.

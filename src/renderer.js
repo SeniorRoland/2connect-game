@@ -44,7 +44,7 @@ import {
   FAR,
 } from "./props.js";
 import { life } from "./population.js";
-import { drawAmbient } from "./ambient.js";
+import { drawAmbient, drawSignals } from "./ambient.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
@@ -551,6 +551,7 @@ export function scene() {
   }
   life(G.last / 1000);
   drawAmbient(near, G.last / 1000);
+  drawSignals(near);
   for (let n of G.g.nodes) {
     let { x, y, t } = n;
     if (!iso && !G.mode && (x - G.me.x) * u + (y - G.me.y) * v < -0.32)

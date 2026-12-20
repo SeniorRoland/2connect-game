@@ -4,10 +4,17 @@
 // az audio.js-nek.
 import { G } from "./state.js";
 import { LAYOUT } from "./layout.js";
-import { roadHalf, roads } from "./town.js";
+import { roadDistance, roadHalf, roads } from "./town.js";
 import { groundH, isNewTown } from "./terrain.js";
 import { modelAt } from "./scenery.js";
 import { cos, dist, sin } from "./runtime.js";
+import {
+  carSignal,
+  pedGreen,
+  signalPoles,
+  stepSignals,
+  stopAhead,
+} from "./signals.js";
 
 G.traffic = [];
 G.birds = [];
@@ -31,6 +38,8 @@ const CAR_LEN = CAR.L,
   // követés: FOLLOW középtávolságon belül megáll, FOLLOW + SLOW-tól lassít
   FOLLOW = 1.45,
   SLOW = 0.6,
+  // a piros lámpa stopvonala előtt ennyi távolságon belül fékez
+  STOP_SLOW = 0.6,
   // a rendőrautók aránya
   POLICE = 0.2;
 // A kocsi kinézete: sofőr és 1–2 hátsó utas, néha rendőrautó. A szélen
@@ -196,9 +205,30 @@ export function stepTraffic(dt) {
           )
           .map((o) => local(car, o).u),
       ),
-      target = byPlayer
-        ? 0
-        : car.cruise * Math.max(0, Math.min(1, (gap - FOLLOW) / SLOW));
+      road = roads()[car.road],
+      // piros (és sárga) lámpánál a stopvonal előtt megáll
+      line = stopAhead(
+        car.road,
+        car.t * roadLength(road),
+        car.dir,
+        CAR_LEN,
+        car.speed,
+      ),
+      // a zebrán (az úttesten) előtte átkelő gyalogost megvárja
+      walker = G.people.some((o) => {
+        if (o.sit) return false;
+        const { u } = local(car, o);
+        return (
+          u > 0 &&
+          u < CAR_LEN + 0.55 &&
+          roadDistance(o.x, o.y, road) < roadHalf + 0.02
+        );
+      }),
+      target =
+        byPlayer || walker
+          ? 0
+          : car.cruise *
+            Math.max(0, Math.min(1, (gap - FOLLOW) / SLOW, line / STOP_SLOW));
     // dudál és szitkozódik, amikor miatta kell megállnia (álló helyzetben
     // néhány másodpercenként újra)
     car.sayT = Math.max(0, (car.sayT || 0) - dt);
@@ -218,7 +248,6 @@ export function stepTraffic(dt) {
     car.speed +=
       Math.sign(target - car.speed) *
       Math.min(Math.abs(target - car.speed), 1.6 * dt);
-    const road = roads()[car.road];
     car.t += (car.dir * car.speed * dt) / roadLength(road);
     car.spin = ((car.spin || 0) + (car.speed * dt) / CAR.R) % (Math.PI * 2);
     if (car.t > 1 || car.t < 0) {
@@ -326,6 +355,7 @@ export function stepFountains(dt) {
 export function stepAmbient(dt) {
   if (ambientMap !== G.g) resetAmbient();
   if (G.view != "play") return;
+  stepSignals(dt);
   stepTraffic(dt);
   stepBirds(dt);
   stepFountains(dt);
@@ -365,6 +395,41 @@ export function drawAmbient(near, t) {
     if (!near(d.x, d.y, 0.1)) continue;
     G.lift = groundH(d.x, d.y);
     modelAt(d.x, d.y, 0)(0, 0, d.z, 0.006, 0.006, 0.012, 0x8fd8ff);
+  }
+  G.lift = 0;
+}
+
+// Közlekedési lámpák: oszlop, az érkező autók felé néző háromfényű fej és
+// alatta, át az úton néző gyalogos jelző. Az égő fény világos, a többi sötét.
+const LIGHTS = {
+  red: [0xff3b2f, 0x3a1512],
+  yellow: [0xffc531, 0x3a3010],
+  green: [0x3dff6a, 0x10351a],
+};
+export function drawSignals(near) {
+  for (const p of signalPoles()) {
+    if (!near(p.x, p.y, 0.5)) continue;
+    G.lift = groundH(p.x, p.y);
+    const m = modelAt(p.x, p.y, p.face),
+      light = carSignal(p.j, p.road);
+    m(0, 0, 0, 0.016, 0.016, 0.46, 0x4b5258);
+    m(0.022, 0, 0.33, 0.016, 0.032, 0.13, 0x1f2326);
+    ["red", "yellow", "green"].forEach((c, k) =>
+      m(
+        0.04,
+        0,
+        0.42 - k * 0.04,
+        0.005,
+        0.015,
+        0.026,
+        LIGHTS[c][+(c != light)],
+      ),
+    );
+    const walk = pedGreen(p.j, p.road),
+      q = modelAt(p.x, p.y, p.ped);
+    q(0.02, 0, 0.2, 0.014, 0.024, 0.08, 0x1f2326);
+    q(0.036, 0, 0.245, 0.005, 0.014, 0.026, LIGHTS.red[+walk]);
+    q(0.036, 0, 0.21, 0.005, 0.014, 0.026, LIGHTS.green[+!walk]);
   }
   G.lift = 0;
 }

@@ -22,6 +22,7 @@ import {
 import { houseFloors } from "./network.js";
 import { cube } from "./renderer.js";
 import { garden, modelAt } from "./scenery.js";
+import { ZEBRA_HALF, zebras } from "./signals.js";
 
 // FPS-ben a nagy tárgyak (épületek, díszletek, utak, támfalak) kiválogatási
 // sugara; a kicsiké (kert, fa, fű) a near alapértéke.
@@ -33,6 +34,7 @@ const GRASS = 0x91c972,
   CURB = 0xf3efe4,
   ASPHALT = 0x687889,
   MARK = 0xffedb5,
+  ZEBRA = 0xf4f4ef,
   FLOOR = 0.54,
   ROW = 0.135,
   BRICK = 0.36;
@@ -358,6 +360,26 @@ function roadCubes() {
       )
         continue;
       segment(...part, MARK_TOP - 0.004, 0.009, 0.004, MARK);
+    }
+  // Zebrák a kereszteződések ágain: az út irányában futó fehér csíkok
+  // keresztben az úttesten (a felezővonal a kereszteződésben kimarad).
+  for (const z of zebras())
+    for (let k = -3; k <= 3; k++) {
+      const off = k * 0.15,
+        cx = z.x - z.ty * off,
+        cy = z.y + z.tx * off;
+      segment(
+        cx - z.tx * ZEBRA_HALF,
+        cy - z.ty * ZEBRA_HALF,
+        cx + z.tx * ZEBRA_HALF,
+        cy + z.ty * ZEBRA_HALF,
+        0,
+        0,
+        MARK_TOP - 0.004,
+        0.045,
+        0.004,
+        ZEBRA,
+      );
     }
 }
 // Két tengelyirányú téglalap távolsága.
