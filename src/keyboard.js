@@ -74,7 +74,7 @@ function onKeyDown(e) {
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
   if (k == "e") useKey();
-  if (k == "t" && !G.ride && G.near?.box) {
+  if (k == "t" && !G.ride && G.near?.box && G.near.t != "H") {
     G.sel = G.near.id;
     G.chosen = "";
     tray();

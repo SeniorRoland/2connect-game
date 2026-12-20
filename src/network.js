@@ -27,6 +27,22 @@ export const receivedFibers = (n) =>
   incoming(n)
     .filter((e) => !e.bad)
     .flatMap((e) => fib(e).filter((f) => G.live.has(f)));
+// Lakáselosztó doboz a házon (a bekötéskor kerül rá): a bejövő kábel 1–N.
+// szála az 1–N. lakásra fut. Régi, doboz nélküli háznál nincs kiosztás.
+export const apartmentFibers = (n) => {
+  if (n.t != "H" || !n.box) return [];
+  let e = incoming(n)[0];
+  return e ? fib(e).slice(0, apartmentCount(n)) : [];
+};
+// A jelet kapó lakások szálai (szakadt kábelen nincs jel).
+export const litApartments = (n) =>
+  incoming(n).some((e) => e.bad)
+    ? []
+    : apartmentFibers(n).filter((f) => G.live.has(f));
+// A ház aktiválásába számító élő szálak: dobozos háznál a lakások szálai,
+// régi, doboz nélküli háznál bármely élő bejövő szál.
+export const houseFibers = (n) =>
+  n.box ? litApartments(n) : receivedFibers(n);
 export const linkType = (a, b) =>
   b == "CUT"
     ? "Vágott"
@@ -80,7 +96,7 @@ export function trace() {
     }
   }
   for (let n of G.g.nodes)
-    if (n.t == "H" && receivedFibers(n).length >= apartmentCount(n))
+    if (n.t == "H" && houseFibers(n).length >= apartmentCount(n))
       G.active.add(n.id);
   awardConnections(previous);
 }
@@ -98,7 +114,7 @@ export function awardConnections(previous) {
       (e) => !e.bad && fib(e).some((f) => G.live.has(f)),
     );
     if (!edge) continue;
-    let pending = receivedFibers(h),
+    let pending = houseFibers(h),
       seen = new Set(),
       resources = new Set();
     while (pending.length) {

@@ -136,6 +136,9 @@ export function itemIcon({ kind, i, tech }) {
     body +
     '"/>' +
     outs +
+    '<text x="24" y="47" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">1:' +
+    n +
+    "</text>" +
     close
   );
 }

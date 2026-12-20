@@ -28,7 +28,7 @@ export function helpEntries(s) {
     out.push(["Shift", "futás"]);
     if (s.start)
       out.push(
-        ["E", "második vég rögzítése"],
+        ["Kattintás · E", "második vég rögzítése"],
         ["X", "kábel lehelyezésének megszakítása"],
       );
     else if (s.near)
@@ -36,18 +36,21 @@ export function helpEntries(s) {
         "E",
         s.near.id +
           (s.hand
-            ? ": felszerelés"
+            ? ": kezelés (vizsgálat, bontás, javítás)"
             : s.near.t == "H"
               ? ": vizsgálat"
               : ": kézbe vétel az inventoriból vagy vizsgálat"),
       ]);
-    else if (s.hand) out.push(["E", "felszerelés a helyszínen"]);
+    if (s.hand && !s.start)
+      out.push(["Kattintás", "a kézben levő eszköz használata a ponton"]);
     else if (s.nearRear) out.push(["E", "hátsó ajtó, raktárképernyő"]);
-    if (s.near?.box && !s.start) out.push(["T", "kötéstálca"]);
+    if (s.near?.box && s.near.t != "H" && !s.start)
+      out.push(["T", "kötéstálca"]);
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
     out.push(["I", "inventori, más elem kézbe vétele"]);
-    if (iso) out.push(["Kattintás", "alapakció, mint az E"]);
+    if (iso && !s.hand)
+      out.push(["Kattintás", "alapakció (az alsó sáv mutatja, mit csinál)"]);
   }
   out.push(["V", iso ? "belső nézet (FPS)" : "izometrikus nézet"]);
   if (iso)
@@ -59,7 +62,7 @@ export function helpEntries(s) {
     );
   else
     out.push(
-      ["Kattintás · Esc", "rögzítés, rögzítve alapakció (mint az E) · feloldás"],
+      ["Kattintás · Esc", "rögzítés, rögzítve alapakció · feloldás"],
       ["← → ↑ ↓", "nézelődés"],
     );
   out.push(
