@@ -9,6 +9,7 @@ export const VAN = {
   board: s(0.88), // beszállási távolság a közepétől
   nodeClear: s(0.62), // ház és központ kerülése vezetés közben
   probe: s(0.4), // ütközésvizsgálat az orrnál és a faránál
+  half: [s(0.45), s(0.21)], // az ütközési téglalap félhossza és félszélessége
   frontMargin: s(0.24),
   wheelbase: s(0.58),
   exitSide: s(0.42), // kiszállás oldalt
