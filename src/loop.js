@@ -18,6 +18,7 @@ import { scene } from "./renderer.js";
 import { map } from "./map.js";
 import { lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
+import { vanAllows, vanCorners } from "./collide.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { guide, playingFPS, release } from "./pointer.js";
@@ -38,12 +39,14 @@ export function personBlocksMovement(person, from, to, driving, heading) {
     : (point) => dist(person, point);
   return distance(to) < Math.min(distance(from), driving ? 0.07 : 0.12);
 }
-// Az új település terepe és épületei: a szerelő középpontja, az autó
-// középpontja és eleje/hátulja (±0,4) nem léphet át támfalon, az autó lépcsőre
-// nem hajthat, és egyik sem megy (ráhagyással) épületbe vagy nagy díszletbe.
-// Ami már bent van (pl. lépcsőn áll), az a helyzetén nem ronthat, de kijöhet.
-// A kiinduló szondák a régi irány (`fromHeading`) szerint állnak, így a
-// fordulás is csak úgy szabad, hogy egyik szonda sem kerül át a falon.
+// Az új település terepe és épületei: a szerelő középpontja nem léphet át
+// támfalon, és (ráhagyással) nem megy épületbe vagy nagy díszletbe. Az autó
+// téglalapja (collide.js) egyetlen tárgyba sem hatolhat (épület, pad,
+// szökőkút, parkoló autó, fa, oszlop), sarkai, orra és fara nem léphet át
+// támfalon, és lépcsőre sem hajthat. Ami már bent van (pl. lépcsőn áll), az a
+// helyzetén nem ronthat, de kijöhet. A kiinduló pontok a régi irány
+// (`fromHeading`) szerint állnak, így a fordulás is csak úgy szabad, hogy
+// egyik pont sem kerül át a falon.
 export function terrainAllows(
   from,
   to,
@@ -51,18 +54,26 @@ export function terrainAllows(
   heading,
   fromHeading = heading,
 ) {
-  const probe = driving ? [0, VAN.probe, -VAN.probe] : [0],
-    margin = driving ? [VAN.frontMargin, 0.06, 0.06] : [0.1],
-    at = (q, d, a) => ({ x: q.x + d * cos(a), y: q.y + d * sin(a) });
-  return probe.every((d, i) => {
-    const f = at(from, d, fromHeading),
-      t = at(to, d, heading),
-      solid = solidDistance(t.x, t.y);
+  if (driving) {
+    const at = (q, d, a) => ({ x: q.x + d * cos(a), y: q.y + d * sin(a) }),
+      points = (q, a) => [
+        q,
+        at(q, VAN.probe, a),
+        at(q, -VAN.probe, a),
+        ...vanCorners(q, a),
+      ],
+      f = points(from, fromHeading),
+      noStairs = !rampAt(from.x, from.y)?.stairs;
     return (
-      canMove(f, t, driving && !rampAt(f.x, f.y)?.stairs) &&
-      !(solid < margin[i] && solid < solidDistance(f.x, f.y))
+      points(to, heading).every((q, i) => canMove(f[i], q, noStairs)) &&
+      vanAllows(from, to, heading, fromHeading)
     );
-  });
+  }
+  const solid = solidDistance(to.x, to.y);
+  return (
+    canMove(from, to, false) &&
+    !(solid < 0.1 && solid < solidDistance(from.x, from.y))
+  );
 }
 // A csomópont elérési távolsága a szerelőtől. Az új település telkén álló
 // épületet a homlokzatától mérjük: a falától 0,35-ön belül elérhető (a 0,42-es
@@ -99,25 +110,29 @@ export function moveTo(p, prev) {
     }
     return;
   }
-  const turned = G.angle;
+  // Előbb fordulással, aztán anélkül; ferdén nekimenve a fal vagy tárgy
+  // mentén csúszik (szemből megáll); végül helyben fordul, ha szabad.
+  const turned = G.angle,
+    slid = (a) => () => slide(G.me, p, (q) => allowed(q, a));
   for (const [q, a] of [
-    [p, turned],
-    [p, prev],
-    [G.me, turned],
-  ])
-    if (allowed(q, a)) {
-      G.me = q;
+    [() => p, turned],
+    [() => p, prev],
+    [slid(turned), turned],
+    [slid(prev), prev],
+    [() => G.me, turned],
+  ]) {
+    const at = q();
+    if (at && allowed(at, a)) {
+      G.me = at;
       G.angle = a;
       return;
     }
+  }
   G.angle = prev;
 }
 export function frame(time) {
   const prevAngle = G.angle;
-  if (
-    !playingFPS() &&
-    (G.pending || document.pointerLockElement === cv)
-  )
+  if (!playingFPS() && (G.pending || document.pointerLockElement === cv))
     release(G.mode == 1 && !G.ride); // panel, térkép: bezáráskor visszakéri
   const raw = (time - G.last) / 1000;
   let dt = Math.min(0.05, raw);
@@ -132,17 +147,13 @@ export function frame(time) {
     say("Egyszerűbb grafika – hogy gördülékenyebb legyen a játék.");
   if (playingFPS()) {
     G.angle +=
-      dt *
-      2.35 *
-      (Number(!!G.keys.arrowright) - Number(!!G.keys.arrowleft));
+      dt * 2.35 * (Number(!!G.keys.arrowright) - Number(!!G.keys.arrowleft));
     G.pitch = Math.max(
       -1.35,
       Math.min(
         1.35,
         G.pitch +
-          dt *
-            1.45 *
-            (Number(!!G.keys.arrowdown) - Number(!!G.keys.arrowup)),
+          dt * 1.45 * (Number(!!G.keys.arrowdown) - Number(!!G.keys.arrowup)),
       ),
     );
   }
@@ -187,6 +198,9 @@ export function frame(time) {
     moveTo(p, prevAngle);
     if (G.ride) {
       if (G.me === oldMe && step) G.vehicleSpeed = 0;
+      // csúszáskor a sebesség a ténylegesen megtett úthoz igazodik
+      else if (step)
+        G.vehicleSpeed *= Math.min(1, dist(oldMe, G.me) / Math.abs(step));
       G.wheelSpin += (dist(oldMe, G.me) * Math.sign(step)) / 0.105;
       Object.assign(G.van, G.me, { a: G.angle });
     }
@@ -257,7 +271,10 @@ export function frame(time) {
       if (G.near?.box && G.near.t != "H") items.push(["T", "Kötéstálca"]);
       if (G.start) items.push(["X", "Kábel megszakítása"]);
       if (nearRear() && !G.start)
-        items.push(["B", "Hátsó ajtó " + (G.doorOpen ? "bezárása" : "nyitása")]);
+        items.push([
+          "B",
+          "Hátsó ajtó " + (G.doorOpen ? "bezárása" : "nyitása"),
+        ]);
       if (dist(G.me, G.van) < VAN.board && !G.start)
         items.push(["F", "Beszállás"]);
       if (fpsPlay && locked) items.push(["Esc", "Kurzor"]);

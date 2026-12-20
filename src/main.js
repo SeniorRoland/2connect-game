@@ -59,6 +59,7 @@ import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
+import * as collideModule from "./collide.js";
 import * as ambientModule from "./ambient.js";
 import * as audioModule from "./audio.js";
 import * as carsModule from "./cars.js";
@@ -173,6 +174,7 @@ window.__game = Object.assign(
   pointerModule,
   idsModule,
   vanModule,
+  collideModule,
   ambientModule,
   audioModule,
   carsModule,

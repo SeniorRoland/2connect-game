@@ -29,6 +29,8 @@ function stage(at, heading, ride) {
     me: { ...at },
   });
   G.van = ride ? { ...at, a: heading } : { x: 1.7, y: 12.2, a: -Math.PI / 2 };
+  // a véletlen fasor itt nem számít (a fák ütközését a vancollide.test védi)
+  G.g.trees = [];
 }
 // `frames` képkockán át egyenesen halad (`step` lépésközzel) a mostani irányban.
 function go(frames, step = 0.02) {
@@ -59,8 +61,9 @@ const carRamp = (from) => ramps.find((r) => !r.stairs && r.from == from),
   SOUTH = Math.PI / 2;
 
 test("autó fordulása a támfal mellett: az orra nem kerül át a falon", () => {
-  // Az 1-es szinten, a y = −5-ös fal mellett, vele párhuzamosan áll.
-  const at = { x: 13.5, y: -4.75 };
+  // Az 1-es szinten, a y = −5-ös fal mellett, vele párhuzamosan áll (a
+  // téglalap sarkai 0,17-re vannak a faltól).
+  const at = { x: 13.5, y: -4.66 };
   stage(at, 0, true);
   // A helyben fordulás a régi iránnyal mért orrot is összeveti az újjal.
   assert.equal(terrainAllows(at, at, true, NORTH, 0), false);
