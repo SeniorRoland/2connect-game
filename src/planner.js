@@ -324,3 +324,10 @@ export function buildPlan(g, plan) {
   }
   return g2;
 }
+
+// Betöltéskor: a terv nélküli (régi) mentés referenciatervet kap; a készlet,
+// a nehézség és a győzelem jelzése érintetlen marad.
+export function ensurePlan(g) {
+  if (!g.plan) g.plan = planReference(g);
+  return g;
+}

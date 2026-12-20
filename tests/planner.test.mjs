@@ -151,3 +151,45 @@ test("mini pálya: távoli ház is kap tervet", () => {
   const plan = planner.planReference(g);
   assert.ok(allActive(g, plan));
 });
+
+const { readFileSync } = await import("node:fs");
+const oldSave = () =>
+  JSON.parse(
+    readFileSync(
+      new URL("./fixtures/field3-noplan.json", import.meta.url),
+      "utf8",
+    ),
+  );
+const stockOf = (g) =>
+  JSON.stringify([g.stock, g.boxes, g.split, g.splitFBT, g.carried]);
+
+test("régi mentés: terv pótlása, készlet változatlan", () => {
+  const { g } = oldSave();
+  assert.equal(g.plan, undefined);
+  const before = stockOf(g);
+  assert.equal(planner.ensurePlan(g), g);
+  assert.ok(g.plan.totals);
+  assert.equal(stockOf(g), before);
+  assert.equal(g.difficulty, undefined);
+  assert.equal(g.won, undefined);
+  assert.ok(allActive(g, g.plan));
+});
+
+test("régi, classic mentés: terv pótlása", () => {
+  town.freshClassic(20);
+  const g = JSON.parse(JSON.stringify(G.g));
+  delete g.plan;
+  delete g.difficulty;
+  for (const n of g.nodes) delete n.apartments;
+  const before = stockOf(g);
+  planner.ensurePlan(g);
+  assert.equal(stockOf(g), before);
+  assert.ok(allActive(g, g.plan));
+});
+
+test("ensurePlan a meglévő tervet nem számolja újra", () => {
+  town.freshLevel("easy");
+  const plan = G.g.plan;
+  planner.ensurePlan(G.g);
+  assert.equal(G.g.plan, plan);
+});

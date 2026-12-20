@@ -8,7 +8,7 @@ import { cv, ui } from "./state.js";
 import {
   applyGeometry,
   cleanTrees,
-  fresh,
+  freshLevel,
   mapHalf,
   plantTrees,
   upgradeTown,
@@ -19,6 +19,8 @@ import { ensureInventory } from "./equipment.js";
 
 import * as stateModule from "./state.js";
 import * as townModule from "./town.js";
+import * as plannerModule from "./planner.js";
+import { ensurePlan } from "./planner.js";
 import * as networkModule from "./network.js";
 import * as runtimeModule from "./runtime.js";
 import * as scene3dModule from "./scene3d.js";
@@ -88,6 +90,8 @@ try {
     start: G.start,
     mode: G.mode,
   } = migrateIds(JSON.parse(localStorage.field3)));
+  // régi mentés: a referenciaterv pótlása (a készlet változatlan)
+  ensurePlan(G.g);
   // Csak az 1-es (jelzés nélküli) mentés régi geometriájú; a 2-es és a 3-as nem.
   let oldGeometry = (G.g.townGeometry || 1) < 2;
   upgradeTown();
@@ -144,7 +148,7 @@ try {
   trace();
   hide();
 } catch {
-  fresh(8);
+  freshLevel("normal");
   save();
 }
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
@@ -165,6 +169,7 @@ window.__game = Object.assign(
   { G, THREE },
   stateModule,
   townModule,
+  plannerModule,
   networkModule,
   runtimeModule,
   scene3dModule,
