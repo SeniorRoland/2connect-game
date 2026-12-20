@@ -11,10 +11,12 @@ import { tray, trayUndo } from "./tray.js";
 import { menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
+import { vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
-// oldala, a hátulja vagy az eleje; null, ha egyik sem szabad.
+// oldala, a hátulja vagy az eleje; null, ha egyik sem szabad. A pont a furgon
+// ütközőtéglalapján (és ráhagyásán) kívül esik, így a szerelő nem ragad bele.
 export function exitPoint() {
   const a = G.angle,
     from = { x: G.me.x, y: G.me.y };
@@ -31,7 +33,8 @@ export function exitPoint() {
           (!isNewTown() ||
             (Math.abs(p.x) < mapHalf && Math.abs(p.y) < mapHalf)) &&
           canMove(from, p) &&
-          solidDistance(p.x, p.y) > 0.1,
+          solidDistance(p.x, p.y) > 0.1 &&
+          vanDistance(p.x, p.y) > WALK_VAN_CLEAR,
       ) ?? null
   );
 }
