@@ -122,3 +122,117 @@ test("hó: télen havasak a tetők, a KP narancs teteje marad", async () => {
   c = await colorsOf(() => familyHouse(n));
   assert.ok(c.has(tile) && !c.has(W.ROOF_SNOW[0]));
 });
+
+// A forgatott téglalap sarkai, [x, y, a, hu, hv] alakban.
+const corners = ([x, y, a, hu, hv]) =>
+  [
+    [hu, hv],
+    [-hu, hv],
+    [hu, -hv],
+    [-hu, -hv],
+  ].map(([u, v]) => [
+    x + u * Math.cos(a) - v * Math.sin(a),
+    y + u * Math.sin(a) + v * Math.cos(a),
+  ]);
+
+test("főtér: a fa és a bódék a téren, szabad helyen, hálózati ponttól távol", async () => {
+  const { LAYOUT, PROP_FOOTPRINT, WINTER_PROPS } = await import(
+    "../src/layout.js"
+  );
+  const town = await import("../src/town.js");
+  town.fresh(8);
+  G.theme = "off";
+  const plaza = LAYOUT.props.find((p) => p.type == "plaza"),
+    [phu, phv] = PROP_FOOTPRINT.plaza,
+    box = (p) => [p.x, p.y, p.a, ...PROP_FOOTPRINT[p.type]];
+  assert.deepEqual(WINTER_PROPS.map((p) => p.type).sort(), [
+    "stall",
+    "stall",
+    "xmastree",
+  ]);
+  assert.deepEqual(
+    WINTER_PROPS.filter((p) => p.goods)
+      .map((p) => p.goods)
+      .sort(),
+    ["kurtos", "wine"],
+  );
+  const solids = town.solidBoxes(),
+    nodes = [...LAYOUT.poles, ...LAYOUT.pits];
+  for (const p of WINTER_PROPS) {
+    for (const [x, y] of corners(box(p))) {
+      assert.ok(
+        Math.abs(x - plaza.x) <= phu && Math.abs(y - plaza.y) <= phv,
+        p.type,
+      );
+      // a járda felőli (déli, kisebb y) széltől legalább 0,4
+      assert.ok(y >= plaza.y - phv + 0.4, p.type + " a járda mellett");
+      assert.ok(town.solidDistance(x, y) > 0.05, p.type + " szilárd tárgyon");
+    }
+    assert.ok(town.solidDistance(p.x, p.y) > 0.05);
+    for (const [x, y] of nodes) assert.ok(Math.hypot(x - p.x, y - p.y) >= 0.6);
+    for (const q of WINTER_PROPS)
+      if (q !== p)
+        assert.ok(
+          Math.hypot(q.x - p.x, q.y - p.y) >
+            Math.hypot(...PROP_FOOTPRINT[p.type]) +
+              Math.hypot(...PROP_FOOTPRINT[q.type]) -
+              0.25,
+        );
+  }
+  assert.equal(solids.length, town.solidBoxes().length);
+});
+
+test("főtér: a fa és a bódék csak télen szilárdak, a telekindexek maradnak", async () => {
+  const { WINTER_PROPS } = await import("../src/layout.js");
+  const town = await import("../src/town.js");
+  town.fresh(8);
+  const tree = WINTER_PROPS.find((p) => p.type == "xmastree");
+  G.theme = "off";
+  const off = town.solidBoxes();
+  assert.ok(town.solidDistance(tree.x, tree.y) > 0);
+  G.theme = "on";
+  const on = town.solidBoxes();
+  assert.ok(town.solidDistance(tree.x, tree.y) < 0);
+  assert.equal(on.length, off.length + WINTER_PROPS.length);
+  assert.deepEqual(on.slice(0, off.length), off);
+  G.theme = "off";
+});
+
+test("főtér: télen kirajzolódik a fenyő és a bódék előtetője", async () => {
+  const town = await import("../src/town.js");
+  const { drawProps } = await import("../src/props.js");
+  town.fresh(8);
+  G.theme = "on";
+  let c = await colorsOf(() => drawProps(() => true));
+  assert.ok(c.has(0x2f6b3a) && c.has(0xd23a3a));
+  G.theme = "off";
+  c = await colorsOf(() => drawProps(() => true));
+  assert.ok(!c.has(0x2f6b3a) && !c.has(0xd23a3a));
+});
+
+test("főtér: télen két árus áll a bódéban, egyébként nincsenek kint", async () => {
+  const town = await import("../src/town.js");
+  const P = await import("../src/population.js");
+  const { WINTER_PROPS } = await import("../src/layout.js");
+  G.clockOverride = new Date(2026, 11, 20, 12).getTime();
+  G.theme = "on";
+  town.fresh(8);
+  G.view = "play";
+  P.walk(0);
+  const vendors = G.people.filter((o) => o.vendor);
+  assert.equal(vendors.length, 2);
+  for (const v of vendors) {
+    assert.ok(!v.hidden);
+    const s = WINTER_PROPS.find((p) => p.goods == v.vendor);
+    assert.ok(Math.hypot(v.x - s.x, v.y - s.y) < 0.3);
+  }
+  assert.ok(G.people.filter((o) => !o.kind).length <= P.MAX_HUMANS);
+  G.theme = "off";
+  P.walk(0.1);
+  assert.ok(vendors.every((v) => v.hidden));
+  G.theme = "on";
+  P.walk(0.1);
+  assert.ok(vendors.every((v) => !v.hidden));
+  G.theme = "off";
+  G.clockOverride = null;
+});
