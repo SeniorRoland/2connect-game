@@ -41,6 +41,21 @@ test("eredmények olvasása: sérült érték és tiltott tár üres listát ad"
     );
   assert.deepEqual(start.readResults(memory()), []);
   assert.deepEqual(start.readResults(throwing), []);
+  // beágyazott oldal: már a localStorage olvasása kivételt dob
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() {
+      throw new Error("SecurityError");
+    },
+  });
+  try {
+    assert.deepEqual(start.readResults(), []);
+    assert.doesNotThrow(() => start.writeResults([]));
+  } finally {
+    if (saved) Object.defineProperty(globalThis, "localStorage", saved);
+    else delete globalThis.localStorage;
+  }
   assert.doesNotThrow(() => start.writeResults([{ xp: 1 }], throwing));
   const store = memory();
   start.writeResults([{ xp: 3 }], store);
@@ -90,4 +105,65 @@ test("játékidő formázása", () => {
   assert.equal(start.formatTime(undefined), "–");
   assert.equal(start.formatTime(725000), "12:05");
   assert.equal(start.formatTime(3723000), "1:02:03");
+});
+
+test("győzelemkor egyszer íródik eredmény, a költség % a tervhez mérve", async () => {
+  const { G } = await import("../src/state.js");
+  const { freshLevel } = await import("../src/town.js");
+  const planner = await import("../src/planner.js");
+  const { trace } = await import("../src/network.js");
+  const { costPercent } = await import("../src/menu.js");
+  freshLevel("normal");
+  G.g = planner.buildPlan(G.g, G.g.plan);
+  trace();
+  assert.equal(costPercent(), 100);
+  G.g.progress = { xp: 77 };
+  G.g.playMs = 61000;
+  const store = memory();
+  start.recordWin(store);
+  start.recordWin(store);
+  const list = start.readResults(store);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].level, "normal");
+  assert.equal(list[0].town, G.g.town);
+  assert.equal(list[0].xp, 77);
+  assert.equal(list[0].percent, 100);
+  assert.equal(list[0].playMs, 61000);
+  assert.ok(!isNaN(Date.parse(list[0].date)));
+});
+
+test("kezdőképernyő: szintkártyák, folytatás, eredménytábla, escape", async () => {
+  const { G } = await import("../src/state.js");
+  const store = memory({
+    [start.RESULTS_KEY]: JSON.stringify([
+      {
+        date: "2026-12-20T10:00:00.000Z",
+        level: "easy",
+        town: "<b>Rossz</b>",
+        xp: 10,
+        percent: 104,
+        playMs: null,
+      },
+    ]),
+  });
+  const html = start.startHtml(
+    { town: "Alsó", level: "normal", active: 3, total: 12, xp: 40 },
+    start.readResults(store),
+  );
+  for (const level of ["easy", "normal", "hard"])
+    assert.match(html, new RegExp(`data-action="startGame"[^>]*${level}`));
+  assert.match(html, /data-action="resumeGame"/);
+  assert.match(html, /3 \/ 12 ház/);
+  assert.match(html, /&lt;b&gt;Rossz/);
+  assert.doesNotMatch(html, /<b>Rossz/);
+  assert.match(html, /104%/);
+  const empty = start.startHtml(null, []);
+  assert.doesNotMatch(empty, /resumeGame/);
+  assert.match(empty, /Még nincs befejezett játék/);
+  // félbehagyott játék mellett az új játék megerősítést kér
+  assert.match(
+    start.confirmHtml("hard", { town: "Alsó" }),
+    /startGame[^>]*hard[^>]*true/,
+  );
+  G.view = "play";
 });

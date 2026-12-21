@@ -45,6 +45,7 @@ export function setupKeyboard() {
 }
 function onKeyDown(e) {
   let k = e.key.toLowerCase();
+  if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
   if (e.ctrlKey && k == "z" && G.view == "tray") {
     e.preventDefault();
     trayUndo(node(G.sel));

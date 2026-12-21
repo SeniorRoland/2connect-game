@@ -5,6 +5,7 @@ import { G } from "./state.js";
 import { freshLevel } from "./town.js";
 import { node } from "./network.js";
 import { hide, save } from "./runtime.js";
+import { resumeGame, startGame, toStart } from "./start.js";
 import {
   askCut,
   askUnbox,
@@ -69,10 +70,14 @@ export const actions = {
   cut,
   inspectSel,
   fault,
+  // azonnali új játék (hibakereséshez, tesztekhez); a felületen startGame
   newGame(level) {
     freshLevel(level);
     save();
   },
+  startGame,
+  resumeGame,
+  toStart,
   menu,
   showHint: hintPanel,
   showPlanMap() {

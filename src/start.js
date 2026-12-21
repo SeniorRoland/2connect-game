@@ -1,19 +1,41 @@
 // Kezdőképernyő és eredmények. A befejezett játékok eredményei a field3
 // mentéstől külön kulcsban élnek; a tiszta függvények Node-ból tesztelhetők.
+import { G, ui } from "./state.js";
+import { VAN } from "./van.js";
+import {
+  LEVELS,
+  applyGeometry,
+  cleanTrees,
+  freshLevel,
+  mapHalf,
+  plantTrees,
+  upgradeTown,
+} from "./town.js";
+import { trace } from "./network.js";
+import { btn, hide, save } from "./runtime.js";
+import { ensureInventory } from "./equipment.js";
+import { ensurePlan } from "./planner.js";
+import { migrateIds } from "./ids.js";
+import { costPercent } from "./menu.js";
+import { release } from "./pointer.js";
+
 export const RESULTS_KEY = "2connect.eredmenyek";
 export const MAX_RESULTS = 10;
 
-// Beágyazott (sandbox) oldalon a localStorage elérése is kivételt dobhat.
-export function readResults(store = globalThis.localStorage) {
+// Beágyazott (sandbox) oldalon a localStorage elérése is kivételt dobhat
+// (már a globalThis.localStorage olvasása is), ezért a tár a try-on belül.
+export function readResults(store) {
   try {
+    store ??= globalThis.localStorage;
     const list = JSON.parse(store?.getItem(RESULTS_KEY) ?? "[]");
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
 }
-export function writeResults(list, store = globalThis.localStorage) {
+export function writeResults(list, store) {
   try {
+    store ??= globalThis.localStorage;
     store.setItem(RESULTS_KEY, JSON.stringify(list));
   } catch {}
 }
@@ -52,4 +74,245 @@ export function formatTime(ms) {
     m = Math.floor((s % 3600) / 60),
     pad = (n) => String(n).padStart(2, "0");
   return h ? h + ":" + pad(m) + ":" + pad(s % 60) : m + ":" + pad(s % 60);
+}
+
+const escapeHtml = (text) =>
+  String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+// Győzelemkor egyszer: a rekord a mentésen jelölve (g.recorded), így a
+// betöltött kész játék vagy a második jelzés nem ír újra.
+export function recordWin(store) {
+  const g = G.g;
+  if (!g || g.recorded) return;
+  g.recorded = true;
+  writeResults(
+    addResult(readResults(store), {
+      date: new Date().toISOString(),
+      level: g.difficulty || null,
+      town: g.town || "",
+      xp: g.progress?.xp || 0,
+      percent: costPercent(),
+      playMs: typeof g.playMs == "number" ? Math.round(g.playMs) : null,
+    }),
+    store,
+  );
+}
+
+// A field3 mentés visszaállítása (régi mentések átalakításával); hibánál
+// false, és nincs betöltött játék.
+export function loadSaved(json) {
+  try {
+    ({
+      g: G.g,
+      me: G.me,
+      van: G.van,
+      angle: G.angle,
+      hand: G.hand,
+      start: G.start,
+      mode: G.mode,
+    } = migrateIds(JSON.parse(json)));
+    // régi mentés: a referenciaterv pótlása (a készlet változatlan)
+    ensurePlan(G.g);
+    // Csak az 1-es (jelzés nélküli) mentés régi geometriájú; a 2-es és a 3-as nem.
+    let oldGeometry = (G.g.townGeometry || 1) < 2;
+    upgradeTown();
+    applyGeometry();
+    if (G.g.treeLayout != 1) plantTrees();
+    else cleanTrees();
+    for (let [p, radius] of oldGeometry
+      ? [
+          [G.me, 0.41],
+          [G.van, VAN.relocate],
+        ]
+      : []) {
+      let blocked = (point) =>
+        G.g.nodes.some(
+          (n) =>
+            "HK".includes(n.t) &&
+            Math.hypot(n.x - point.x, n.y - point.y) < radius,
+        );
+      if (blocked(p)) {
+        let original = { x: p.x, y: p.y },
+          found = false;
+        for (let r = 0.1; r <= 2 && !found; r += 0.1)
+          for (let i = 0; i < 32; i++) {
+            let candidate = {
+              x: original.x + r * Math.cos((i * Math.PI) / 16),
+              y: original.y + r * Math.sin((i * Math.PI) / 16),
+            };
+            if (
+              Math.abs(candidate.x) < mapHalf &&
+              Math.abs(candidate.y) < mapHalf &&
+              !blocked(candidate)
+            ) {
+              Object.assign(p, candidate);
+              found = true;
+              break;
+            }
+          }
+      }
+    }
+    ensureInventory();
+    for (let n of G.g.nodes || []) {
+      n.links ||= [];
+      n.sp ||= [];
+      n.splitters ||= [];
+      n.tray ||= {
+        left: null,
+        right: null,
+        filter: "all",
+        collapsed: [],
+        tableFilter: false,
+      };
+      n.history ||= [];
+    }
+    trace();
+    hide();
+    return true;
+  } catch {
+    G.g = undefined;
+    return false;
+  }
+}
+
+// A folytatható (nem kész) játék összegzése, vagy null.
+export function currentResume() {
+  if (!G.g || G.g.won) return null;
+  const active = G.g.nodes.filter(
+    (n) => n.t == "H" && G.active?.has(n.id),
+  ).length;
+  return resumeInfo({ g: G.g }, active);
+}
+
+const levelCard = (key, L) =>
+  '<div class="level-card">' +
+  btn(
+    "<b>" +
+      L.name +
+      "</b><span>" +
+      L.count +
+      " ház</span><small>" +
+      (L.reserve
+        ? "+" + Math.round(L.reserve * 100) + "% tartalék"
+        : "pontos készlet") +
+      "</small>",
+    "startGame",
+    key,
+  ) +
+  "</div>";
+
+function resultsHtml(list) {
+  if (!list.length) return '<p class="none">Még nincs befejezett játék.</p>';
+  const best = new Set(Object.values(bestByLevel(list)));
+  return (
+    "<table><tr><th>Dátum</th><th>Szint</th><th>Település</th><th>XP</th><th>Költség</th><th>Idő</th></tr>" +
+    list
+      .map((r, i) => {
+        const d = new Date(r.date);
+        return (
+          "<tr" +
+          (best.has(i)
+            ? ' class="best" title="A szint legjobb eredménye"'
+            : "") +
+          "><td>" +
+          (isNaN(d) ? "–" : d.toLocaleDateString("hu-HU")) +
+          "</td><td>" +
+          escapeHtml(LEVELS[r.level]?.name || "–") +
+          "</td><td>" +
+          escapeHtml(r.town) +
+          "</td><td>" +
+          (Number(r.xp) || 0) +
+          "</td><td>" +
+          (typeof r.percent == "number" ? r.percent + "%" : "–") +
+          "</td><td>" +
+          formatTime(r.playMs) +
+          "</td></tr>"
+        );
+      })
+      .join("") +
+    "</table>"
+  );
+}
+
+// A kezdőképernyő tartalma: cím, folytatás (ha van), szintek, eredmények.
+export function startHtml(resume, results) {
+  return (
+    '<div class="start-card"><h1>2Connect</h1><p class="sub">Optikai hálózatépítő terepszolgálat</p><div class="fiber" aria-hidden="true"></div>' +
+    (resume
+      ? '<section class="resume"><h2>Félbehagyott játék</h2><p>' +
+        escapeHtml(resume.town) +
+        (LEVELS[resume.level] ? " · " + LEVELS[resume.level].name : "") +
+        " · " +
+        resume.active +
+        " / " +
+        resume.total +
+        " ház · " +
+        resume.xp +
+        " XP</p>" +
+        btn("Folytatás", "resumeGame") +
+        "</section>"
+      : "") +
+    '<h2>Új játék</h2><div class="levels">' +
+    Object.entries(LEVELS)
+      .map(([key, L]) => levelCard(key, L))
+      .join("") +
+    '</div><h2>Eredmények</h2><div class="results">' +
+    resultsHtml(results) +
+    "</div></div>"
+  );
+}
+export function confirmHtml(level, resume) {
+  return (
+    '<div class="start-card confirm"><h2>Új játék indítása?</h2><p>A félbehagyott játék (' +
+    escapeHtml(resume.town) +
+    ") elvész, helyette új " +
+    escapeHtml(LEVELS[level]?.name || "") +
+    " település készül.</p>" +
+    btn("Igen, új játék", "startGame", level, true) +
+    btn("Mégse", "toStart") +
+    "</div>"
+  );
+}
+
+let root = null;
+function showStart(html) {
+  G.view = "start";
+  ui.hidden = true;
+  G.keys = {};
+  release();
+  if (!root) return;
+  root.innerHTML = html;
+  root.hidden = false;
+}
+export function startScreen() {
+  showStart(startHtml(currentResume(), readResults()));
+}
+export function startGame(level, confirmed = false) {
+  if (!LEVELS[level]) return;
+  const resume = G.view == "start" ? currentResume() : null;
+  if (resume && confirmed !== true)
+    return showStart(confirmHtml(level, resume));
+  freshLevel(level);
+  G.g.playMs = 0;
+  G.mode = 1; // FPS-indulás (V: izometrikus)
+  if (root) root.hidden = true;
+  hide();
+  save();
+}
+export function resumeGame() {
+  if (!G.g) return startScreen();
+  if (root) root.hidden = true;
+  hide();
+}
+export const toStart = startScreen;
+export function setupStart(setupActions) {
+  root = document.createElement("section");
+  root.id = "start";
+  root.hidden = true;
+  document.body.append(root);
+  setupActions(root);
 }

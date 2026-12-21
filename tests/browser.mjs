@@ -66,12 +66,140 @@ const browser = await chromium.launch(
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: "chrome" },
 );
-const newPage = async (options) => {
+// A kezdőképernyőt a tesztlapok maguktól átlépik (mentés nélkül Normál
+// játékot indítanak, félbehagyott mentésnél folytatnak), hogy a régi
+// szakaszok változatlanul fussanak; a `manualStart` lap ezt nem teszi.
+const autoStartScript = () => {
+  const timer = setInterval(() => {
+    const game = window.__game;
+    if (!game) return;
+    clearInterval(timer);
+    if (game.G.view != "start") return;
+    if (game.G.g && !game.G.g.won) game.resumeGame();
+    else game.startGame("normal", true);
+  }, 5);
+};
+const newPage = async ({ manualStart = false, ...options } = {}) => {
   const page = await browser.newPage(options);
   await page.addInitScript(scopeScript);
+  if (!manualStart) await page.addInitScript(autoStartScript);
   return bridge(page);
 };
 try {
+  // Kezdőképernyő: mentés nélkül nincs település; szintválasztás, folytatás,
+  // kész mentés, régi mentés, eredmények.
+  {
+    const startPage = await newPage({
+        viewport: { width: 1000, height: 760 },
+        manualStart: true,
+      }),
+      startErrors = [];
+    startPage.on("pageerror", (e) => startErrors.push(e.message));
+    await startPage.goto(server.url + "?quality=low");
+    await startPage.waitForFunction(() => window.__game && view == "start");
+    const first = await startPage.evaluate(() => ({
+      g: G.g === undefined,
+      shown: !document.querySelector("#start").hidden,
+      saved: localStorage.field3 ?? null,
+      levels: document.querySelectorAll('#start [data-action="startGame"]')
+        .length,
+      resume: !!document.querySelector('#start [data-action="resumeGame"]'),
+    }));
+    assert.deepEqual(first, {
+      g: true,
+      shown: true,
+      saved: null,
+      levels: 3,
+      resume: false,
+    });
+    await startPage.click("#start [data-args='[\"normal\"]']");
+    await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    const started = await startPage.evaluate(() => ({
+      level: g.difficulty,
+      hidden: document.querySelector("#start").hidden,
+      saved: JSON.parse(localStorage.field3).g.town == g.town,
+      mode,
+      town: g.town,
+    }));
+    assert.deepEqual(
+      { ...started, town: undefined },
+      { level: "normal", hidden: true, saved: true, mode: 1, town: undefined },
+    );
+    // újratöltve a félbehagyott játék folytatható
+    await startPage.reload();
+    await startPage.waitForFunction(() => window.__game && view == "start");
+    assert.ok(
+      await startPage.evaluate(
+        () =>
+          !!document.querySelector('#start [data-action="resumeGame"]') &&
+          document.querySelector("#start").textContent.includes(g.town),
+      ),
+    );
+    // új szint választása megerősítést kér; Mégse után a mentés megmarad
+    await startPage.click("#start [data-args='[\"hard\"]']");
+    await startPage.waitForSelector("#start .confirm");
+    await startPage.click('#start [data-action="toStart"]');
+    await startPage.click('#start [data-action="resumeGame"]');
+    await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    assert.equal(await startPage.evaluate(() => g.town), started.town);
+    // az O menü „Új játék…” gombja a kezdőképernyőre visz
+    await startPage.evaluate(() => menu());
+    await startPage.click('aside [data-action="toStart"]');
+    assert.equal(await startPage.evaluate(() => view), "start");
+    // győzelem: egy eredmény íródik, a kész mentés kezdőképernyő nélkül tölt be
+    await startPage.evaluate(() => {
+      resumeGame();
+      G.g = buildPlan(G.g, G.g.plan);
+      trace();
+    });
+    await startPage.waitForFunction(() => !ui.hidden);
+    const results = await startPage.evaluate(() =>
+      JSON.parse(localStorage.getItem("2connect.eredmenyek")),
+    );
+    assert.equal(results.length, 1);
+    assert.equal(results[0].level, "normal");
+    assert.equal(results[0].percent, 100);
+    await startPage.evaluate(() => save());
+    await startPage.reload();
+    await startPage.waitForFunction(() => window.__game && cursor > 0);
+    assert.equal(await startPage.evaluate(() => view), "play");
+    assert.equal(
+      await startPage.evaluate(
+        () => JSON.parse(localStorage.getItem("2connect.eredmenyek")).length,
+      ),
+      1,
+    );
+    // a kezdőképernyő eredménytáblája
+    await startPage.evaluate(() => toStart());
+    assert.match(
+      await startPage.evaluate(
+        () => document.querySelector("#start .results").textContent,
+      ),
+      /Normál.*100%/,
+    );
+    // régi (terv nélküli) mintamentés: betölt, folytatásként jelenik meg
+    const old = readFileSync(
+      new URL("./fixtures/field3-noplan.json", import.meta.url),
+      "utf8",
+    );
+    await startPage.evaluate((json) => {
+      localStorage.field3 = json;
+    }, old);
+    await startPage.reload();
+    await startPage.waitForFunction(() => window.__game && view == "start");
+    assert.ok(
+      await startPage.evaluate(() =>
+        document
+          .querySelector("#start .resume")
+          .textContent.includes("Kőpatak"),
+      ),
+    );
+    await startPage.click('#start [data-action="resumeGame"]');
+    await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    assert.ok(await startPage.evaluate(() => !!g.plan));
+    assert.deepEqual(startErrors, []);
+    await startPage.close();
+  }
   const page = await newPage({ viewport: { width: 800, height: 600 } });
   let errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -3254,6 +3382,12 @@ try {
       '" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
   );
   const frame = bridge(page.frames()[1]);
+  // tiltott localStorage mellett is megjelenik és indítható a kezdőképernyő
+  await frame.waitForFunction(
+    () => window.__game && (view == "start" || view == "play"),
+  );
+  if ((await frame.evaluate(() => view)) == "start")
+    await frame.click("#start [data-args='[\"normal\"]']");
   await frame.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );

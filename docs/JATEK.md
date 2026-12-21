@@ -14,7 +14,13 @@ A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, ille
 
 ## Nehézség, győzelem és tipp
 
-Új játékot a menüben (O) három szinten indíthatsz; az új játék felülírja a mentést. Mentés nélküli első induláskor a Normál szint indul.
+## Kezdőképernyő és eredmények
+
+Ha a böngészőben még nincs mentés, a játék kezdőképernyővel indul: az éjszakai égbolt előtt a „2Connect” cím, a három szint kártyája (házszám és tartalék anyag) és az eredménytábla. A település csak a szint kiválasztása után készül el. Ha van félbehagyott (még nem kész) játék, a kezdőképernyő felül a „Folytatás” kártyát mutatja (település, szint, x / N ház, XP); új szint választásakor a játék megerősítést kér, mert az új játék felülírja a mentést. A már kész játék mentése kezdőképernyő nélkül tölt be, és tovább építhető. Az O menü „Új játék…” gombja és a győzelmi panel „Új játék” gombja is a kezdőképernyőre visz.
+
+Győzelemkor a játék egyszer elmenti az eredményt: dátum, szint, település, XP, költség a referenciaterv %-ában és a játékidő (csak a játékban töltött idő; régi mentésnél „–”). Az utolsó 10 eredmény a kezdőképernyőn látszik, szintenként a legjobb (legkisebb költség %) sárgával kiemelve. Az eredményeket a böngésző a mentéstől külön (2connect.eredmenyek) tárolja.
+
+Új játékot a kezdőképernyőn három szinten indíthatsz.
 
 | Szint  | Előfizetők                                                     | Tartalék a referenciaterven felül |
 | ------ | -------------------------------------------------------------- | --------------------------------- |
