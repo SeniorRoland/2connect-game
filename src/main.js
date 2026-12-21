@@ -7,6 +7,8 @@ import { cv, ui } from "./state.js";
 import { save, world3 } from "./runtime.js";
 import { loadSaved, recordWin, setupStart, startScreen } from "./start.js";
 import * as startModule from "./start.js";
+import * as radialModule from "./radial.js";
+import { setupRadial } from "./radial.js";
 
 import * as stateModule from "./state.js";
 import * as townModule from "./town.js";
@@ -102,6 +104,7 @@ setupKeyboard();
 setupPointer();
 setupLoop();
 setupCharacters();
+setupRadial();
 // Hibakereséshez és a böngészőteszthez (a petikében is így: window.__game).
 window.__game = Object.assign(
   { G, THREE },
@@ -151,6 +154,7 @@ window.__game = Object.assign(
   propsModule,
   playgroundModule,
   startModule,
+  radialModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

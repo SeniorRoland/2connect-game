@@ -1343,3 +1343,50 @@ aside.compact > button {
   font-weight: bold;
   line-height: 12px;
 }
+
+/* Radiális gyorsmenü (E nyomva tartva): a hud fölött, kattintás nélkül átlátszó. */
+#radial {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #0b182c66, #0b182c00 340px);
+}
+#radial[hidden] {
+  display: none;
+}
+#radial .sector path {
+  fill: #102338e0;
+  stroke: #65efc555;
+  stroke-width: 1.5;
+}
+#radial .sector.selected path {
+  fill: #ffd84a40;
+  stroke: #ffd84a;
+  stroke-width: 2.5;
+}
+#radial text {
+  fill: #fff;
+  text-anchor: middle;
+  font: 12px system-ui;
+}
+#radial .glyph {
+  font-size: 24px;
+  dominant-baseline: middle;
+}
+#radial .sector.selected .label {
+  fill: #ffd84a;
+  font-weight: bold;
+}
+#radial .hub {
+  fill: #0f2236f0;
+  stroke: #65efc5aa;
+}
+#radial .center {
+  font-size: 14px;
+  font-weight: bold;
+}
+#radial .center-sub {
+  fill: #b9c8d6;
+  font-size: 11px;
+}
