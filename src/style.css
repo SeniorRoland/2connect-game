@@ -1268,3 +1268,78 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
 .start-card.confirm button {
   margin-right: 8px;
 }
+
+/* Kompakt inventori (I): keskeny panel jobbra, kijelölés és kézben levő elem. */
+aside.compact {
+  inset: 70px 16px auto auto;
+  width: 270px;
+  max-height: calc(100% - 150px);
+  padding: 10px 14px;
+  overflow-x: hidden;
+}
+aside.compact .panel-head {
+  top: -10px;
+  margin: -10px -14px 8px;
+  padding: 8px 10px 6px 14px;
+}
+aside.compact .panel-head h2 {
+  font-size: 17px;
+}
+aside.compact .group h4 {
+  margin: 8px 0 4px;
+  font-size: 11px;
+}
+aside.compact .slots {
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+}
+aside.compact .hand-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid #ffd84a66;
+  border-radius: 9px;
+  background: #ffd84a12;
+}
+aside.compact .hand-now svg {
+  position: static;
+  width: 30px;
+  height: 30px;
+}
+aside.compact .inv-info {
+  margin: 6px 0 0;
+  min-height: 1.3em;
+  font-size: 12.5px;
+  color: #b9c8d6;
+}
+aside.compact > button {
+  margin-top: 8px;
+}
+.slot {
+  cursor: pointer;
+}
+.slot.selected {
+  border-color: #65efc5;
+  box-shadow: 0 0 0 2px #65efc5aa;
+  background: #2f5878;
+}
+.slot.in-hand {
+  border-color: #ffd84a;
+}
+.slot.in-hand.selected {
+  box-shadow:
+    0 0 0 2px #ffd84a88,
+    0 0 0 4px #65efc5aa;
+}
+.slot .hand-tag {
+  position: absolute;
+  left: 2px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 5px;
+  background: #ffd84a;
+  color: #102338;
+  font-size: 9px;
+  font-weight: bold;
+  line-height: 12px;
+}
