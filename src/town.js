@@ -8,9 +8,11 @@ import {
   PANEL_STAIRS,
   LAYOUT,
   PROP_FOOTPRINT,
+  WINTER_PROPS,
   lotSize,
 } from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
+import { winterOn } from "./winter.js";
 import { planReference } from "./planner.js";
 
 // Az út és a járda félszélessége, valamint a mozgáshatár a település
@@ -155,10 +157,10 @@ export function facingSize(i) {
 // (előfizetői és díszlet) és a nagyobb díszletek, [x, y, a, hu, hv] alakban.
 // A burkolt tér, a parkoló és a játszótér járható.
 const SOLID_PROPS = ["church", "fountain", "mall", "bench", "car"];
-let solids;
+let solids, winterSolids;
 export function solidBoxes() {
   if (!isNewTown()) return [];
-  return (solids ??= [
+  solids ??= [
     ...LAYOUT.lots.map((lot, i) => [
       lot.x,
       lot.y,
@@ -175,6 +177,12 @@ export function solidBoxes() {
         [cu, hu, hv] = PANEL_STAIRS;
       return [[lot.x + cu * Math.cos(a), lot.y + cu * Math.sin(a), a, hu, hv]];
     }),
+  ];
+  // télen a főtéri fa és bódék is (a végén: a telekindexek nem változnak)
+  if (!winterOn()) return solids;
+  return (winterSolids ??= [
+    ...solids,
+    ...WINTER_PROPS.map((p) => [p.x, p.y, p.a, ...PROP_FOOTPRINT[p.type]]),
   ]);
 }
 // A pont távolsága a legközelebbi szilárd alapterülettől; belül negatív (a

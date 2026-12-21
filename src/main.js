@@ -66,6 +66,9 @@ import { setupStars } from "./stars.js";
 import * as ambientModule from "./ambient.js";
 import * as audioModule from "./audio.js";
 import * as carsModule from "./cars.js";
+import * as winterModule from "./winter.js";
+import * as printsModule from "./prints.js";
+import * as snowfallModule from "./snowfall.js";
 import { setupAudio } from "./audio.js";
 
 startRenderer();
@@ -90,6 +93,7 @@ G.onWin = () => {
   setTimeout(winPanel, 0);
 };
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
+winterModule.setupWinter();
 setupStart(setupActions);
 if (!loaded || !G.g.won) startScreen();
 cv.onwheel = (e) => {
@@ -137,6 +141,9 @@ window.__game = Object.assign(
   daytimeModule,
   starsModule,
   ambientModule,
+  winterModule,
+  printsModule,
+  snowfallModule,
   audioModule,
   carsModule,
   occlusionModule,

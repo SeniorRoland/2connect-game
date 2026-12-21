@@ -9,6 +9,7 @@ import {
   LAYOUT,
   LEVEL_H,
   PROP_FOOTPRINT,
+  WINTER_PROPS,
   lotSize,
 } from "./layout.js";
 import { groundH, rampAt, wallSegments } from "./terrain.js";
@@ -20,11 +21,12 @@ import {
   shoulderHalf,
 } from "./town.js";
 import { houseFloors } from "./network.js";
-import { cube } from "./renderer.js";
+import { cube, tag } from "./renderer.js";
 import { garden, modelAt } from "./scenery.js";
 import { ZEBRA_HALF, zebras } from "./signals.js";
-import { glow } from "./streetlights.js";
+import { glow, glowAt } from "./streetlights.js";
 import { handAngles } from "./daytime.js";
+import { ROOF_SNOW, roofTint, snowTint, winterOn } from "./winter.js";
 import { drawPlayground } from "./playground.js";
 
 // FPS-ben a nagy tárgyak (épületek, díszletek, utak, támfalak) kiválogatási
@@ -483,7 +485,18 @@ export function drawTerrain(near, blocks = () => false) {
         c[8] <= 1 &&
         top - meH > 0.1 &&
         blocks([c[0], c[1], 0, c[3], c[4]], top - groundH(c[0], c[1]));
-      cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[9], c[10]);
+      cube(
+        c[0],
+        c[1],
+        c[2],
+        c[3],
+        c[4],
+        c[5],
+        snowTint(c[6]),
+        c[7],
+        c[9],
+        c[10],
+      );
     }
   G.fading = false;
 }
@@ -613,7 +626,15 @@ export function familyHouse(n) {
   for (let j = 0; j < 8; j++) {
     const z = eave + j * 0.07,
       half = D + 0.08 - j * 0.1;
-    m(0, 0, z, half, W + 0.05, 0.07, tile + (j % 2) * 0x090503);
+    m(
+      0,
+      0,
+      z,
+      half,
+      W + 0.05,
+      0.07,
+      roofTint(tile + (j % 2) * 0x090503, j % 2),
+    );
     if (half > 0.12) m(0, 0, z, half - 0.1, W + 0.005, 0.07, wall);
   }
   m(-0.3 * s, 0.45 * s, eave + 0.2, 0.06, 0.06, 0.5, 0xae6147);
@@ -621,7 +642,7 @@ export function familyHouse(n) {
   // Bejárat: ajtó, lépcső, előtető.
   m(D + 0.004, 0, 0.06, 0.006, 0.11, 0.4, 0x754533);
   m(D + 0.05, 0, 0, 0.05, 0.17, 0.06, 0xc3b9ab);
-  m(D + 0.07, 0, 0.5, 0.07, 0.17, 0.02, tile);
+  m(D + 0.07, 0, 0.5, 0.07, 0.17, 0.02, roofTint(tile));
   for (const t of [-0.45 * s, 0.45 * s]) {
     windowOn(m, "u", D, t, 0.24, 0.12, 0.24);
     m(D + 0.03, t, 0.19, 0.025, 0.12, 0.035, 0x754533);
@@ -670,7 +691,7 @@ export function flatHouse(n) {
       D + 0.06 - j * 0.17,
       W + 0.06 - j * 0.17,
       0.08,
-      tile + (j % 2) * 0x090503,
+      roofTint(tile + (j % 2) * 0x090503, j % 2),
     );
 }
 // Panelház: a hossztengely a telek v tengelye mentén; az utca felől
@@ -711,7 +732,7 @@ export function panelHouse(n) {
   p(0, D + 0.122, 0, 0.11, 0.003, 0.32, 0x5b3f2f);
   p(0, D + 0.14, 0.36, 0.3, 0.08, 0.03, 0x6f6a64);
   // Tető: attika és gépház.
-  p(0, 0, top, L + 0.03, D + 0.03, 0.06, 0xb7b0a5);
+  p(0, 0, top, L + 0.03, D + 0.03, 0.06, roofTint(0xb7b0a5));
   p(1.2, 0, top + 0.06, 0.25, 0.2, 0.18, 0xc8c0b3);
 }
 // Családi ház kertje (gyep, sövény, kerítés kapuval, járda az ajtóig) és a
@@ -722,7 +743,7 @@ function yard(i) {
     [hu, hv] = facingSize(i),
     door = BUILDING_FOOTPRINT[lot.kind][0] - 0.05;
   if (lot.kind == "panel") return;
-  m(0, 0, -0.009, hu - 0.02, hv - 0.02, 0.006, 0x86c26a);
+  m(0, 0, -0.009, hu - 0.02, hv - 0.02, 0.006, snowTint(0x86c26a));
   m((hu + door) / 2, 0, -0.008, (hu - door) / 2, 0.08, 0.007, 0xcfc6b4);
   if (lot.kind != "house") return;
   for (const s of [-1, 1]) {
@@ -770,6 +791,8 @@ export function drawLots(near, blocks) {
 // ---- Díszletek ----
 
 const propHeight = {
+  xmastree: 1.1,
+  stall: 0.52,
   church: 2.85,
   fountain: 0.62,
   bench: 0.18,
@@ -779,7 +802,114 @@ const propHeight = {
   playground: 0.62,
   plaza: 0.5,
 };
+// Karácsonyi fenyő: lépcsős lombkorona, színes égők (este világítanak),
+// csillag a csúcsán, piros talapzat.
+const PINE = [0x2f6b3a, 0x2a6034],
+  BULBS = [0xff4040, 0xffd54a, 0x4a8cff, 0xfff4e0],
+  WOOD = 0x9c6b3f,
+  AWNING = [0xd23a3a, 0xf4f4ef];
+// a bódék felirata: csak a közelben, a szerelőtől legfeljebb ennyire
+export const STALL_LABEL = 2.5;
+const STALL_TEXT = { wine: "Forralt bor", kurtos: "Kürtőskalács" };
+const lit = () => G.lamps > 0.5;
+function xmastree(m, p) {
+  const g = glowAt(p.x, p.y, p.a),
+    on = lit(),
+    t = (G.last || 0) / 1000;
+  m(0, 0, 0, 0.1, 0.1, 0.07, 0xb23a3a);
+  m(0, 0, 0.07, 0.035, 0.035, 0.08, 0x5b3a26);
+  for (let j = 0; j < 5; j++) {
+    const half = 0.3 - j * 0.055,
+      z = 0.13 + j * 0.17;
+    m(0, 0, z, half, half, 0.17, PINE[j % 2]);
+    // hó a lombszint peremén
+    m(0, 0, z + 0.165, half - 0.03, half - 0.03, 0.012, ROOF_SNOW[1]);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * 2 * Math.PI + j * 0.5,
+        col = BULBS[(k + j) % 4],
+        // este lassan, egymás után villódznak
+        bright = on && Math.sin(t * 2 + k * 1.7 + j) > -0.6;
+      (bright ? g : m)(
+        Math.cos(a) * (half + 0.004),
+        Math.sin(a) * (half + 0.004),
+        z + 0.04,
+        0.012,
+        0.012,
+        0.022,
+        col,
+      );
+    }
+  }
+  (on ? g : m)(0, 0, 1.0, 0.035, 0.012, 0.075, 0xffd54a);
+  (on ? g : m)(0, 0, 1.02, 0.012, 0.035, 0.035, 0xffd54a);
+}
+// Faházas árus: pult dél felé (helyi −v), hátsó és oldalfal, havas tető,
+// piros–fehér csíkos előtető, felirat; forralt boros fazék gőzzel vagy
+// kürtőskalácsok a parázs fölött.
+function stall(m, p) {
+  const [hu, hv] = PROP_FOOTPRINT.stall,
+    g = glowAt(p.x, p.y, p.a),
+    on = lit(),
+    t = (G.last || 0) / 1000;
+  m(0, 0, 0, hu, hv, 0.02, 0x8a6a4a);
+  m(0, hv - 0.015, 0, hu, 0.015, 0.42, WOOD);
+  for (const s of [-1, 1]) m(s * (hu - 0.012), 0, 0, 0.012, hv, 0.42, WOOD);
+  m(0, -hv + 0.04, 0, hu - 0.02, 0.035, 0.17, 0x7a5232);
+  m(0, -hv + 0.04, 0.17, hu, 0.05, 0.012, 0xc8a272);
+  m(0, 0, 0.42, hu + 0.04, hv + 0.05, 0.035, 0x6b4a2e);
+  m(0, 0, 0.455, hu + 0.04, hv + 0.05, 0.02, ROOF_SNOW[0]);
+  for (let k = 0; k < 6; k++)
+    m(-hu + 0.05 + k * 0.1, -hv - 0.04, 0.36, 0.05, 0.05, 0.012, AWNING[k % 2]);
+  m(0, -hv - 0.02, 0.48, 0.2, 0.008, 0.06, 0x3a2618);
+  // égősor az előtető peremén
+  for (let k = 0; k < 7; k++)
+    (on ? g : m)(
+      -hu + 0.03 + k * 0.09,
+      -hv - 0.09,
+      0.355,
+      0.006,
+      0.006,
+      0.01,
+      BULBS[k % 4],
+    );
+  if (p.goods == "wine") {
+    m(0.12, -hv + 0.05, 0.18, 0.045, 0.045, 0.06, 0x8c2b2b);
+    m(0.12, -hv + 0.05, 0.24, 0.048, 0.048, 0.006, 0x3a3a3a);
+    for (let k = 0; k < 3; k++) {
+      const f = (t * 0.4 + k / 3) % 1;
+      m(
+        0.12 + Math.sin(t + k * 2) * 0.01,
+        -hv + 0.05,
+        0.25 + f * 0.12,
+        0.012 * (1 - f) + 0.004,
+        0.012 * (1 - f) + 0.004,
+        0.012,
+        0xf2f2f2,
+      );
+    }
+    for (let k = 0; k < 3; k++)
+      m(
+        -0.18 + k * 0.06,
+        -hv + 0.03,
+        0.182,
+        0.012,
+        0.012,
+        0.022,
+        [0xd23a3a, 0xf4f4ef, 0x2f6b3a][k],
+      );
+  } else {
+    (on ? g : m)(0.1, -hv + 0.06, 0.182, 0.06, 0.03, 0.006, 0xff7a2a);
+    for (let k = 0; k < 3; k++)
+      m(0.06 + k * 0.04, -hv + 0.06, 0.2, 0.012, 0.04, 0.012, 0xc9873e);
+    for (let k = 0; k < 2; k++)
+      m(-0.16 + k * 0.06, -hv + 0.04, 0.182, 0.014, 0.014, 0.05, 0xb5742f);
+  }
+  if (G.me && G.project && Math.hypot(G.me.x - p.x, G.me.y - p.y) < STALL_LABEL)
+    tag(p, groundH(p.x, p.y) + 0.62, STALL_TEXT[p.goods], "#8c2b2b", true);
+}
 const models = {
+  xmastree,
+  stall,
   plaza(m, p) {
     const [hu, hv] = PROP_FOOTPRINT.plaza;
     m(0, 0, -0.009, hu, hv, 0.011, 0xd9d1c0);
@@ -823,7 +953,7 @@ const models = {
         0.56 - j * 0.07,
         0.84,
         0.06,
-        roof + (j % 2) * 0x0a0503,
+        roofTint(roof + (j % 2) * 0x0a0503, j % 2),
       );
     m(0, 0.99, 0, 0.32, 0.06, 0.7, 0xefe8da);
     // Torony a bejárattal, órával, harangablakokkal és rézsisakkal.
@@ -919,7 +1049,8 @@ const models = {
 // takarásban részt véve. A talajszintű
 // burkolat (tér, parkoló) nem válik áttetszővé.
 export function drawProps(near, blocks = () => false) {
-  LAYOUT.props.forEach((p, i) => {
+  const list = winterOn() ? [...LAYOUT.props, ...WINTER_PROPS] : LAYOUT.props;
+  list.forEach((p, i) => {
     const [hu, hv] = PROP_FOOTPRINT[p.type],
       h = propHeight[p.type];
     if (!near(p.x, p.y, Math.max(hu, hv) + h, h > 0.3 ? FAR : undefined))

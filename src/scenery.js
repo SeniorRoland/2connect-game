@@ -5,6 +5,7 @@ import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 import { apartmentCount, houseFloors } from "./network.js";
 import { cos, sin } from "./runtime.js";
 import { cube } from "./renderer.js";
+import { roofTint, snowTint, winterOn } from "./winter.js";
 
 export function garden(x, y, k, index) {
   let pine = index % 3 == 0,
@@ -100,11 +101,11 @@ export function cottage(n) {
           );
         }
     }
-    m(0, 0, height, 0.4, 0.38, 0.06, tile);
+    m(0, 0, height, 0.4, 0.38, 0.06, roofTint(tile));
     m(0.365, 0, 0, 0.015, 0.075, 0.27, 0x704734);
     return;
   }
-  m(0.045, 0.045, -0.009, 0.39, 0.36, 0.006, 0x699653);
+  m(0.045, 0.045, -0.009, 0.39, 0.36, 0.006, snowTint(0x699653));
   m(0, 0, 0, 0.35, 0.32, 0.07, 0x907f70);
   m(
     0,
@@ -125,10 +126,10 @@ export function cottage(n) {
         0.388,
         0.031,
         0.047,
-        tile + (j % 2) * 0x090503,
+        roofTint(tile + (j % 2) * 0x090503, j % 2),
       );
   }
-  m(0, 0, 0.75, 0.4, 0.035, 0.038, tile);
+  m(0, 0, 0.75, 0.4, 0.035, 0.038, roofTint(tile));
   m(0.21, 0.105, 0.62, 0.045, 0.05, 0.22, 0xae6147);
   m(0.21, 0.105, 0.83, 0.056, 0.06, 0.035, 0x554e50);
   for (let s of [-1, 1]) {
@@ -241,6 +242,8 @@ function newTownGrass() {
   return out;
 }
 export function grass(x, y, variant) {
+  // télen a hó takarja
+  if (winterOn()) return;
   let color = [0x589943, 0x68a84e, 0x80b65a][variant];
   cube(x, y, 0, 0.009, 0.009, 0.075, color);
   cube(x + 0.019, y + 0.009, 0, 0.008, 0.008, 0.052, color);

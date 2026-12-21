@@ -48,6 +48,7 @@ import {
 } from "./tray.js";
 import { fault, hintPanel, menu } from "./menu.js";
 import { setVolume } from "./audio.js";
+import { setTheme } from "./winter.js";
 import {
   switchView,
   toggleHelpButton,
@@ -124,6 +125,10 @@ export const actions = {
   trayView,
   trayPaszma,
   setVolume,
+  setTheme(mode) {
+    setTheme(mode);
+    if (G.view == "menu") menu();
+  },
   switchView,
   toggleSound,
   toggleHelpButton,
