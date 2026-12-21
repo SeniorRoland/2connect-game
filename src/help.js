@@ -3,6 +3,7 @@
 // az állapota a böngészőben megmarad (nem a field3 mentésben).
 // A helpEntries mellékhatás nélküli; a DOM a setupHelp-ben jön létre.
 import { G } from "./state.js";
+import { keyIcon } from "./keyicons.js";
 
 const STORE = "2connect-help";
 
@@ -127,7 +128,8 @@ export function renderHelp(s, visible) {
   for (const [k, d] of entries) {
     const dt = document.createElement("dt"),
       dd = document.createElement("dd");
-    dt.textContent = k;
+    // a billentyű ikonként (keyicons.js); a felirat rögzített, nem felhasználói adat
+    dt.innerHTML = keyIcon(k);
     dd.textContent = d;
     dl.append(dt, dd);
   }

@@ -1,4 +1,5 @@
 import { damp, updateCamera } from "./camera.js";
+import { keyIcon } from "./keyicons.js";
 import { VAN } from "./van.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
@@ -322,9 +323,9 @@ export function frame(time) {
         : items
             .map(
               ([k, label]) =>
-                '<span class="act"><kbd>' +
-                k +
-                "</kbd><small>" +
+                '<span class="act">' +
+                keyIcon(k) +
+                "<small>" +
                 label +
                 "</small></span>",
             )
