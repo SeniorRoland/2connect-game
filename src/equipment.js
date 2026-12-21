@@ -24,7 +24,8 @@ export function panel(title, body, head = "") {
   closePanelView();
   G.keys = {};
   ui.hidden = false;
-  ui.classList?.remove("wide"); // a szélesebb panelt a hívó kéri (szálkötés)
+  // a szélesebb (szálkötés) és a kompakt (inventori) panelt a hívó kéri
+  ui.classList?.remove("wide", "compact");
   // Ragadós fejléc: görgetéskor is látszik a cím és a bezárógomb.
   ui.innerHTML =
     '<div class="panel-head"><h2>' +
@@ -118,11 +119,23 @@ export function transfer(kind, i, tech, direction) {
 // darabszám-jelvény. A raktérpanelen húzható
 // (data-move, data-from), az inventoriban dupla kattintással kiválasztható
 // (data-dbl). `extra`: a slot gombjai (billentyűzetes tartalék).
-function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
+function slotHtml(
+  s,
+  from,
+  {
+    extra = "",
+    selected = false,
+    dbl = false,
+    select = false,
+    inHand = false,
+  } = {},
+) {
+  const canDbl = dbl && s.count;
   return (
     '<div class="slot' +
     (s.count ? "" : " empty") +
     (selected ? " selected" : "") +
+    (inHand ? " in-hand" : "") +
     '" data-code="' +
     s.code +
     "\" data-move='" +
@@ -131,13 +144,9 @@ function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
     from +
     '"' +
     (s.count ? ' draggable="true"' : "") +
-    (dbl && s.count
-      ? ' data-dbl="' +
-        (dbl === true ? "equip" : dbl) +
-        "\" data-args='" +
-        attrJson([s.kind, s.i]) +
-        "'"
-      : "") +
+    (select ? ' data-action="selectSlot"' : "") +
+    (canDbl ? ' data-dbl="' + (dbl === true ? "equip" : dbl) + '"' : "") +
+    (canDbl || select ? " data-args='" + attrJson([s.kind, s.i]) + "'" : "") +
     ' title="' +
     s.type +
     " " +
@@ -152,6 +161,7 @@ function slotHtml(s, from, { extra = "", selected = false, dbl = false } = {}) {
     ' db">' +
     s.count +
     "</span>" +
+    (inHand ? '<span class="hand-tag">kézben</span>' : "") +
     extra +
     "</div>"
   );
@@ -232,21 +242,29 @@ export function showCarried(n = null) {
   const pick = !!n?.id;
   if (pick) G.sel = n.id;
   G.view = pick ? "pick" : "inventory";
-  const selected = slotOfHand(G.hand, G.g.tool);
+  const inHand = slotOfHand(G.hand, G.g.tool),
+    slots = slotGroups(G.g, "carried").flatMap((group) => group.slots);
+  // a kijelölés megnyitáskor a kézben levő elemen áll (ha az nincs, üres)
+  if (!slots.some((s) => s.code == G.invSel)) G.invSel = inHand;
+  const handSlot = slots.find((s) => s.code == inHand);
   panel(
     pick ? "Kézbe vétel · " + n.id : "Inventori",
-    (pick
-      ? "<p>Üres a kezed. Kattints duplán arra, amit kézbe veszel, aztán kattints vagy nyomj E-t a ponton.</p>"
-      : "<p>Kézben: " + (G.hand || "semmi") + "</p>") +
+    '<div class="hand-now">' +
+      (handSlot
+        ? itemIcon(handSlot) + "<span>Kézben: <b>" + G.hand + "</b></span>"
+        : "<span>Üres a kezed</span>") +
+      "</div>" +
+      '<p class="inv-info">' +
+      selectionText(slots) +
+      "</p>" +
       (G.start
         ? btn("Kábel lehelyezésének megszakítása · X", "cancelCable")
         : "") +
-      (pick
-        ? ""
-        : "<p>Kábelt vagy kötődobozt a slotjára duplán kattintva veszel kézbe; az osztót a kötéstálcán használod.</p>") +
       groupsHtml("carried", (s) =>
         slotHtml(s, "carried", {
-          selected: s.code == selected,
+          selected: s.code == G.invSel,
+          inHand: s.code == inHand,
+          select: true,
           dbl: s.kind != "splitter",
           extra:
             pick && s.count && s.kind != "splitter"
@@ -258,6 +276,40 @@ export function showCarried(n = null) {
         ? btn("Pont vizsgálata", "inspectNear")
         : btn("Kéz kiürítése", "equip", "none", 0)),
   );
+  ui.classList?.add("compact");
+}
+// A kijelölt elem egysoros leírása (állandó szövegek, felhasználói adat nincs).
+function selectionText(slots) {
+  const s = slots.find((x) => x.code == G.invSel);
+  if (!s)
+    return "Kattintás: kijelölés · dupla kattintás: kézbe veszed és bezárul";
+  return (
+    (s.kind == "cable" ? "Kábel " + s.code : s.type + " " + s.code) +
+    " · " +
+    s.count +
+    " db · " +
+    (s.kind == "splitter"
+      ? "a kötéstálcán használod"
+      : s.count
+        ? "dupla kattintás: kézbe"
+        : "elfogyott")
+  );
+}
+// Egyszeres kattintás az inventori slotján: kijelölés (újrarajzolás nélkül,
+// hogy a dupla kattintás ugyanazon az elemen maradjon).
+export function selectSlot(kind, i, e, element) {
+  const code = element?.dataset?.code;
+  if (!code) return;
+  G.invSel = code;
+  ui.querySelectorAll(".slot.selected").forEach((el) =>
+    el.classList.remove("selected"),
+  );
+  element.classList.add("selected");
+  const info = ui.querySelector(".inv-info");
+  if (info)
+    info.textContent = selectionText(
+      slotGroups(G.g, "carried").flatMap((group) => group.slots),
+    );
 }
 // Húzás a raktérpanelen: a slot a másik oszlopba ejtve átkerül.
 export function dropSlot(move, from, to) {

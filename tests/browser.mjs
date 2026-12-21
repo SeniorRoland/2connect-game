@@ -197,6 +197,44 @@ try {
     await startPage.click('#start [data-action="resumeGame"]');
     await startPage.waitForFunction(() => view == "play" && cursor > 0);
     assert.ok(await startPage.evaluate(() => !!g.plan));
+    // kompakt inventori: keskeny panel, kattintásra kijelölés, dupla
+    // kattintásra kézbe vétel és bezárás
+    await startPage.evaluate(() => {
+      G.start = null;
+      g.carried.cables = [2, 3, 0, 1];
+      g.carried.boxes = [1];
+      equip("cable", 1);
+      showCarried();
+    });
+    const inv = await startPage.evaluate(() => ({
+      width: ui.getBoundingClientRect().width,
+      scroll: ui.scrollWidth <= ui.clientWidth,
+      hand: document.querySelector("aside .slot.in-hand")?.dataset.code,
+      selected: document.querySelector("aside .slot.selected")?.dataset.code,
+    }));
+    assert.ok(inv.width <= 320, "inventori szélesség: " + inv.width);
+    assert.deepEqual(
+      { ...inv, width: 0 },
+      { width: 0, scroll: true, hand: "1×4", selected: "1×4" },
+    );
+    await startPage.click('aside .slot[data-code="1×1"]');
+    assert.equal(
+      await startPage.evaluate(
+        () => document.querySelector("aside .slot.selected")?.dataset.code,
+      ),
+      "1×1",
+    );
+    assert.match(
+      await startPage.evaluate(
+        () => document.querySelector("aside .inv-info").textContent,
+      ),
+      /Kábel 1×1 · 2 db/,
+    );
+    await startPage.dblclick('aside .slot[data-code="4×6"]');
+    assert.deepEqual(await startPage.evaluate(() => [hand, ui.hidden]), [
+      "Kábel 4×6",
+      true,
+    ]);
     assert.deepEqual(startErrors, []);
     await startPage.close();
   }

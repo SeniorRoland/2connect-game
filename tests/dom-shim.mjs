@@ -13,7 +13,16 @@ const context = new Proxy(
   },
 );
 function element() {
+  const classes = new Set();
   return {
+    classList: {
+      add: (...names) => names.forEach((n) => classes.add(n)),
+      remove: (...names) => names.forEach((n) => classes.delete(n)),
+      contains: (name) => classes.has(name),
+      toggle: (name, on = !classes.has(name)) => (
+        on ? classes.add(name) : classes.delete(name), on
+      ),
+    },
     hidden: true,
     innerHTML: "",
     textContent: "",
