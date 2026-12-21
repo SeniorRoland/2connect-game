@@ -1159,10 +1159,23 @@ try {
   });
   // súgó és HUD az új irányítással: a teljes billentyűlista a H súgóban,
   // az alsó sáv csak a végrehajtható funkciókat mutatja (11. szakasz)
+  // a billentyűk ikonként (keyicons.js): a felirat az aria-labelben
   await page.waitForFunction(() =>
-    /Bal gombbal húzva\s*körülnézés/.test(
-      document.querySelector("#help").textContent,
+    [...document.querySelectorAll("#help dt")].some(
+      (dt) =>
+        dt.querySelector('[aria-label="Bal gombbal húzva"] .b.left.on') &&
+        /körülnézés/.test(dt.nextElementSibling.textContent),
     ),
+  );
+  assert.ok(
+    await page.evaluate(
+      () =>
+        !!document.querySelector('#help [aria-label="E nyomva"] .cap.hold') &&
+        !!document.querySelector(
+          '#help [aria-label="Középső gombbal húzva"] .b.mid.on',
+        ),
+    ),
+    "súgó: nyomva tartás és középső egérgomb ikonja",
   );
   assert.doesNotMatch(
     await page.locator("footer").textContent(),
