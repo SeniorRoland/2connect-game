@@ -1026,6 +1026,8 @@ footer .act {
 .keys .mouse .b.on,
 .keys .mouse .wheel.on,
 .keys .mouse .arrow {
+  /* a globális .on szabály sötét színét (#102338) nem veszi át: a rajz színe */
+  color: inherit;
   fill: currentColor;
 }
 .keys .mouse .arrow {
