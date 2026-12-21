@@ -55,6 +55,7 @@ import {
   toggleMap,
   toggleSound,
 } from "./toolbar.js";
+import { toggleFullscreen } from "./fullscreen.js";
 
 export const actions = {
   hide,
@@ -133,6 +134,7 @@ export const actions = {
   toggleSound,
   toggleHelpButton,
   toggleMap,
+  toggleFullscreen,
 };
 
 const argsOf = (element) =>

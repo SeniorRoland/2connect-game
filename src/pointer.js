@@ -63,6 +63,30 @@ export function lockChanged(locked) {
   if (!locked) G.scriptExit = exiting;
   exiting = false;
 }
+// Rögzítéskérés. raw (teljes képernyős mód): nyers egérmozgás
+// (unadjustedMovement, az operációs rendszer gyorsítása nélkül). Ha a böngésző
+// ezt nem tudja (NotSupportedError szinkron hibaként vagy elutasított
+// ígéretként), sima rögzítést kér. A Firefox és a Safari az opciót figyelmen
+// kívül hagyja. Más hiba (például a várakozási idő) az onFail-re jut.
+export function lockPointer(el, raw, onFail) {
+  const plain = () => {
+    try {
+      el.requestPointerLock()?.catch?.(onFail);
+    } catch {
+      onFail();
+    }
+  };
+  if (!raw) return plain();
+  const unsupported = (e) => e?.name == "NotSupportedError";
+  try {
+    el.requestPointerLock({ unadjustedMovement: true })?.catch?.((e) =>
+      unsupported(e) ? plain() : onFail(),
+    );
+  } catch (e) {
+    if (unsupported(e)) plain();
+    else onFail();
+  }
+}
 let retried = false;
 function request() {
   if (!playingFPS() || document.pointerLockElement === cv) {
@@ -71,11 +95,7 @@ function request() {
   }
   cv.focus({ preventScroll: true });
   G.pending = true;
-  try {
-    cv.requestPointerLock()?.catch?.(refused);
-  } catch {
-    refused();
-  }
+  lockPointer(cv, G.fullscreen, refused);
   // ha a böngésző nem válaszol, a következő kattintás újra próbálhatja
   setTimeout(() => (G.pending = false), 2500);
 }

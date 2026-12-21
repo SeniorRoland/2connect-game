@@ -32,10 +32,12 @@ import * as tray3dLayoutModule from "./tray3dlayout.js";
 import * as menuModule from "./menu.js";
 import * as keyboardModule from "./keyboard.js";
 import * as pointerModule from "./pointer.js";
+import * as fullscreenModule from "./fullscreen.js";
 import * as loopModule from "./loop.js";
 import { startRenderer } from "./scene3d.js";
 import { setupKeyboard } from "./keyboard.js";
 import { setupPointer } from "./pointer.js";
+import { setupFullscreen } from "./fullscreen.js";
 import { setupLoop } from "./loop.js";
 import { setupActions } from "./actions.js";
 import * as actionsModule from "./actions.js";
@@ -107,6 +109,7 @@ toolbarModule.setupToolbar(setupActions);
 setupAudio();
 setupKeyboard();
 setupPointer();
+setupFullscreen();
 setupLoop();
 setupCharacters();
 setupRadial();
@@ -134,6 +137,7 @@ window.__game = Object.assign(
   menuModule,
   keyboardModule,
   pointerModule,
+  fullscreenModule,
   idsModule,
   vanModule,
   collideModule,

@@ -7,7 +7,8 @@ import { keyIcon } from "./keyicons.js";
 
 const STORE = "2connect-help";
 
-// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage }
+// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage,
+//      fsSupported, fullscreen, escLocked }
 // Eredmény: [billentyű, leírás] párok.
 export function helpEntries(s) {
   if (s.view == "map")
@@ -73,7 +74,13 @@ export function helpEntries(s) {
     );
   else
     out.push(
-      ["Kattintás · Esc", "rögzítés, rögzítve alapakció · feloldás"],
+      [
+        // teljes képernyőn elfogott Esc: csak a nyomva tartott Esc enged el
+        s.fullscreen && s.escLocked
+          ? "Kattintás · Esc nyomva"
+          : "Kattintás · Esc",
+        "rögzítés, rögzítve alapakció · feloldás",
+      ],
       ["← → ↑ ↓", "nézelődés"],
     );
   if (s.shortage) out.push(["J", "tipp: kevés az anyag a befejezéshez"]);
@@ -81,8 +88,13 @@ export function helpEntries(s) {
     ["M", "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],
     ["O", "menü, útmutató, új játék"],
-    ["H", "súgó elrejtése"],
   );
+  if (s.fsSupported)
+    out.push([
+      "K",
+      s.fullscreen ? "kilépés a teljes képernyőből" : "teljes képernyő",
+    ]);
+  out.push(["H", "súgó elrejtése"]);
   return out;
 }
 
