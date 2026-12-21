@@ -80,3 +80,45 @@ test("téma: a Menüben választható, a művelet menti és alkalmazza", async (
   assert.equal(G.theme, "auto");
   G.theme = "off";
 });
+
+// A kirajzolt kockák színei (renderer testHooks.cube: a 7. argumentum).
+async function colorsOf(draw) {
+  const { testHooks } = await import("../src/renderer.js");
+  const seen = new Set();
+  testHooks.cube = (...a) => seen.add(a[6]);
+  try {
+    draw();
+  } finally {
+    delete testHooks.cube;
+  }
+  return seen;
+}
+
+test("hó: télen fehér a talaj, nincs fűcsomó; kikapcsolva a régi", async () => {
+  const town = await import("../src/town.js");
+  const { drawTerrain } = await import("../src/props.js");
+  const { grass } = await import("../src/scenery.js");
+  town.fresh(8);
+  G.theme = "on";
+  let c = await colorsOf(() => drawTerrain(() => true));
+  assert.ok(c.has(W.SNOW) && !c.has(0x91c972));
+  assert.equal((await colorsOf(() => grass(0, 0, 0))).size, 0);
+  G.theme = "off";
+  c = await colorsOf(() => drawTerrain(() => true));
+  assert.ok(!c.has(W.SNOW) && c.has(0x91c972));
+  assert.ok((await colorsOf(() => grass(0, 0, 0))).size > 0);
+});
+
+test("hó: télen havasak a tetők, a KP narancs teteje marad", async () => {
+  const town = await import("../src/town.js");
+  const { familyHouse } = await import("../src/props.js");
+  town.fresh(8);
+  const n = G.g.nodes.find((q) => q.t == "H" && q.lot != null && q.roof);
+  const tile = parseInt(n.roof.slice(1), 16);
+  G.theme = "on";
+  let c = await colorsOf(() => familyHouse(n));
+  assert.ok(c.has(W.ROOF_SNOW[0]) && !c.has(tile));
+  G.theme = "off";
+  c = await colorsOf(() => familyHouse(n));
+  assert.ok(c.has(tile) && !c.has(W.ROOF_SNOW[0]));
+});

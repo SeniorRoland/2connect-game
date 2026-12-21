@@ -33,6 +33,7 @@ import {
 } from "./runtime.js";
 import { cottage, garden, grass, grassPoints } from "./scenery.js";
 import { groundH, isNewTown } from "./terrain.js";
+import { roofTint, snowTint } from "./winter.js";
 import { sightBlocked, sightBlockedRound } from "./occlusion.js";
 import {
   building,
@@ -488,7 +489,7 @@ export function scene() {
   const newTown = isNewTown();
   if (newTown) drawTerrain(near, blocksBox);
   else {
-    cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
+    cube(0, 0, -0.15, 13, 13, 0.14, snowTint(0x91c972));
     for (let [half, h, color] of [
       [shoulderHalf, -0.012, 0xded6bf],
       [roadHalf, -0.01, 0x687889],
@@ -598,7 +599,7 @@ export function scene() {
         0.39,
         0.36,
         k ? 0.1 : 0.29,
-        k ? 0xffab32 : parseInt(n.roof.slice(1), 16),
+        k ? 0xffab32 : roofTint(parseInt(n.roof.slice(1), 16)),
         0,
         !k,
       );

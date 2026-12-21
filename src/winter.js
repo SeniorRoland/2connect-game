@@ -15,6 +15,7 @@ export const THEME_KEY = "2connect.tema",
 const TINT = new Map([
   [0x91c972, SNOW],
   [0x86bd66, SNOW_FAR],
+  [0x699653, SNOW],
 ]);
 
 G.theme = "auto";

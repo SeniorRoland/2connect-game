@@ -25,6 +25,7 @@ import { garden, modelAt } from "./scenery.js";
 import { ZEBRA_HALF, zebras } from "./signals.js";
 import { glow } from "./streetlights.js";
 import { handAngles } from "./daytime.js";
+import { roofTint, snowTint } from "./winter.js";
 import { drawPlayground } from "./playground.js";
 
 // FPS-ben a nagy tárgyak (épületek, díszletek, utak, támfalak) kiválogatási
@@ -483,7 +484,18 @@ export function drawTerrain(near, blocks = () => false) {
         c[8] <= 1 &&
         top - meH > 0.1 &&
         blocks([c[0], c[1], 0, c[3], c[4]], top - groundH(c[0], c[1]));
-      cube(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[9], c[10]);
+      cube(
+        c[0],
+        c[1],
+        c[2],
+        c[3],
+        c[4],
+        c[5],
+        snowTint(c[6]),
+        c[7],
+        c[9],
+        c[10],
+      );
     }
   G.fading = false;
 }
@@ -613,7 +625,15 @@ export function familyHouse(n) {
   for (let j = 0; j < 8; j++) {
     const z = eave + j * 0.07,
       half = D + 0.08 - j * 0.1;
-    m(0, 0, z, half, W + 0.05, 0.07, tile + (j % 2) * 0x090503);
+    m(
+      0,
+      0,
+      z,
+      half,
+      W + 0.05,
+      0.07,
+      roofTint(tile + (j % 2) * 0x090503, j % 2),
+    );
     if (half > 0.12) m(0, 0, z, half - 0.1, W + 0.005, 0.07, wall);
   }
   m(-0.3 * s, 0.45 * s, eave + 0.2, 0.06, 0.06, 0.5, 0xae6147);
@@ -621,7 +641,7 @@ export function familyHouse(n) {
   // Bejárat: ajtó, lépcső, előtető.
   m(D + 0.004, 0, 0.06, 0.006, 0.11, 0.4, 0x754533);
   m(D + 0.05, 0, 0, 0.05, 0.17, 0.06, 0xc3b9ab);
-  m(D + 0.07, 0, 0.5, 0.07, 0.17, 0.02, tile);
+  m(D + 0.07, 0, 0.5, 0.07, 0.17, 0.02, roofTint(tile));
   for (const t of [-0.45 * s, 0.45 * s]) {
     windowOn(m, "u", D, t, 0.24, 0.12, 0.24);
     m(D + 0.03, t, 0.19, 0.025, 0.12, 0.035, 0x754533);
@@ -670,7 +690,7 @@ export function flatHouse(n) {
       D + 0.06 - j * 0.17,
       W + 0.06 - j * 0.17,
       0.08,
-      tile + (j % 2) * 0x090503,
+      roofTint(tile + (j % 2) * 0x090503, j % 2),
     );
 }
 // Panelház: a hossztengely a telek v tengelye mentén; az utca felől
@@ -711,7 +731,7 @@ export function panelHouse(n) {
   p(0, D + 0.122, 0, 0.11, 0.003, 0.32, 0x5b3f2f);
   p(0, D + 0.14, 0.36, 0.3, 0.08, 0.03, 0x6f6a64);
   // Tető: attika és gépház.
-  p(0, 0, top, L + 0.03, D + 0.03, 0.06, 0xb7b0a5);
+  p(0, 0, top, L + 0.03, D + 0.03, 0.06, roofTint(0xb7b0a5));
   p(1.2, 0, top + 0.06, 0.25, 0.2, 0.18, 0xc8c0b3);
 }
 // Családi ház kertje (gyep, sövény, kerítés kapuval, járda az ajtóig) és a
@@ -823,7 +843,7 @@ const models = {
         0.56 - j * 0.07,
         0.84,
         0.06,
-        roof + (j % 2) * 0x0a0503,
+        roofTint(roof + (j % 2) * 0x0a0503, j % 2),
       );
     m(0, 0.99, 0, 0.32, 0.06, 0.7, 0xefe8da);
     // Torony a bejárattal, órával, harangablakokkal és rézsisakkal.
