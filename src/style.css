@@ -915,7 +915,8 @@ footer .act {
   align-items: center;
 }
 /* Billentyű- és egérikonok (keyicons.js): sapka a betűvel; nyomva tartásnál
-   körbefutó, nyitott nyíl; egér három gombbal, a használt gomb telített. */
+   körbefutó, nyitott nyíl; egér három gombbal, a használt gomb telített.
+   Mindhárom egyforma, 24 × 24 képpontos dobozban. */
 .keys {
   display: inline-flex;
   align-items: center;
@@ -925,33 +926,39 @@ footer .act {
   font-size: 13px;
   line-height: 1;
 }
+.keys .cap,
+.keys .mouse {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+}
 .keys .cap {
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  box-sizing: border-box;
+  padding: 0;
   border: 1.5px solid currentColor;
   border-bottom-width: 3px;
   border-radius: 5px;
   font: inherit;
 }
+.keys .cap.long {
+  font-size: 8.5px;
+  letter-spacing: -0.2px;
+}
 .keys .cap.hold {
   position: relative;
-  width: 28px;
-  height: 28px;
-  padding: 0;
   border: 0;
 }
 .keys .cap.hold span {
   display: inline-grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
   border: 1.5px solid currentColor;
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: 3px;
+  font-size: 9px;
 }
 .keys .cap.hold svg {
   position: absolute;
@@ -967,9 +974,7 @@ footer .act {
 .keys .mouse {
   /* a globális svg-szabály (abszolút, teljes méret) itt nem kell */
   position: static;
-  flex: none;
-  width: 15px;
-  height: 22px;
+  padding: 1px 0;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.3;

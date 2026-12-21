@@ -51,6 +51,12 @@ test("összetett feliratok: csoportok · mentén, több sapka", () => {
   assert.equal(button(k, "left"), true);
   assert.match(k, />Esc</);
   assert.equal(caps(keyIcon("Shift")), 1);
+  assert.match(
+    keyIcon("Shift"),
+    /class="cap long"/,
+    "hosszú név kisebb betűvel",
+  );
+  assert.doesNotMatch(keyIcon("E"), /long/);
 });
 
 test("nem billentyű (pl. Célkereszt, Kék nyíl): szöveg marad", () => {

@@ -19,7 +19,9 @@ const isKey = (t) => [...t].length == 1 || NAMED.has(t);
 const esc = (t) =>
   t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-const cap = (t) => `<kbd class="cap">${esc(t)}</kbd>`;
+// a többbetűs név (Shift, Esc) kisebb betűvel fér el az egyforma sapkában
+const cap = (t) =>
+  `<kbd class="cap${[...t].length > 1 ? " long" : ""}">${esc(t)}</kbd>`;
 // Nyomva tartás: a sapka köré rajzolt nyitott körív (r = 10, középpont 12;12)
 // a bal pontból (2;12) órairányban a bal alsó pontig, nyílheggyel a végén.
 const hold = (t) =>
