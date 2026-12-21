@@ -344,6 +344,9 @@ export function take(i) {
   transfer(kind, index, 0, 1);
   equip(kind, index);
 }
+// Engedett kábelvégpárok (indulás → cél): KP oszlopra vagy aknára, oszlop és
+// akna egymásra vagy házra. A planner.js allowed függvénye ezt követi.
+export const CABLE_PAIRS = ["KO", "KA", "OO", "OA", "AO", "AA", "OH", "AH"];
 export function act() {
   if (G.ride || !G.near) return;
   ensureInventory();
@@ -366,12 +369,7 @@ export function act() {
       G.start = n.id;
       say("Első vég rögzítve. X: lehelyezés megszakítása.");
     } else {
-      if (
-        !["KO", "OO", "OA", "AO", "AA", "OH", "AH"].includes(
-          node(G.start).t + n.t,
-        ) ||
-        incoming(n).length
-      )
+      if (!CABLE_PAIRS.includes(node(G.start).t + n.t) || incoming(n).length)
         return say("Másik, szabad végpontot válassz.");
       if (!G.g.carried.cables[G.g.tool])
         return say("Nincs kiválasztott kábel az inventoriban.");
@@ -434,9 +432,7 @@ export function actLabel(n) {
       return n.t == "H" || (n.t != "K" && !incoming(n).length)
         ? "Itt nem használható"
         : "Kábel indítása";
-    return ["KO", "OO", "OA", "AO", "AA", "OH", "AH"].includes(
-      node(G.start).t + n.t,
-    ) && !incoming(n).length
+    return CABLE_PAIRS.includes(node(G.start).t + n.t) && !incoming(n).length
       ? "Kábel rögzítése"
       : "Itt nem használható";
   }
