@@ -6,25 +6,33 @@ import { hintText, planCost, usedTotals } from "./planner.js";
 import { sizes } from "./state.js";
 import { winterOn } from "./winter.js";
 
+const THEMES = [
+  ["auto", "Automatikus"],
+  ["on", "Mindig karácsony"],
+  ["off", "Soha"],
+];
+// O menü: csak a beállítások (hangerő, téma), az új játék és a bezárás; a
+// játék leírása az Útmutatóban (guide.js, U) van.
 export function menu() {
   G.view = "menu";
+  const themes = THEMES.map(([v, t]) =>
+    btn(t, "setTheme", v).replace(
+      "<button",
+      '<button class="opt" aria-pressed="' + (G.theme == v) + '"',
+    ),
+  ).join("");
   panel(
-    "Terepszolgálat",
-    "<p>Izometrikus nézetben gyalog a W/A/S/D a képernyőhöz képest fel, balra, le és jobbra visz, a szerelő a haladás irányába fordul. FPS-ben W/S előre és hátra, A/D oldalazás. Gyalog a Shift lenyomva tartásával futsz. Járműben W/S gáz és fék, A/D kormányzás. Az autó fokozatosan gyorsul és fékez, állva nem fordul; kiszállás előtt állj meg. FPS-ben kattints a pályára az egér rögzítéséhez, Esc feloldja; nyitott panelnél vagy térképnél az Esc csak bezárja azt, és a rögzítés magától visszaáll. K teljes képernyő (ki és be, az ikonsorból is): benne az egér mozgása nyers, az operációs rendszer gyorsítása nélkül; Chrome-ban és Edge-ben a rövid Esc a játéké (panelt zár, az egér rögzítve marad), az egeret és a teljes képernyőt a nyomva tartott Esc engedi el. Firefoxban és Safariban az Esc a megszokott módon kilép. F beszállás vagy kiszállás. Az autó mögött B nyitja vagy zárja a hátsó ajtót. FPS-ben nézz egy tárolóra és E-vel válassz, izometrikus nézetben a teljes raktárpanel nyílik meg. I az inventori. Az E nyomva tartása gyorsmenüt (radiális menüt) nyit: benne a kézbe vehető kábelek és a kötődoboz, a kéz ürítése és a közeli pont funkciói (kezelés, kötéstálca, kábeltörlés, doboz leszerelése); egérmozgással vagy WASD-vel választasz, kattintással vagy E-vel veszed, Esc bezárja. V kamera. Izometrikus nézetben ← → negyed fordulat áttűnéssel, középső egérgombbal húzva szabad forgatás; bal gombbal húzással körülnézhetsz, a nézet pár másodperc múlva visszatér; görgő vagy + / − / 0 nagyítás. FPS-ben a nyilakkal is nézelődhetsz. M térkép. H a jobb alsó sarokban a helyzethez illő billentyűket mutató súgót kapcsolja ki és be, O ezt a menüt nyitja. Az alsó sávban és a súgóban a billentyűk ikonként látszanak: betűs billentyűsapka, nyomva tartásnál körülötte nyitott, körbefutó nyíl, egérnél a használt gomb telített. N némítja a hangot, a hangerőt lent állíthatod. A nézetváltás, a hang, a súgó, a térkép és a teljes képernyő a jobb felső ikonsorból is kapcsolható; a játék üzenetei felül középen jelennek meg, a kézben levő eszköz bal felül, a pontszám alatt látszik. Decemberben karácsonyi a település (hó, lábnyomok, varjak, a főtéren karácsonyfa, árusok és sok járókelő, a jeles légkábeleken színes izzók, és időnként átrepül a télapó szánja); lent a Témánál ez állandóra be- vagy kikapcsolható, a játékmenet nem változik.</p><p>A nyitott raktérből vegyél fel kábelt, majd I-vel válaszd ki. E a KP központnál és E egy oszlopnál vagy aknánál. X vagy az inventori megszakításgombja visszavonja az első rögzítést, a kábel megmarad. Betáplált aknából másik szabad aknába is építhetsz; a fedélen sárga jel mutatja a föld alatti kábel irányát. A kötődobozt is az inventoriból választod, E-vel szereled fel. Egy további kábellel érd el a házat: a házra automatikusan lakáselosztó doboz kerül, a kábel 1–N. szála az 1–N. lakásé. Aztán T az oszlopnál, és köss a bekötőkábel első szálaira. A kattintás a kézben levő eszközt használja, az E kézben levő eszközzel a pont kezelését nyitja (jel, kábelek, törlés, javítás); az alsó sáv kiírja, mit csinál. A kötéstálcában az inventoriban lévő PLC vagy FBT osztó szálhoz illeszthető; legfeljebb két szint építhető. Javításhoz és kábeltörléshez nyomj E-t a pontnál: a fejléc mutatja, van-e jel, és ikonnal nyitja a kötéstálcát; a kábellistában minden kábel típusikonnal és iránnyal (honnan → hova) szerepel, a kuka ikon megerősítés után törli a kábelt, és mindkét végén megszünteti a szálkötéseit.</p>" +
-      `<hr><label>Hangerő <input type=range min=0 max=100 step=5 value=${Math.round(G.sound.vol * 100)} data-change=setVolume></label> ${G.sound.muted ? "(némítva, N)" : "(N némít)"}` +
-      `<br><label>Téma <select data-change=setTheme>${[
-        ["auto", "Automatikus (decemberben karácsony)"],
-        ["on", "Mindig karácsony"],
-        ["off", "Soha"],
-      ]
-        .map(
-          ([v, t]) =>
-            `<option value=${v}${G.theme == v ? " selected" : ""}>${t}</option>`,
-        )
-        .join("")}</select></label> ${winterOn() ? "(most havas)" : ""}` +
-      "<hr>" +
+    "Menü",
+    '<div class="menu">' +
+      `<label class="row"><span>Hangerő</span><input type=range min=0 max=100 step=5 value=${Math.round(G.sound.vol * 100)} data-change=setVolume aria-label="Hangerő"> <small>${G.sound.muted ? "némítva (N)" : "N némít"}</small></label>` +
+      '<div class="row"><span>Téma</span><div class="opts" role="group" aria-label="Téma">' +
+      themes +
+      "</div></div>" +
+      `<p class="note">${G.theme == "auto" ? "Decemberben karácsonyi a település." : G.theme == "on" ? "Mindig karácsonyi a település." : "Nincs karácsonyi díszítés."}${winterOn() ? " Most havas." : ""}</p>` +
+      '<div class="menu-actions">' +
       btn("Új játék…", "toStart") +
-      " <small>a kezdőképernyőn választhatsz szintet</small>",
+      btn("Bezárás", "hide") +
+      "</div></div>",
   );
 }
 

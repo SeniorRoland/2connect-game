@@ -1,5 +1,7 @@
 import { zoomStep } from "./camera.js";
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
+import "@fontsource/patrick-hand/latin.css";
+import "@fontsource/patrick-hand/latin-ext.css";
 import "./style.css";
 import * as THREE from "three";
 import { G } from "./state.js";
@@ -30,6 +32,7 @@ import * as trayModule from "./tray.js";
 import * as tray3dModule from "./tray3d.js";
 import * as tray3dLayoutModule from "./tray3dlayout.js";
 import * as menuModule from "./menu.js";
+import * as guideModule from "./guide.js";
 import * as keyboardModule from "./keyboard.js";
 import * as pointerModule from "./pointer.js";
 import * as fullscreenModule from "./fullscreen.js";
@@ -135,6 +138,7 @@ window.__game = Object.assign(
   tray3dModule,
   tray3dLayoutModule,
   menuModule,
+  guideModule,
   keyboardModule,
   pointerModule,
   fullscreenModule,

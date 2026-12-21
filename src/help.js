@@ -87,7 +87,8 @@ export function helpEntries(s) {
   out.push(
     ["M", "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],
-    ["O", "menü, útmutató, új játék"],
+    ["U", "útmutató"],
+    ["O", "menü: hang, téma, új játék"],
   );
   if (s.fsSupported)
     out.push([

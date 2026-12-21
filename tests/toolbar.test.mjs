@@ -13,13 +13,14 @@ const base = { mode: 1, view: "play", muted: false, helpOn: true, ride: false };
 const by = (s, action) =>
   toolbarButtons({ ...base, ...s }).find((b) => b.action == action);
 
-test("négy ikon a megadott sorrendben, billentyűvel, regisztrált művelettel", () => {
+test("öt ikon a megadott sorrendben, billentyűvel, regisztrált művelettel", () => {
   const list = toolbarButtons(base);
   assert.deepEqual(
     list.map((b) => [b.action, b.key]),
     [
       ["switchView", "V"],
       ["toggleSound", "N"],
+      ["guide", "U"],
       ["toggleHelpButton", "H"],
       ["toggleMap", "M"],
     ],
@@ -41,6 +42,10 @@ test("az ikonok állapota: célnézet, némítás, súgó és térkép", () => {
   assert.equal(by({ view: "map" }, "toggleMap").pressed, true);
   assert.equal(by({ view: "map" }, "switchView").disabled, true);
   assert.equal(by({ ride: true }, "switchView").disabled, false);
+  assert.equal(by({}, "guide").disabled, false);
+  assert.equal(by({ view: "map" }, "guide").disabled, true);
+  assert.equal(by({ view: "guide" }, "guide").pressed, true);
+  assert.match(by({}, "guide").label, /^Útmutató · U$/);
 });
 test("nézetváltás és térkép a billentyűkkel azonos szabállyal", () => {
   Object.assign(G, { mode: 1, view: "play", keys: { w: true } });
@@ -68,9 +73,9 @@ test("üzenet csak a lejáratig látszik", () => {
 
 test("teljes képernyő: ötödik ikon (K) csak támogató böngészőben", () => {
   assert.equal(by({}, "toggleFullscreen"), undefined);
-  assert.equal(toolbarButtons({ ...base, fsSupported: false }).length, 4);
+  assert.equal(toolbarButtons({ ...base, fsSupported: false }).length, 5);
   const on = toolbarButtons({ ...base, fsSupported: true });
-  assert.equal(on.length, 5);
+  assert.equal(on.length, 6);
   const fs = by({ fsSupported: true }, "toggleFullscreen");
   assert.equal(fs.key, "K");
   assert.equal(fs.label, "Teljes képernyő · K");

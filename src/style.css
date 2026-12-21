@@ -1,8 +1,14 @@
+/* Alap betűtípus a testvérprojekt (Petike a parkban) mintájára: Patrick Hand
+   (OFL-1.1, @fontsource, helyben kiszolgálva). Kicsit nagyobb méret, mert a
+   kézírásos betű kisebbnek hat. */
+:root {
+  --font: "Patrick Hand", system-ui, sans-serif;
+}
 body {
   margin: 0;
   background: #11263a;
   color: white;
-  font: 15px system-ui;
+  font: 17px var(--font);
 }
 canvas,
 svg {
@@ -39,7 +45,7 @@ h2 {
   color: #65efc5;
 }
 strong {
-  font: bold italic 22px Arial;
+  font: 26px var(--font);
   margin-right: 18px;
 }
 aside {
@@ -55,7 +61,7 @@ aside {
   height: fit-content;
   max-height: calc(100% - 96px);
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: 16px;
   overflow: auto;
   border: 1px solid #789;
 }
@@ -91,7 +97,7 @@ button {
   padding: 10px;
   margin: 4px;
   cursor: pointer;
-  font: bold 14px system-ui;
+  font: 16px var(--font);
 }
 button:hover,
 .on {
@@ -391,7 +397,7 @@ footer,
   padding: 9px 14px;
   border-radius: 12px;
   background: #102338d9;
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.45;
   pointer-events: none;
 }
@@ -1477,7 +1483,7 @@ aside.compact > button {
 #radial text {
   fill: #fff;
   text-anchor: middle;
-  font: 12px system-ui;
+  font: 14px var(--font);
 }
 #radial .glyph {
   font-size: 24px;
@@ -1606,4 +1612,98 @@ aside input {
   .stores {
     grid-template-columns: 1fr;
   }
+}
+/* Útmutató (guide.js): tömör szöveg, billentyűcsoportok két oszlopban. */
+aside.guide {
+  width: min(720px, calc(100vw - 24px));
+  max-width: none;
+}
+.guide h3 {
+  margin: 12px 0 4px;
+  color: #65efc5;
+  font-size: 16px;
+}
+.guide p,
+.guide ol {
+  margin: 4px 0;
+  line-height: 1.4;
+}
+.guide ol {
+  padding-left: 22px;
+}
+.guide-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 4px 18px;
+}
+.guide-keys h4 {
+  margin: 8px 0 2px;
+  color: #bad0e3;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.guide-keys dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 0;
+}
+.guide-keys dt {
+  justify-self: end;
+}
+.guide-keys dd {
+  margin: 0;
+}
+/* O menü: hangerő, téma opciógombokkal, új játék, bezárás. */
+.menu .row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+.menu .row > span {
+  min-width: 72px;
+  font-weight: bold;
+}
+.menu .opts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid #789;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.menu .opts .opt {
+  margin: 0;
+  padding: 7px 12px;
+  background: transparent;
+  border-color: transparent;
+}
+.menu .opts .opt:hover {
+  background: #26435e;
+  color: white;
+}
+.menu .opts .opt[aria-pressed="true"] {
+  background: #63edcc;
+  color: #102338;
+  box-shadow: inset 0 0 0 2px #102338;
+}
+.menu .opts .opt[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.menu .note {
+  margin: 2px 0 10px 84px;
+  color: #bad0e3;
+}
+.menu .menu-actions {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #789;
+  padding-top: 8px;
+}
+.menu .menu-actions button {
+  margin: 0;
 }
