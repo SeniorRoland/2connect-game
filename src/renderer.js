@@ -9,6 +9,7 @@ import {
   roadHalf,
   roads,
   shoulderHalf,
+  GIANT,
 } from "./town.js";
 import { pitMarks, wallPoint } from "./drop.js";
 import {
@@ -31,7 +32,9 @@ import {
   sin,
   world3,
 } from "./runtime.js";
-import { cottage, garden, grass, grassPoints } from "./scenery.js";
+import { cottage, grass, grassPoints, tree, treeHeight } from "./scenery.js";
+// Ennél közelebbi fa részletes, a távolabbi kevés kockából áll.
+const TREE_DETAIL = 6.5;
 import { groundH, isNewTown } from "./terrain.js";
 import { roofTint, snowTint } from "./winter.js";
 import { sightBlocked, sightBlockedRound } from "./occlusion.js";
@@ -544,13 +547,18 @@ export function scene() {
       grass(x, y, variant);
     }
   G.lift = 0;
-  G.g.trees.forEach(([x, y, k], i) => {
+  G.g.trees.forEach(([x, y, k, kind], i) => {
+    const h = treeHeight(k, kind);
     if (newTown) {
-      if (!near(x, y, 0.4 + k, 16)) return;
+      if (!near(x, y, 0.4 + h, 16)) return;
       G.lift = groundH(x, y);
     }
-    G.fading = blocks(x, y, 0.4, k * 1.1);
-    garden(x, y, k, i);
+    G.fading =
+      kind == null
+        ? blocks(x, y, 0.4, k * 1.1)
+        : blocks(x, y, kind == GIANT ? 0.7 : 0.4, h * 1.3);
+    // távolabb egyszerűbb fa (a kockakeret miatt)
+    tree(x, y, k, i, kind, hypot(x - G.me.x, y - G.me.y) > TREE_DETAIL);
     G.fading = false;
     G.lift = 0;
   });
