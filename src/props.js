@@ -907,6 +907,63 @@ function stall(m, p) {
   if (G.me && G.project && Math.hypot(G.me.x - p.x, G.me.y - p.y) < STALL_LABEL)
     tag(p, groundH(p.x, p.y) + 0.62, STALL_TEXT[p.goods], "#8c2b2b", true);
 }
+// Téli szökőkút: víz helyett hóval teli medence, havas perem, égősor a
+// peremen, a felső medencén és az oszlop körül, a csúcson masnis fenyőcsokor.
+const STONE = 0xc9c2b4,
+  BOW = 0xc8202a;
+function winterFountain(m, p) {
+  const g = glowAt(p.x, p.y, p.a),
+    on = lit(),
+    t = (G.last || 0) / 1000,
+    bulb = (u, v, z, k) =>
+      (on && Math.sin(t * 1.6 + k * 1.3) > -0.7 ? g : m)(
+        u,
+        v,
+        z,
+        0.011,
+        0.011,
+        0.02,
+        BULBS[k % 4],
+      );
+  for (let k = 0; k < 8; k++) {
+    const seg = modelAt(p.x, p.y, (k * Math.PI) / 4);
+    seg(0.56, 0, 0, 0.05, 0.235, 0.14, STONE);
+    seg(0.56, 0, 0.14, 0.045, 0.23, 0.018, ROOF_SNOW[0]);
+  }
+  // hóval teli medence (a nyári víz helyén, kerek lap keskeny sávokból)
+  for (let yc = -0.535; yc < 0.56; yc += 0.05)
+    m(0, yc, 0.01, Math.sqrt(0.56 ** 2 - yc ** 2), 0.025, 0.075, ROOF_SNOW[0]);
+  m(0, 0, 0, 0.09, 0.09, 0.32, STONE);
+  for (const r of [0, Math.PI / 4]) {
+    modelAt(p.x, p.y, r)(0, 0, 0.3, 0.2, 0.2, 0.04, STONE);
+    modelAt(p.x, p.y, r)(0, 0, 0.34, 0.185, 0.185, 0.015, ROOF_SNOW[1]);
+  }
+  m(0, 0, 0.34, 0.05, 0.05, 0.12, STONE);
+  // égősor: a perem körül, a felső medence szélén, az oszlopon spirálban
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * 2 * Math.PI;
+    bulb(Math.cos(a) * 0.61, Math.sin(a) * 0.61, 0.13, k);
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * 2 * Math.PI + 0.2;
+    bulb(Math.cos(a) * 0.205, Math.sin(a) * 0.205, 0.31, k + 1);
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = k * 1.9;
+    bulb(Math.cos(a) * 0.095, Math.sin(a) * 0.095, 0.05 + k * 0.042, k + 2);
+  }
+  // fenyőcsokor a csúcson, elöl piros masni, két aranygömb
+  m(0, 0, 0.46, 0.075, 0.075, 0.05, PINE[0]);
+  m(0, 0, 0.5, 0.06, 0.06, 0.05, PINE[1]);
+  m(0, 0, 0.55, 0.035, 0.035, 0.05, PINE[0]);
+  m(0, 0, 0.6, 0.015, 0.015, 0.03, PINE[1]);
+  for (const s of [-1, 1]) {
+    m(s * 0.028, -0.078, 0.475, 0.022, 0.008, 0.02, BOW);
+    m(s * 0.016, -0.078, 0.43, 0.008, 0.008, 0.04, BOW);
+    m(s * 0.05, 0.03 * s, 0.5, 0.012, 0.012, 0.022, 0xe2b53c);
+  }
+  m(0, -0.08, 0.475, 0.01, 0.01, 0.02, BOW);
+}
 const models = {
   xmastree,
   stall,
@@ -971,6 +1028,7 @@ const models = {
     m(0, -0.78, 2.74, 0.06, 0.012, 0.014, gold);
   },
   fountain(m, p) {
+    if (winterOn()) return winterFountain(m, p);
     const stone = 0xc9c2b4;
     for (let k = 0; k < 8; k++)
       modelAt(p.x, p.y, (k * Math.PI) / 4)(

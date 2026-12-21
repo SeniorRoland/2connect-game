@@ -328,6 +328,7 @@ export function stepTraffic(dt) {
 export function stepBirds(dt) {
   const threat = G.ride ? G.van : G.me;
   for (const b of G.birds) {
+    if (b.kind != "crow" && winterOn()) continue; // télen nincs galamb
     const crow = b.kind == "crow",
       reach = crow
         ? G.ride
@@ -394,7 +395,8 @@ const JET = 0.46,
   POOL = 0.1;
 let jetClock = 0;
 export function stepFountains(dt) {
-  const near = fountains().filter((f) => dist(f, G.me) < 12);
+  // télen a szökőkút nem működik (havas, díszített medence)
+  const near = winterOn() ? [] : fountains().filter((f) => dist(f, G.me) < 12);
   // messziről érkezve nem pótolja a kimaradt cseppeket
   jetClock = Math.max(-0.1, jetClock - dt);
   while (jetClock < 0 && near.length) {
@@ -450,6 +452,7 @@ export function drawAmbient(near, t) {
   if (ambientMap !== G.g) return; // még az előző térkép szereplői
   for (const [i, b] of G.birds.entries()) {
     if (!near(b.x, b.y, 0.2)) continue;
+    if (b.kind != "crow" && winterOn()) continue; // télen nincs galamb
     G.lift = groundH(b.x, b.y) + b.z;
     // a valós méretnél kicsit nagyobb, hogy felülről is látszódjon; a varjú
     // nagyobb, fekete, és csipegetés közben ugrál

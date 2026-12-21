@@ -261,7 +261,7 @@ export function audioTick(dt) {
     ...fountains().map((f) => dist(f, here)),
   );
   fountainGain.gain.setTargetAtTime(
-    0.35 * distanceGain(nearFountain, 4),
+    winterOn() ? 0 : 0.35 * distanceGain(nearFountain, 4),
     t,
     0.3,
   );

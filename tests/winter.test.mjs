@@ -312,3 +312,46 @@ test("főtér: télen jóval több járókelő (vásárlók, sétálók a fenyő
   assert.ok(G.people.filter((o) => !o.kind).length <= P.MAX_HUMANS);
   G.theme = "off";
 });
+
+test("szökőkút: télen víz és csepp nélkül, havasan, égősorral és masnis fenyőcsokorral", async () => {
+  const town = await import("../src/town.js");
+  const { drawProps } = await import("../src/props.js");
+  const { glowHooks } = await import("../src/streetlights.js");
+  const { stepFountains, fountains } = await import("../src/ambient.js");
+  const { ROOF_SNOW } = await import("../src/winter.js");
+  const WATER = [0x5aaed0, 0xbfe6f5, 0xa9dbef];
+  town.fresh(8);
+  const f = fountains()[0];
+  G.me = { ...G.me, x: f.x + 1, y: f.y };
+  const onlyFountain = (x, y) => Math.hypot(x - f.x, y - f.y) < 0.8;
+  G.theme = "off";
+  let c = await colorsOf(() => drawProps(onlyFountain));
+  assert.ok(
+    WATER.every((w) => c.has(w)),
+    "nyáron víz",
+  );
+  G.theme = "on";
+  G.lamps = 1;
+  const glows = [];
+  glowHooks.glow = (...a) => glows.push(a);
+  try {
+    c = await colorsOf(() => drawProps(onlyFountain));
+  } finally {
+    delete glowHooks.glow;
+  }
+  assert.ok(!WATER.some((w) => c.has(w)), "télen nincs víz");
+  assert.ok(c.has(ROOF_SNOW[0]), "havas medence");
+  assert.ok(c.has(0x2f6b3a) && c.has(0xc8202a), "fenyőcsokor, piros masni");
+  assert.ok(
+    glows.filter(([x, y]) => onlyFountain(x, y)).length >= 16,
+    "égősor este világít",
+  );
+  G.drops = [];
+  stepFountains(0.5);
+  assert.equal(G.drops.length, 0, "télen nincs csepp");
+  G.theme = "off";
+  stepFountains(0.5);
+  assert.ok(G.drops.length > 0);
+  G.drops = [];
+  G.lamps = 0;
+});
