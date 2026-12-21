@@ -259,3 +259,48 @@ test("a készlet a terv + tartalék", () => {
     assert.deepEqual(G.g.splitFBT, [spare, spare, spare], level + " FBT");
   }
 });
+
+// Fák fajtával: [x, y, méret, fajta]; 0 lombos, 1 kis, 2 közepes, 3 óriásfenyő.
+test("több fa, különböző méretű fenyők és egyetlen óriásfenyő", () => {
+  town.fresh(8);
+  const trees = G.g.trees,
+    kind = (k) => trees.filter((t) => t[3] == k);
+  assert.ok(trees.length >= 140, String(trees.length));
+  assert.ok(kind(0).length > 30, "lombos");
+  assert.ok(kind(1).length > 10, "kis fenyő");
+  assert.ok(kind(2).length > 10, "közepes fenyő");
+  assert.equal(kind(3).length, 1, "óriásfenyő");
+  assert.equal(G.g.treeLayout, 2);
+  const [gx, gy] = kind(3)[0];
+  for (const [x, y, , k] of trees)
+    if (k != 3) assert.ok(Math.hypot(x - gx, y - gy) >= 1.2, "az óriás körül");
+  for (const lot of LAYOUT.lots)
+    assert.ok(Math.abs(gx - lot.x) >= 1.4 || Math.abs(gy - lot.y) >= 1.4);
+});
+
+test("régi (treeLayout 1) mentés: a régi fák megmaradnak, fajtát kapnak, újak jönnek", async () => {
+  const old = JSON.parse(
+    (await import("node:fs")).readFileSync(
+      new URL("./fixtures/field3-noplan.json", import.meta.url),
+      "utf8",
+    ),
+  ).g;
+  assert.equal(old.treeLayout, 1);
+  const before = old.trees.map((t) => t.slice());
+  assert.ok(before.every((t) => t.length == 3));
+  town.fresh(8);
+  G.g = old;
+  town.upgradeTown();
+  town.applyGeometry();
+  town.upgradeTrees();
+  assert.equal(G.g.treeLayout, 2);
+  const kept = G.g.trees.slice(0, before.length);
+  before.forEach(([x, y, k], i) => {
+    assert.deepEqual(kept[i].slice(0, 3), [x, y, k]);
+    assert.equal(kept[i][3], i % 3 == 0 ? 2 : 0, "a régi rajz fajtája");
+  });
+  assert.ok(G.g.trees.length > before.length + 40);
+  assert.equal(G.g.trees.filter((t) => t[3] == 3).length, 1);
+  town.upgradeTrees(); // másodszor nem ültet
+  assert.equal(G.g.trees.filter((t) => t[3] == 3).length, 1);
+});

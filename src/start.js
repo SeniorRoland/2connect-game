@@ -5,7 +5,7 @@ import { VAN } from "./van.js";
 import {
   LEVELS,
   applyGeometry,
-  cleanTrees,
+  upgradeTrees,
   freshLevel,
   mapHalf,
   plantTrees,
@@ -130,8 +130,8 @@ export function loadSaved(json) {
     let oldGeometry = (G.g.townGeometry || 1) < 2;
     upgradeTown();
     applyGeometry();
-    if (G.g.treeLayout != 1) plantTrees();
-    else cleanTrees();
+    if (!G.g.treeLayout) plantTrees();
+    else upgradeTrees(); // régi mentés: fajta és új fák (town.js)
     for (let [p, radius] of oldGeometry
       ? [
           [G.me, 0.41],
