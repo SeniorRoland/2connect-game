@@ -24,8 +24,8 @@ export function panel(title, body, head = "") {
   closePanelView();
   G.keys = {};
   ui.hidden = false;
-  // a szélesebb (szálkötés) és a kompakt (inventori) panelt a hívó kéri
-  ui.classList?.remove("wide", "compact");
+  // a szélesebb (szálkötés), a raktér (stock) és a kompakt (inventori) panelt a hívó kéri
+  ui.classList?.remove("wide", "compact", "stock", "confirm");
   // Ragadós fejléc: görgetéskor is látszik a cím és a bezárógomb.
   ui.innerHTML =
     '<div class="panel-head"><h2>' +
@@ -232,7 +232,7 @@ export function inventory(section = G.cargoSection) {
       "</div>" +
       btn("Inventori megtekintése · I", "showCarried"),
   );
-  ui.classList?.add("wide");
+  ui.classList?.add("stock");
 }
 // Inventori (I), illetve kézbe vétel egy pontnál (`n`): üres kézzel a
 // lerakási művelet ide vezet, és innen kell egy elemet kézbe venni.
@@ -651,6 +651,7 @@ export function askUnbox() {
       withAttrs(btn("Leszerelés", "unbox"), 'class="danger"') +
       btn("Mégse", "inspectSel"),
   );
+  ui.classList?.add("confirm");
 }
 export function unbox() {
   const n = node(G.sel);
@@ -693,6 +694,7 @@ export function askCut(id) {
       withAttrs(btn("Törlés", "cut", e.id), 'class="danger"') +
       btn("Mégse", "inspectSel"),
   );
+  ui.classList?.add("confirm");
 }
 export function inspectSel() {
   const n = node(G.sel);
