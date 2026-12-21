@@ -102,6 +102,8 @@ function layoutBlocks(x, y) {
     )
   );
 }
+// A KP előtti fa nélküli sáv: nyugatra ennyi, észak–dél irányban ± ennyi.
+const KP_FRONT = [1.7, 1.3];
 export function treeAllowed(x, y, existing = G.g.trees) {
   let newTown = isNewTown();
   if (
@@ -116,6 +118,16 @@ export function treeAllowed(x, y, existing = G.g.trees) {
       dy = y - n.y;
     if (n.t == "H" || n.t == "K") {
       if (Math.abs(dx) < 0.65 && Math.abs(dy) < 0.65) return false;
+      // a KP eleje (nyugati, az út és a kezdőpont felőli ajtaja) előtt szabad
+      // a kilátás: ott nem áll fa (a régi mentésből a cleanTrees veszi ki)
+      if (
+        n.t == "K" &&
+        newTown &&
+        dx > -KP_FRONT[0] &&
+        dx < 0 &&
+        Math.abs(dy) < KP_FRONT[1]
+      )
+        return false;
       if (n.t == "H" && !newTown) {
         let a = ((+n.id.slice(1) % 4) * Math.PI) / 2,
           u = dx * Math.cos(a) + dy * Math.sin(a),

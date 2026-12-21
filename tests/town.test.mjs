@@ -304,3 +304,26 @@ test("régi (treeLayout 1) mentés: a régi fák megmaradnak, fajtát kapnak, ú
   town.upgradeTrees(); // másodszor nem ültet
   assert.equal(G.g.trees.filter((t) => t[3] == 3).length, 1);
 });
+
+test("a KP előtt (az út felőli oldalán) nem áll fa, a régi mentésből is kikerül", async () => {
+  const town = await import("../src/town.js");
+  const { LAYOUT } = await import("../src/layout.js");
+  town.fresh(8);
+  const [hx, hy] = LAYOUT.hub;
+  for (const [dx, dy] of [
+    [-0.6, -1.0],
+    [-1.2, 0],
+    [-0.9, 1.1],
+  ])
+    assert.equal(town.treeAllowed(hx + dx, hy + dy, []), false, `${dx};${dy}`);
+  assert.ok(
+    G.g.trees.every(
+      ([x, y]) => !(x > hx - 1.7 && x < hx && Math.abs(y - hy) < 1.3),
+    ),
+  );
+  G.g.trees.push([hx - 0.6, hy - 1.0, 0.8, 0]);
+  town.cleanTrees();
+  assert.ok(!G.g.trees.some(([x, y]) => x == hx - 0.6 && y == hy - 1.0));
+  // máshol, a KP-tól távolabb továbbra is lehet fa
+  assert.ok(G.g.trees.some(([x, y]) => Math.hypot(x - hx, y - hy) < 4));
+});
