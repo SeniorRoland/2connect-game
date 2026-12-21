@@ -45,13 +45,43 @@ strong {
 aside {
   /* a panel az alsó sáv (footer) fölött: a húzás célja ne kerüljön alá */
   z-index: 2;
-  inset: 6% max(6%, (100% - 930px)/2);
+  /* kompakt: középen, a tartalomhoz igazodó méretű, de sosem lóg ki a képből */
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: min(320px, calc(100vw - 24px));
+  max-width: min(620px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100% - 96px);
+  padding: 10px 14px;
+  font-size: 14px;
   overflow: auto;
   border: 1px solid #789;
 }
 /* szálkötés: szélesebb panel, több hely a két kábel között */
 aside.wide {
   inset: 4% max(3%, (100% - 1500px)/2);
+  margin: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: auto;
+  max-height: none;
+}
+/* megerősítő ablak (kábeltörlés, doboz leszerelése): keskeny kártya */
+aside.confirm {
+  max-width: min(460px, calc(100vw - 24px));
+}
+/* raktér és inventori: két oszlop slot, rögzített (de képernyőhöz szűkülő) szélesség */
+aside.stock {
+  width: min(760px, calc(100vw - 24px));
+  max-width: none;
+}
+@media (max-height: 520px) {
+  aside {
+    max-height: calc(100% - 24px);
+  }
 }
 button {
   background: #26435e;
@@ -321,25 +351,27 @@ footer,
 /* Panelfejléc: görgetéskor is látszik a cím és a bezárógomb (×). */
 .panel-head {
   position: sticky;
-  top: -14px;
+  top: -10px;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: -14px -20px 10px;
-  padding: 10px 14px 8px 20px;
+  gap: 10px;
+  margin: -10px -14px 8px;
+  padding: 6px 8px 6px 14px;
   background: #102338;
   border-bottom: 1px solid #789;
 }
 .panel-head h2 {
   margin: 0;
+  font-size: 18px;
 }
 .panel-head button {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
   padding: 0;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
 }
 .sr {
@@ -1348,7 +1380,8 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
 /* Kompakt inventori (I): keskeny panel jobbra, kijelölés és kézben levő elem. */
 aside.compact {
   inset: 70px 16px auto auto;
-  width: 270px;
+  width: 300px;
+  min-width: 0;
   max-height: calc(100% - 150px);
   padding: 10px 14px;
   overflow-x: hidden;
@@ -1465,4 +1498,112 @@ aside.compact > button {
 #radial .center-sub {
   fill: #b9c8d6;
   font-size: 11px;
+}
+
+/* Kompakt panelek: kisebb belső margó, sortáv és gombok; a szöveg legalább
+   13 px, az apró (mellék)szöveg legalább 11 px. */
+aside p {
+  margin: 6px 0;
+  line-height: 1.4;
+}
+aside button {
+  margin: 3px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+aside hr {
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid #ffffff26;
+}
+aside small {
+  font-size: 12px;
+}
+aside table {
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-size: 13px;
+}
+aside th,
+aside td {
+  padding: 3px 8px;
+  text-align: left;
+  border-bottom: 1px solid #ffffff1a;
+}
+aside ul,
+aside ol {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+aside select,
+aside input {
+  font-size: 13px;
+}
+.node-head {
+  gap: 6px;
+}
+.node-head .signal {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.node-head .icon-btn,
+.cable-row .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+.node-head .icon-btn svg,
+.cable-row .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.cable-row {
+  gap: 6px;
+  padding: 2px 0;
+}
+.cable-row > svg {
+  width: 26px;
+  height: 26px;
+}
+.panel-head .tray-toolbar .icon-btn {
+  height: 30px;
+  padding: 4px 7px;
+}
+.panel-head .tray-toolbar .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.panel-head .view-toggle button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+/* a kezdőképernyő megerősítő ablaka (új játék) keskeny kártya */
+.start-card.confirm {
+  width: min(440px, 100%);
+  padding: 14px 18px;
+}
+.start-card.confirm h2 {
+  margin: 0 0 6px;
+}
+.start-card.confirm p {
+  margin: 6px 0 10px;
+  line-height: 1.4;
+}
+.start-card.confirm button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+/* keskeny képernyőn a fejléc tördel (a bezárógomb ne kerüljön a képen kívülre),
+   a raktér két tárolója egymás alá kerül */
+@media (max-width: 560px) {
+  .panel-head {
+    flex-wrap: wrap;
+  }
+  .panel-head h2 {
+    flex: 1 1 60%;
+    font-size: 16px;
+  }
+  .stores {
+    grid-template-columns: 1fr;
+  }
 }
