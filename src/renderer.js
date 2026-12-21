@@ -47,6 +47,7 @@ import {
   drawProps,
   drawTerrain,
   FAR,
+  treeTopBadge,
 } from "./props.js";
 import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
@@ -698,6 +699,9 @@ export function scene() {
       );
     G.fading = false;
   }
+  // a főtéri karácsonyfa csúcsán is ott forog a „one” érme (télen)
+  const top = treeTopBadge();
+  if (top && near(top.x, top.y, 1.5)) badges.push(top);
   drawBadges(badges, G.last / 1000);
   function model(p, a) {
     return (x, y, h, w, b, l, k) =>

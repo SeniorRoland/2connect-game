@@ -25,8 +25,20 @@ test("az ikon lassan forog és ritmusosan fel-le lebeg", () => {
   const turn = b.spin - a.spin;
   assert.ok(turn > 0.3 && turn < 2, `forgás 1 mp alatt: ${turn}`);
   const bobs = Array.from({ length: 200 }, (_, i) => B.badgePose(i / 50).bob);
-  assert.ok(Math.max(...bobs) > B.BOB * 0.95 && Math.min(...bobs) < -B.BOB * 0.95);
+  assert.ok(
+    Math.max(...bobs) > B.BOB * 0.95 && Math.min(...bobs) < -B.BOB * 0.95,
+  );
   assert.ok(Math.max(...bobs.map(Math.abs)) <= B.BOB + 1e-9);
   // periodikus: egy ütem múlva ugyanott
-  assert.ok(Math.abs(B.badgePose(0.3).bob - B.badgePose(0.3 + B.BOB_PERIOD).bob) < 1e-9);
+  assert.ok(
+    Math.abs(B.badgePose(0.3).bob - B.badgePose(0.3 + B.BOB_PERIOD).bob) < 1e-9,
+  );
+});
+
+test("az érme helye: alapból a felirat fölött, a fa csúcsán saját emeléssel és mérettel", () => {
+  const { badgeTransform, LIFT } = B;
+  const a = badgeTransform({ x: 1, y: 2, h: 3 }, 0);
+  assert.deepEqual([a.x, a.y, a.z, a.s], [1, -2, 3 + LIFT, 1]);
+  const t = badgeTransform({ x: 1, y: 2, h: 3, lift: 0.1, s: 1.4 }, 0);
+  assert.deepEqual([t.z, t.s], [3.1, 1.4]);
 });
