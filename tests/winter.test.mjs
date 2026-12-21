@@ -66,6 +66,14 @@ test("téma: hó a füvön és a tetőn, más szín változatlan", () => {
   assert.equal(W.roofTint(0xc45538, 1), 0xc45538);
 });
 
+test("a Menüben nincs hibaszimuláció, és nincs ilyen művelet", async () => {
+  const { menu } = await import("../src/menu.js");
+  const { actions } = await import("../src/actions.js");
+  menu();
+  assert.doesNotMatch(ui.innerHTML, /Hiba szimulálása|data-action="fault"/);
+  assert.equal(actions.fault, undefined);
+});
+
 test("téma: a Menüben választható, a művelet menti és alkalmazza", async () => {
   const { menu } = await import("../src/menu.js");
   const { actions } = await import("../src/actions.js");
