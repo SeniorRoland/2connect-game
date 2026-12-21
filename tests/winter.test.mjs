@@ -332,6 +332,7 @@ test("szökőkút: télen víz és csepp nélkül, havasan, égősorral és masn
   );
   G.theme = "on";
   G.lamps = 1;
+  G.last = 0; // az égők villogása rögzített időpontban
   const glows = [];
   glowHooks.glow = (...a) => glows.push(a);
   try {
@@ -366,6 +367,7 @@ test("karácsonyfa: részletes, gömbökkel, spirális fényfüzérrel, a csúcs
   town.fresh(8);
   G.theme = "on";
   G.lamps = 1;
+  G.last = 0; // az égők villogása rögzített időpontban
   const near = (x, y) => Math.hypot(x - tree.x, y - tree.y) < 0.5;
   const cubes = [],
     glows = [];
