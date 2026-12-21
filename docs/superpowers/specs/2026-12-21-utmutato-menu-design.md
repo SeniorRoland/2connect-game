@@ -19,7 +19,7 @@
 - **Súgó (H):** új sor „U – útmutató”; az O leírása „menü: hang, téma, új játék”.
 - **Betűtípus:** `@fontsource/patrick-hand` 5.3.0 (OFL-1.1, a Petike-vel egyező verzió) a HTML-felület alapja (`body`); a Vite helyben csomagolja.
 - **Favicon:** az „A” vázlat (osztó: egy szál két ágra bomlik, sötétkék alapon zöld szál, sárga fénypont) `public/favicon.svg`-ként, mellé 32 px-es PNG; `index.html`-ben relatív hivatkozás.
-- **Ágak:** `feature/utmutato-menu` (útmutató, menü), utána `feature/betutipus-ikon` (betű, ikon) a develop-ból; merge, push csak kérésre.
+- **Ág:** egyetlen `feature/utmutato-menu` ág a develop-ból (egy böngészőteszt-kör, takarékosabb); merge, push csak kérésre.
 
 ## A kivitelezőre bízva
 
