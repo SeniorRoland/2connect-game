@@ -199,6 +199,36 @@ export function starDirection(ra, dec, d = clockNow(), lst = siderealDeg(d)) {
 export const starAlpha = (daylight) =>
   1 - Math.max(0, Math.min(1, daylight / 0.35));
 
+// Hullócsillag: ciklusonként (METEOR_PERIOD) egy, a ciklus véletlen pontján
+// (így 1–3 percenként), METEOR_LIFE másodpercig húz át lefelé az égen.
+// Determinisztikus; {head, tail: egységvektor (z fel), fade 0…1} vagy null.
+export const METEOR_PERIOD = 120,
+  METEOR_LIFE = 1;
+const mrand = (c, k) => {
+  const s = Math.sin(c * 91.345 + k * 47.853 + 1.7) * 24634.6345;
+  return s - Math.floor(s);
+};
+const skyDir = (az, alt) => ({
+  x: Math.cos(alt) * Math.cos(az),
+  y: Math.cos(alt) * Math.sin(az),
+  z: Math.sin(alt),
+});
+export function meteorAt(t, dark) {
+  if (dark < 0.3) return null;
+  const c = Math.floor(t / METEOR_PERIOD),
+    f = (t - c * METEOR_PERIOD - 100 * mrand(c, 0)) / METEOR_LIFE;
+  if (f < 0 || f >= 1) return null;
+  const az = mrand(c, 1) * 2 * Math.PI,
+    alt = (40 + 25 * mrand(c, 2)) * DEG,
+    turn = (mrand(c, 3) < 0.5 ? -14 : 14) * DEG,
+    at = (g) => skyDir(az + turn * g, alt - 16 * DEG * g);
+  return {
+    head: at(f),
+    tail: at(Math.max(0, f - 0.3)),
+    fade: Math.sin(Math.PI * f),
+  };
+}
+
 // ---- Rajz ----
 const R = 45; // a kamera körüli égbolt sugara (az FPS-kamera távolsága 60)
 const GROUPS = [
@@ -209,6 +239,7 @@ const GROUPS = [
 let root = null,
   groups = [],
   lines = null,
+  meteor = null,
   lastMinute = null;
 const catalog = () => [
   ...CONSTELLATIONS.flatMap((c) => c.stars),
@@ -245,6 +276,26 @@ export function setupStars(scene) {
   );
   lines.frustumCulled = false;
   root.add(lines);
+  // hullócsillag: két pontú vonal, a feje fehér, a csóvája elsötétül (additív)
+  const mg = new THREE.BufferGeometry();
+  mg.setAttribute("position", new THREE.Float32BufferAttribute(6, 3));
+  mg.setAttribute(
+    "color",
+    new THREE.Float32BufferAttribute([1, 1, 0.95, 0, 0, 0], 3),
+  );
+  meteor = new THREE.Line(
+    mg,
+    new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  meteor.frustumCulled = false;
+  meteor.visible = false;
+  root.add(meteor);
   scene.add(root);
 }
 // A csillagok helyzete (percenként újraszámolva); a horizont alatti kimarad.
@@ -298,4 +349,13 @@ export function updateStars(camera, fpsView, daylight, d = clockNow()) {
   root.position.copy(camera.position);
   for (const p of groups) p.material.opacity = alpha;
   lines.material.opacity = alpha * 0.22;
+  const m = meteorAt(performance.now() / 1000, alpha);
+  meteor.visible = !!m;
+  if (m) {
+    const pos = meteor.geometry.attributes.position;
+    pos.setXYZ(0, m.head.x * R, m.head.y * R, m.head.z * R);
+    pos.setXYZ(1, m.tail.x * R, m.tail.y * R, m.tail.z * R);
+    pos.needsUpdate = true;
+    meteor.material.opacity = alpha * m.fade;
+  }
 }
