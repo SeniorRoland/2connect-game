@@ -119,6 +119,44 @@ try {
       levels: 3,
       resume: false,
     });
+    // a szintgomb felirata rámutatva és billentyűvel kijelölve is jól olvasható
+    const contrastOf = () =>
+      startPage.evaluate(() => {
+        const lum = (c) => {
+            const [r, g, b] = c.match(/\d+(\.\d+)?/g).map(Number);
+            const f = (v) => {
+              v /= 255;
+              return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+          },
+          ratio = (a, b) => {
+            const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+            return (x + 0.05) / (y + 0.05);
+          },
+          el = document.querySelector("#start [data-args='[\"normal\"]']"),
+          bg = getComputedStyle(el).backgroundColor;
+        return Math.min(
+          ratio(getComputedStyle(el.querySelector("b")).color, bg),
+          ratio(getComputedStyle(el.querySelector("small")).color, bg),
+        );
+      });
+    await startPage.hover("#start [data-args='[\"normal\"]']");
+    const hoverContrast = await contrastOf();
+    assert.ok(hoverContrast >= 4.5, "szintgomb rámutatva: " + hoverContrast);
+    await startPage.mouse.move(2, 2);
+    await startPage.evaluate(() => document.activeElement?.blur());
+    for (let i = 0; i < 8; i++) {
+      await startPage.keyboard.press("Tab");
+      if (
+        await startPage.evaluate(
+          () => document.activeElement?.dataset?.args == '["normal"]',
+        )
+      )
+        break;
+    }
+    const focusContrast = await contrastOf();
+    assert.ok(focusContrast >= 4.5, "szintgomb kijelölve: " + focusContrast);
     await startPage.click("#start [data-args='[\"normal\"]']");
     await startPage.waitForFunction(() => view == "play" && cursor > 0);
     const started = await startPage.evaluate(() => ({
@@ -1192,6 +1230,7 @@ try {
   assert.ok(await helpBox.isVisible(), "a súgó alapból látszik");
   assert.match(await helpBox.innerText(), /Shift\s*futás/);
   assert.match(await helpBox.innerText(), /O\s*menü/);
+  assert.match(await helpBox.innerText(), /U\s*útmutató/);
   await page.keyboard.press("h");
   await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // H elrejti
   await page.keyboard.press("h");
@@ -1200,9 +1239,9 @@ try {
   await page.evaluate(() => document.exitPointerLock?.());
   assert.equal(await page.locator("#tip").count(), 0, "nincs infópanel");
   const tools = page.locator("#tools button.tool");
-  // ötödik ikon: teljes képernyő (K), csak ahol a böngésző engedi
+  // hatodik ikon: teljes képernyő (K), csak ahol a böngésző engedi (az U útmutatóval együtt)
   const fsOk = await page.evaluate(() => document.fullscreenEnabled);
-  assert.equal(await tools.count(), fsOk ? 5 : 4);
+  assert.equal(await tools.count(), fsOk ? 6 : 5);
   if (fsOk) {
     const fsBtn = page.locator('#tools [data-action="toggleFullscreen"]');
     assert.equal(await fsBtn.getAttribute("title"), "Teljes képernyő · K");
@@ -1240,6 +1279,17 @@ try {
   await helpBox.waitFor({ state: "hidden", timeout: 2000 });
   await page.locator('#tools [data-action="toggleHelpButton"]').click();
   await helpBox.waitFor({ state: "visible", timeout: 2000 });
+  // egérikon: a kitöltött gomb a rajz színével (nem a globális .on sötétje)
+  const mouseFills = await page.evaluate(() =>
+    [...document.querySelectorAll(".keys .mouse .on")].map(
+      (e) =>
+        getComputedStyle(e).fill == getComputedStyle(e.closest(".keys")).color,
+    ),
+  );
+  assert.ok(
+    mouseFills.length > 0 && mouseFills.every(Boolean),
+    "egérikon kitöltése",
+  );
   const mutedBefore = await page.evaluate(() => !!sound.muted);
   await page.locator('#tools [data-action="toggleSound"]').click();
   assert.equal(await page.evaluate(() => !!sound.muted), !mutedBefore);
@@ -1260,8 +1310,27 @@ try {
     undefined,
     { timeout: 2000 },
   );
+  // térkép: jelmagyarázat jobb felül, az alsó sávon csak az M
+  const legend = await page.evaluate(() => {
+    const l = document.getElementById("legend");
+    return {
+      shown: !l.hidden,
+      right: innerWidth - l.getBoundingClientRect().right,
+      text: l.textContent,
+      foot: document.querySelector("footer").textContent,
+    };
+  });
+  assert.ok(legend.shown && legend.right < 40, "jelmagyarázat jobb felül");
+  assert.match(legend.text, /központ[\s\S]*szakadás/);
+  assert.match(legend.foot, /^M\s*Vissza$/);
   await page.locator('#tools [data-action="toggleMap"]').click();
   assert.equal(await page.evaluate(() => view), "play");
+  // a jelmagyarázat a következő képkockán tűnik el
+  await page.waitForFunction(
+    () => document.getElementById("legend").hidden,
+    undefined,
+    { timeout: 2000 },
+  );
   // O: menü; a panel fejléce ragadós, benne a bezárógomb
   await page.keyboard.press("o");
   await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // panel alatt nincs súgó
@@ -1275,14 +1344,64 @@ try {
   });
   assert.deepEqual(head, {
     sticky: "sticky",
-    title: "Terepszolgálat",
+    title: "Menü",
     close: "×Bezárás · Esc",
   });
+  // a menü szűk: hangerő, téma három opciógombbal (az aktív kiemelve), új játék, bezárás
+  const menuText = await page.locator("aside").innerText();
+  assert.doesNotMatch(menuText, /Izometrikus nézetben|kötéstálcában/);
+  const themeBefore = await page.evaluate(() => G.theme),
+    themeButton = (v) =>
+      page.locator(`aside [data-action="setTheme"][data-args='["${v}"]']`),
+    pressedTheme = () =>
+      page
+        .locator('aside [aria-pressed="true"][data-action="setTheme"]')
+        .innerText();
+  assert.deepEqual(
+    (await page.locator('aside [data-action="setTheme"]').allInnerTexts()).map(
+      (t) => t.replace("✓ ", ""),
+    ),
+    ["Automatikus", "Mindig karácsony", "Soha"],
+  );
+  await themeButton(themeBefore == "off" ? "on" : "off").click();
+  assert.equal(
+    await pressedTheme(),
+    themeBefore == "off" ? "Mindig karácsony" : "Soha",
+  );
+  await themeButton(themeBefore).click(); // vissza az eredeti témára
+  assert.equal(await page.evaluate(() => G.theme), themeBefore);
+  await page.click('aside .menu-actions [data-action="hide"]');
+  assert.equal(await page.evaluate(() => view), "play");
+  // U: útmutató, Esc zárja; az ikonsor gombja is nyitja
+  await page.keyboard.press("u");
+  await page.waitForFunction(() => view == "guide");
   const help = await page.locator("aside").innerText();
-  assert.match(help, /középső egérgomb/i);
-  assert.match(help, /húzással körülnézhetsz/i);
-  assert.match(help, /\+ \/ − \/ 0/);
-  assert.match(help, /Shift lenyomva tartásával futsz/);
+  assert.match(help, /A cél/);
+  assert.match(help, /Így működik/);
+  assert.match(help, /Irányítás/);
+  assert.match(help, /futás/);
+  assert.ok(
+    (await page.locator("aside .guide .keys").count()) > 15,
+    "a billentyűk ikonként",
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => view == "play");
+  await page.locator('#tools [data-action="guide"]').click();
+  await page.waitForFunction(() => view == "guide");
+  await page.locator('#tools [data-action="guide"]').click();
+  await page.waitForFunction(() => view == "play");
+  // betűtípus: a Patrick Hand helyben betöltődik
+  assert.ok(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('16px "Patrick Hand"', "ő");
+    }),
+    "Patrick Hand betöltve",
+  );
+  assert.match(
+    await page.evaluate(() => getComputedStyle(document.body).fontFamily),
+    /Patrick Hand/,
+  );
   assert.doesNotMatch(
     (await page.locator("footer").textContent()) || "",
     /Shift/,

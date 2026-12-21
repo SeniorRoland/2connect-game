@@ -1,5 +1,7 @@
 import { zoomStep } from "./camera.js";
 // 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
+import "@fontsource/patrick-hand/latin.css";
+import "@fontsource/patrick-hand/latin-ext.css";
 import "./style.css";
 import * as THREE from "three";
 import { G } from "./state.js";
@@ -30,6 +32,7 @@ import * as trayModule from "./tray.js";
 import * as tray3dModule from "./tray3d.js";
 import * as tray3dLayoutModule from "./tray3dlayout.js";
 import * as menuModule from "./menu.js";
+import * as guideModule from "./guide.js";
 import * as keyboardModule from "./keyboard.js";
 import * as pointerModule from "./pointer.js";
 import * as fullscreenModule from "./fullscreen.js";
@@ -53,11 +56,14 @@ import * as skyModule from "./sky.js";
 import * as qualityModule from "./quality.js";
 import * as helpModule from "./help.js";
 import { setupHelp } from "./help.js";
+import { setupLegend } from "./map.js";
 import * as toolbarModule from "./toolbar.js";
 import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
+import * as vanPoseModule from "./vanpose.js";
+import * as windowsModule from "./windows.js";
 import * as collideModule from "./collide.js";
 import * as badgeModule from "./badge.js";
 import * as signalsModule from "./signals.js";
@@ -105,6 +111,7 @@ cv.onwheel = (e) => {
 setInterval(save, 2000);
 setupActions(ui);
 setupHelp();
+setupLegend();
 toolbarModule.setupToolbar(setupActions);
 setupAudio();
 setupKeyboard();
@@ -135,11 +142,14 @@ window.__game = Object.assign(
   tray3dModule,
   tray3dLayoutModule,
   menuModule,
+  guideModule,
   keyboardModule,
   pointerModule,
   fullscreenModule,
   idsModule,
   vanModule,
+  vanPoseModule,
+  windowsModule,
   collideModule,
   badgeModule,
   signalsModule,

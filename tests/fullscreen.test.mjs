@@ -102,14 +102,12 @@ test("Esc-döntés: panel bezár, elfogott módban tipp, különben elenged", ()
   assert.equal(escAction({ panel: false, play: false }), "hide");
 });
 
-test("a kézikönyv leírja a teljes képernyőt, a K-t és a hosszú Esc-et", async () => {
-  const { G, ui } = await import("../src/state.js");
-  const { freshClassic } = await import("../src/town.js");
-  const { menu } = await import("../src/menu.js");
-  await import("../src/actions.js");
-  freshClassic(8);
-  menu();
-  const html = ui.innerHTML;
-  assert.match(html, /K teljes képernyő/);
-  assert.match(html, /nyomva tartott Esc/);
+test("az útmutató leírja a teljes képernyőt, a K-t és a hosszú Esc-et", async () => {
+  const { guideSections } = await import("../src/guide.js");
+  const text = guideSections()
+    .flatMap((p) => p.groups || [])
+    .flatMap((g) => g.keys.map(([k, d]) => k + " " + d))
+    .join("\n");
+  assert.match(text, /^K teljes képernyő/m);
+  assert.match(text, /nyomva tartott Esc/);
 });

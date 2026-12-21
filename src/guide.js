@@ -1,0 +1,115 @@
+// Útmutató (U billentyű, jobb felső ikonsor): tömör összefoglaló a játék
+// lényegéről, menetéről és a billentyűkről. A guideSections mellékhatás nélküli
+// adat (tesztelhető); a guide a meglévő panelben jeleníti meg. A feliratok
+// rögzítettek, nem felhasználói adatok.
+import { G, ui } from "./state.js";
+import { panel } from "./equipment.js";
+import { keyIcon } from "./keyicons.js";
+
+export function guideSections() {
+  return [
+    {
+      title: "A cél",
+      text: [
+        "Terepszerelőként optikai hálózatot építesz a településen: a központtól (KP) oszlopokon és aknákon át juttatod el a jelet minden házhoz.",
+        "Minden ház bekötése után a költséged a referenciatervhez mérődik: minél kevesebb anyag, annál jobb.",
+      ],
+    },
+    {
+      title: "Így működik",
+      steps: [
+        "A szerelőautó nyitott rakteréből vegyél fel kábelt, kötődobozt és osztót.",
+        "Kábelt a KP-tól oszlopig vagy aknáig húzol: E az egyik, E a másik végnél.",
+        "Az oszlopra vagy aknára kötődobozt szerelsz, a kötéstálcában (T) összekötöd a szálakat, osztót is tehetsz.",
+        "A házhoz vezetett kábel 1–N. szála az 1–N. lakásé: a ház csak a megfelelő szálon érkező jellel él.",
+        "Az M térkép mutatja, hol van jel, hol szakadás; a jelöléseit a jobb felső jelmagyarázat magyarázza.",
+      ],
+    },
+    {
+      title: "Irányítás",
+      groups: [
+        {
+          name: "Mozgás",
+          keys: [
+            ["W A S D", "járás (autóban gáz, fék, kormány)"],
+            ["Shift", "futás"],
+            ["F", "beszállás, kiszállás"],
+          ],
+        },
+        {
+          name: "Munka",
+          keys: [
+            ["E", "a közeli pont vagy tároló kezelése"],
+            ["E nyomva", "gyorsmenü: kábel, doboz, a pont funkciói"],
+            ["Kattintás", "a kézben levő eszköz használata"],
+            ["I", "inventori"],
+            ["T", "kötéstálca"],
+            ["B", "hátsó ajtó"],
+            ["X", "kábelhúzás megszakítása"],
+          ],
+        },
+        {
+          name: "Nézet",
+          keys: [
+            ["V", "izometrikus és belső nézet"],
+            ["← →", "izometrikusan negyed fordulat"],
+            ["Középső gombbal húzva", "szabad forgatás"],
+            ["Görgő · + − 0", "nagyítás"],
+            ["M", "térkép"],
+          ],
+        },
+        {
+          name: "Egyéb",
+          keys: [
+            ["H", "helyzethez illő súgó"],
+            ["U", "ez az útmutató"],
+            ["O", "menü: hang, téma, új játék"],
+            ["N", "némítás"],
+            [
+              "K",
+              "teljes képernyő (Chrome-ban és Edge-ben a nyomva tartott Esc lép ki)",
+            ],
+            ["Esc", "panel bezárása, egér elengedése"],
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+export function guide() {
+  G.view = "guide";
+  const html = guideSections()
+    .map((part) => {
+      let body = "<h3>" + part.title + "</h3>";
+      if (part.text) body += part.text.map((t) => "<p>" + t + "</p>").join("");
+      if (part.steps)
+        body +=
+          "<ol>" +
+          part.steps.map((s) => "<li>" + s + "</li>").join("") +
+          "</ol>";
+      if (part.groups)
+        body +=
+          '<div class="guide-keys">' +
+          part.groups
+            .map(
+              (g) =>
+                "<section><h4>" +
+                g.name +
+                "</h4><dl>" +
+                g.keys
+                  .map(
+                    ([k, d]) => "<dt>" + keyIcon(k) + "</dt><dd>" + d + "</dd>",
+                  )
+                  .join("") +
+                "</dl></section>",
+            )
+            .join("") +
+          "</div>";
+      return body;
+    })
+    .join("");
+  panel("Útmutató", '<div class="guide">' + html + "</div>");
+  // szélesebb panel, hogy a billentyűcsoportok két oszlopba férjenek
+  ui.classList?.add("guide");
+}

@@ -70,7 +70,10 @@ const box = new THREE.Object3D(),
   tint = new THREE.Color();
 // Fénylő kocka (a cube paramétereivel; G.lift-et is figyelembe veszi).
 // Indítás előtt (Node-tesztben) nem rajzol.
+// Node-tesztben a glowHooks.glow figyeli a fénylő kockákat.
+export const glowHooks = {};
 export function glow(x, y, h, a, b, l, col, r = 0, ty = 0) {
+  if (glowHooks.glow) return glowHooks.glow(...arguments);
   if (!glowMesh || glowCount >= GLOW_MAX) return;
   box.position.set(x, -y, h + (G.lift || 0) + l / 2);
   box.rotation.set(0, ty, -r);

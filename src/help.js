@@ -13,10 +13,6 @@ const STORE = "2connect-help";
 export function helpEntries(s) {
   if (s.view == "map")
     return [
-      ["Zöld", "van jel"],
-      ["Piros", "szakadás"],
-      ["Szürke", "nincs jel"],
-      ["Kék nyíl", "a szerelő"],
       ...(s.won ? [["R", "referenciaterv be / ki"]] : []),
       ["M", "vissza"],
       ["H", "súgó elrejtése"],
@@ -87,7 +83,8 @@ export function helpEntries(s) {
   out.push(
     ["M", "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],
-    ["O", "menü, útmutató, új játék"],
+    ["U", "útmutató"],
+    ["O", "menü: hang, téma, új játék"],
   );
   if (s.fsSupported)
     out.push([

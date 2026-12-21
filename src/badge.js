@@ -19,8 +19,7 @@ export const badgePose = (t) => ({
   bob: BOB * Math.sin((2 * Math.PI * t) / BOB_PERIOD),
 });
 
-let material,
-  geometry;
+let material, geometry;
 const pool = [];
 // Egy érme: két, egymásnak háttal fordított korong, így mindkét oldalról
 // olvasható (nem tükrözött) a felirat.
@@ -50,14 +49,21 @@ function coin() {
   pool.push(group);
   return group;
 }
-// A képkocka jelvényei: `spots` [{x, y, h}] (h: a ház feliratának magassága),
-// `time` másodpercben. A fölösleges érmék rejtve maradnak.
-export function drawBadges(spots, time) {
+// Egy érme helye és mérete: {x, y, h} a felirat magassága, a fölötte LIFT-tel
+// lebeg; a karácsonyfa csúcsán saját emelés (lift) és méret (s) is adható.
+export function badgeTransform({ x, y, h, lift = LIFT, s = 1 }, time) {
   const { spin, bob } = badgePose(time);
-  spots.forEach(({ x, y, h }, i) => {
-    const g = pool[i] ?? coin();
+  return { x, y: -y, z: h + lift + bob * s, s, spin };
+}
+// A képkocka jelvényei: `spots` [{x, y, h, lift?, s?}], `time` másodpercben.
+// A fölösleges érmék rejtve maradnak.
+export function drawBadges(spots, time) {
+  spots.forEach((spot, i) => {
+    const g = pool[i] ?? coin(),
+      { x, y, z, s, spin } = badgeTransform(spot, time);
     g.visible = true;
-    g.position.set(x, -y, h + LIFT + bob);
+    g.position.set(x, y, z);
+    g.scale.setScalar(s);
     g.rotation.z = spin;
   });
   for (let i = spots.length; i < pool.length; i++) pool[i].visible = false;

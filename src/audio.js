@@ -65,6 +65,29 @@ export function setVolume(value) {
   applyLevel();
 }
 
+// A télapó „Hohohó”-ja: BigSoundBank #2077 (Joseph Sardin, CC0), helyben.
+export const HOHOHO_URL =
+  (import.meta.env?.BASE_URL ?? "./") + "sounds/hohoho.ogg";
+// Hangfájl betöltése; bármilyen hibánál null (akkor csak a csengő szól).
+export async function loadSound(audio, url, get = globalThis.fetch) {
+  try {
+    const res = await get(url);
+    if (!res.ok) return null;
+    return await audio.decodeAudioData(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+let hohoho = null,
+  hohohoFlight = null;
+function playBuffer(buffer, gain) {
+  const src = ctx.createBufferSource(),
+    g = ctx.createGain();
+  src.buffer = buffer;
+  g.gain.value = gain;
+  src.connect(g).connect(master);
+  src.start();
+}
 function start() {
   if (ctx || !globalThis.AudioContext) return;
   ctx = new AudioContext();
@@ -73,6 +96,7 @@ function start() {
   const comp = ctx.createDynamicsCompressor();
   master.connect(comp);
   comp.connect(ctx.destination);
+  loadSound(ctx, HOHOHO_URL).then((b) => (hohoho = b));
   noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const data = noiseBuffer.getChannelData(0);
   for (let i = 0, b = 0; i < data.length; i++) {
@@ -207,6 +231,12 @@ export function audioTick(dt) {
     else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
   // a télapó szánjának csengője, amíg a település fölött repül
   const sleigh = winterOn() && sleighAt(performance.now() / 1000);
+  // megjelenéskor (repülésenként egyszer) a télapó „Hohohó”-ja
+  const flight = G.sleighAnchor?.start;
+  if (sleigh && flight != null && flight !== hohohoFlight) {
+    hohohoFlight = flight;
+    if (hohoho) playBuffer(hohoho, 0.45);
+  }
   if (sleigh && (jingleClock -= dt) <= 0) {
     jingleClock = 0.22 + Math.random() * 0.12;
     const gain = 0.06 * distanceGain(dist(sleigh, here), 14);
@@ -231,7 +261,7 @@ export function audioTick(dt) {
     ...fountains().map((f) => dist(f, here)),
   );
   fountainGain.gain.setTargetAtTime(
-    0.35 * distanceGain(nearFountain, 4),
+    winterOn() ? 0 : 0.35 * distanceGain(nearFountain, 4),
     t,
     0.3,
   );

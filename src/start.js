@@ -197,14 +197,28 @@ export function currentResume() {
   return resumeInfo({ g: G.g }, active);
 }
 
-const levelCard = (key, L) =>
+// A nehézség jele: három házikó helyéből annyi telt, ahányadik a szint.
+const HOUSE = (x) =>
+  `M${x + 2} 10 L${x + 10} 3 L${x + 18} 10 H${x + 16} V18 H${x + 4} V10 Z`;
+function levelIcon(n) {
+  let paths = "";
+  for (let i = 0; i < 3; i++)
+    paths += `<path class="${i < n ? "hz" : "hz0"}" d="${HOUSE(i * 20)}"/>`;
+  return (
+    '<svg class="level-icon" viewBox="0 0 60 20" aria-hidden="true">' +
+    paths +
+    "</svg>"
+  );
+}
+const levelCard = (key, L, i) =>
   '<div class="level-card">' +
   btn(
-    "<b>" +
+    levelIcon(i + 1) +
+      "<b>" +
       L.name +
-      "</b><span>" +
+      "</b><small>" +
       L.count +
-      " ház</span><small>" +
+      " ház · " +
       (L.reserve
         ? "+" + Math.round(L.reserve * 100) + "% tartalék"
         : "pontos készlet") +
@@ -267,7 +281,7 @@ export function startHtml(resume, results) {
       : "") +
     '<h2>Új játék</h2><div class="levels">' +
     Object.entries(LEVELS)
-      .map(([key, L]) => levelCard(key, L))
+      .map(([key, L], i) => levelCard(key, L, i))
       .join("") +
     '</div><h2>Eredmények</h2><div class="results">' +
     resultsHtml(results) +

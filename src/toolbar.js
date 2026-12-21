@@ -1,4 +1,4 @@
-// Jobb felső ikonsor (nézetváltás, hang, súgó, térkép, teljes képernyő) és az üzenetsáv,
+// Jobb felső ikonsor (nézetváltás, hang, útmutató, súgó, térkép, teljes képernyő) és az üzenetsáv,
 // amely a korábbi jobb felső infópanel üzeneteit (say) mutatja.
 import { G } from "./state.js";
 import { btn, say } from "./runtime.js";
@@ -28,6 +28,10 @@ const ICON = {
   help: icon(
     '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.7 2.6c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
   ),
+  // útmutató: nyitott könyv
+  guide: icon(
+    '<path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/>',
+  ),
   // teljes képernyő: négy kifelé, illetve befelé néző sarok
   full: icon('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   unfull: icon('<path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/>'),
@@ -55,6 +59,14 @@ export function toolbarButtons(s) {
       label: (s.muted ? "Hang bekapcsolása" : "Hang némítása") + " · N",
       pressed: !!s.muted,
       disabled: false,
+    },
+    {
+      action: "guide",
+      key: "U",
+      icon: ICON.guide,
+      label: "Útmutató · U",
+      pressed: s.view == "guide",
+      disabled: s.view != "play" && s.view != "guide",
     },
     {
       action: "toggleHelpButton",

@@ -73,3 +73,34 @@ test("kompakt inventori: kattintásra kijelölés, dupla kattintásra kézbe és
   assert.equal(ui.hidden, false);
   assert.ok(!ui.classList.contains("compact"));
 });
+
+test("pontképernyő: az inventori kábelei és doboza ikonos slotként, szöveges gomb nélkül", async () => {
+  setup();
+  G.hand = "";
+  const { inspect } = await import("../src/equipment.js");
+  const pole = G.g.nodes.find((n) => n.t == "O" && !n.box);
+  assert.ok(pole, "van doboz nélküli oszlop");
+  inspect(pole);
+  const html = ui.innerHTML,
+    use = html.split("<h3>Használat az inventoriból</h3>")[1] ?? "";
+  assert.ok(use, "van használati rész");
+  assert.doesNotMatch(
+    use,
+    /indítása \(|felszerelése \(/,
+    "nincs szöveges gomb",
+  );
+  const slots = use.match(
+    /<button[^>]*class="slot use-slot"[^>]*>[^]*?<\/button>/g,
+  );
+  // kábelek: 2, 3, 0, 1 darab → három típus; plusz a kötődoboz
+  assert.equal(slots.length, 4);
+  for (const s of slots) {
+    assert.match(s, /data-action="equipAndAct"/);
+    assert.match(s, /<svg viewBox="0 0 48 48"/, "itemIcon");
+    assert.match(s, /aria-label="[^"]+"/);
+  }
+  assert.match(slots[0], /<span class="code">1×1<\/span>/);
+  assert.match(slots[0], /<span class="count"[^>]*>2<\/span>/);
+  assert.match(slots[0], /data-args='\["cable",0\]'/);
+  assert.match(slots[3], /data-args='\["box",0\]'/);
+});

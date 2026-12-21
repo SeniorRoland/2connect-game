@@ -5,12 +5,84 @@ import { BUILDING_FOOTPRINT, LAYOUT } from "./layout.js";
 import { isNewTown, wallSegments } from "./terrain.js";
 import { fib, houseLabel, incoming, node } from "./network.js";
 
+// A térkép színei (a rajz és a jelmagyarázat közös forrása).
+export const NODE = { live: "#04785d", dark: "#344960", bad: "#c73541" },
+  CABLE = { live: "#00a46e", dark: "#d69a16", bad: "#f12035" },
+  ME = "#066aff",
+  VAN_LABEL = "#93552c";
 export function color(n) {
   return incoming(n).some((e) => e.bad)
-    ? "#c73541"
+    ? NODE.bad
     : G.active.has(n.id)
-      ? "#04785d"
-      : "#344960";
+      ? NODE.live
+      : NODE.dark;
+}
+// Az alsó sáv térképnézetben: csak a használható billentyűk.
+export const mapFoot = (won) => [
+  ...(won ? [["R", "Referenciaterv"]] : []),
+  ["M", "Vissza"],
+];
+const CABLE_NAMES = ["1×1", "1×4", "2×6", "4×6"];
+// Jelmagyarázat: {swatch, color, mark?, text}; swatch: head (alcím), label
+// (színes címke a jellel), line (kábel), dash (tervkábel), box, arrow.
+export function mapLegend(won) {
+  const head = (text) => ({ swatch: "head", color: "", text });
+  return [
+    head("Pontok"),
+    { swatch: "label", color: NODE.dark, mark: "KP", text: "központ" },
+    { swatch: "label", color: NODE.dark, mark: "O", text: "oszlop" },
+    { swatch: "label", color: NODE.dark, mark: "A", text: "akna" },
+    { swatch: "label", color: NODE.dark, mark: "H", text: "ház" },
+    { swatch: "label", color: NODE.live, text: "van jel (aktív)" },
+    { swatch: "label", color: NODE.dark, text: "nincs jel" },
+    { swatch: "label", color: NODE.bad, text: "hibás bekötés" },
+    head("Kábelek"),
+    { swatch: "line", color: CABLE.live, text: "jelet visz" },
+    { swatch: "line", color: CABLE.dark, text: "nincs rajta jel" },
+    { swatch: "line", color: CABLE.bad, text: "szakadás" },
+    { swatch: "arrow", color: ME, text: "a szerelő" },
+    { swatch: "label", color: VAN_LABEL, text: "a szerelőautó (Autó)" },
+    ...(won
+      ? [
+          head("Referenciaterv (R)"),
+          ...PLAN_COLORS.map((color, k) => ({
+            swatch: "dash",
+            color,
+            text: CABLE_NAMES[k] + " kábel",
+          })),
+          { swatch: "box", color: "#1f2d3d", text: "doboz, osztók" },
+        ]
+      : []),
+  ];
+}
+let legend = null,
+  legendKey = "";
+export function setupLegend() {
+  legend = document.createElement("div");
+  legend.id = "legend";
+  legend.hidden = true;
+  document.body.append(legend);
+}
+// Képkockánként: csak térképnézetben látszik, és csak változáskor épül újra.
+export function renderLegend(visible, won) {
+  if (!legend) return;
+  legend.hidden = !visible;
+  const key = visible + "" + won;
+  if (!visible || key == legendKey) return;
+  legendKey = key;
+  legend.replaceChildren();
+  for (const e of mapLegend(won)) {
+    const row = document.createElement(e.swatch == "head" ? "h3" : "div");
+    if (e.swatch != "head") {
+      const sw = document.createElement("span");
+      sw.className = "sw " + e.swatch;
+      sw.style.setProperty("--c", e.color);
+      if (e.mark) sw.textContent = e.mark;
+      row.append(sw);
+    }
+    row.append(document.createTextNode(e.text));
+    legend.append(row);
+  }
 }
 // A térkép méretaránya: az új településen a teljes pálya (±mapHalf) belefér,
 // a régi geometriánál a mai képlet marad.
@@ -201,17 +273,17 @@ export function map() {
     c.moveTo(X(a.x), Y(a.y));
     c.lineTo(X(b.x), Y(b.y));
     c.strokeStyle = e.bad
-      ? "#f12035"
+      ? CABLE.bad
       : fib(e).some((f) => G.live.has(f))
-        ? "#00a46e"
-        : "#d69a16";
+        ? CABLE.live
+        : CABLE.dark;
     c.lineWidth = 5;
     c.stroke();
   }
   if (G.planLayer && G.g.won && G.g.plan) drawPlan(X, Y);
   if (fresh)
     for (let { n, text, x, y, w, h } of mapLabels()) {
-      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillStyle = n.t ? color(n) : VAN_LABEL;
       c.fillRect(x, y, w, h);
       c.fillStyle = "white";
       c.fillText(text, x + w / 2, y + 16);
@@ -220,14 +292,14 @@ export function map() {
     for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
       let label = n.t == "H" ? houseLabel(n) : n.id,
         width = Math.max(32, c.measureText(label).width + 10);
-      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillStyle = n.t ? color(n) : VAN_LABEL;
       c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
       c.fillStyle = "white";
       c.fillText(label, X(n.x), Y(n.y) + 5);
     }
   c.translate(X(G.me.x), Y(G.me.y));
   c.rotate(G.angle);
-  c.fillStyle = "#066aff";
+  c.fillStyle = ME;
   c.beginPath();
   c.moveTo(15, 0);
   c.lineTo(-8, -9);
@@ -239,7 +311,7 @@ export function map() {
 // A referenciaterv rétege (győzelem után, R): a terv kábelei szaggatott,
 // típusszínű vonallal, a dobozos pontokon négyzet, az osztós pontokon az
 // osztók mérete.
-const PLAN_COLORS = ["#5b8def", "#9b59b6", "#e67e22", "#c0392b"];
+export const PLAN_COLORS = ["#5b8def", "#9b59b6", "#e67e22", "#c0392b"];
 export function drawPlan(X, Y) {
   const plan = G.g.plan;
   c.save();

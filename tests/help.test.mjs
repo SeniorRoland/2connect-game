@@ -29,7 +29,9 @@ test("izometrikusan gyalog: képernyőirányú mozgás, futás, forgatás, nagy�
   assert.match(t, /Középső gombbal húzva/);
   assert.match(t, /Bal gombbal húzva körülnézés/);
   assert.match(t, /\+ − 0/);
-  assert.deepEqual(keys({}).slice(-4), ["M", "N", "O", "H"]);
+  assert.deepEqual(keys({}).slice(-5), ["M", "N", "U", "O", "H"]);
+  assert.match(t, /U útmutató/);
+  assert.match(t, /O menü: hang, téma, új játék/);
 });
 
 test("FPS-ben oldalazás és egérrögzítés, autóban gáz és kormány, futás nélkül", () => {
@@ -53,9 +55,9 @@ test("a helyzet billentyűi: csomópont, kötéstálca, kábel, autó, raktér",
   assert.match(text({ nearRear: true }), /B hátsó ajtó/);
 });
 
-test("térképen jelmagyarázat és visszalépés", () => {
+test("térképen visszalépés; a színek a jelmagyarázatban vannak", () => {
   const t = text({ view: "map" });
-  assert.match(t, /Zöld/);
+  assert.doesNotMatch(t, /Zöld/);
   assert.match(t, /M vissza/);
 });
 test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljánál", () => {
