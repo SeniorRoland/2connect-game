@@ -100,3 +100,26 @@ test("játék közben hiánynál J: tipp", () => {
   assert.ok(!keys({}).includes("J"));
   assert.match(text({ shortage: true }), /J tipp/);
 });
+
+test("teljes képernyő: K csak támogatásnál; elfogott Escnél a hosszú Esc enged el", () => {
+  assert.ok(!keys({ mode: 1 }).includes("K"));
+  assert.match(text({ mode: 1, fsSupported: true }), /^K teljes képernyő$/m);
+  assert.match(
+    text({ mode: 2, fsSupported: true, fullscreen: true }),
+    /^K kilépés a teljes képernyőből$/m,
+  );
+  const captured = {
+    mode: 1,
+    fsSupported: true,
+    fullscreen: true,
+    escLocked: true,
+  };
+  assert.match(
+    text(captured),
+    /Kattintás · Esc nyomva rögzítés, rögzítve alapakció · feloldás/,
+  );
+  assert.match(
+    text({ mode: 1, fsSupported: true, fullscreen: true }),
+    /Kattintás · Esc rögzítés/,
+  );
+});

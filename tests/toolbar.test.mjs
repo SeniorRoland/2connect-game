@@ -65,3 +65,20 @@ test("üzenet csak a lejáratig látszik", () => {
   assert.equal(noticeShown({ notice: "Hiba", until: 100 }, 150), "");
   assert.equal(noticeShown({ notice: "", until: 100 }, 50), "");
 });
+
+test("teljes képernyő: ötödik ikon (K) csak támogató böngészőben", () => {
+  assert.equal(by({}, "toggleFullscreen"), undefined);
+  assert.equal(toolbarButtons({ ...base, fsSupported: false }).length, 4);
+  const on = toolbarButtons({ ...base, fsSupported: true });
+  assert.equal(on.length, 5);
+  const fs = by({ fsSupported: true }, "toggleFullscreen");
+  assert.equal(fs.key, "K");
+  assert.equal(fs.label, "Teljes képernyő · K");
+  assert.equal(fs.pressed, false);
+  assert.equal(fs.disabled, false);
+  const exit = by({ fsSupported: true, fullscreen: true }, "toggleFullscreen");
+  assert.equal(exit.label, "Kilépés a teljes képernyőből · K");
+  assert.equal(exit.pressed, true);
+  assert.equal(typeof actions.toggleFullscreen, "function");
+  assert.match(fs.icon, /^<svg/);
+});

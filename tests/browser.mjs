@@ -1200,7 +1200,32 @@ try {
   await page.evaluate(() => document.exitPointerLock?.());
   assert.equal(await page.locator("#tip").count(), 0, "nincs infópanel");
   const tools = page.locator("#tools button.tool");
-  assert.equal(await tools.count(), 4);
+  // ötödik ikon: teljes képernyő (K), csak ahol a böngésző engedi
+  const fsOk = await page.evaluate(() => document.fullscreenEnabled);
+  assert.equal(await tools.count(), fsOk ? 5 : 4);
+  if (fsOk) {
+    const fsBtn = page.locator('#tools [data-action="toggleFullscreen"]');
+    assert.equal(await fsBtn.getAttribute("title"), "Teljes képernyő · K");
+    await fsBtn.click();
+    await page.waitForFunction(() => __game.G.fullscreen, undefined, {
+      timeout: 3000,
+    });
+    assert.ok(await page.evaluate(() => !!document.fullscreenElement));
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#tools [data-action="toggleFullscreen"]')
+          ?.getAttribute("aria-pressed") == "true",
+      undefined,
+      { timeout: 2000 },
+    );
+    // kilépés ugyanazzal az ikonnal; kilépéskor a billentyűzár is megszűnik
+    await page.locator('#tools [data-action="toggleFullscreen"]').click();
+    await page.waitForFunction(() => !__game.G.fullscreen, undefined, {
+      timeout: 3000,
+    });
+    assert.equal(await page.evaluate(() => __game.G.escLocked), false);
+  }
   const toolBox = await page.locator("#tools").boundingBox();
   assert.ok(
     toolBox.x + toolBox.width > 800 - 30 && toolBox.y < 30,

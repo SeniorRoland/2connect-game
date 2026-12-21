@@ -28,6 +28,7 @@ import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
 import { guide, playingFPS, release } from "./pointer.js";
+import { fullscreenSupported } from "./fullscreen.js";
 
 export function vehiclePersonDistance(person, position, heading) {
   let dx = person.x - position.x,
@@ -346,6 +347,9 @@ export function frame(time) {
       nearVan: dist(G.me, G.van) < VAN.board,
       won: !!G.g.won,
       shortage: !!G.shortage,
+      fsSupported: fullscreenSupported(),
+      fullscreen: G.fullscreen,
+      escLocked: G.escLocked,
     },
     ui.hidden && (G.view == "play" || G.view == "map"),
   );
