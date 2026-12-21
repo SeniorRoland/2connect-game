@@ -25,7 +25,7 @@ export function panel(title, body, head = "") {
   G.keys = {};
   ui.hidden = false;
   // a szélesebb (szálkötés), a raktér (stock) és a kompakt (inventori) panelt a hívó kéri
-  ui.classList?.remove("wide", "compact", "stock", "confirm");
+  ui.classList?.remove("wide", "compact", "stock", "confirm", "guide");
   // Ragadós fejléc: görgetéskor is látszik a cím és a bezárógomb.
   ui.innerHTML =
     '<div class="panel-head"><h2>' +

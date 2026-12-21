@@ -1192,6 +1192,7 @@ try {
   assert.ok(await helpBox.isVisible(), "a súgó alapból látszik");
   assert.match(await helpBox.innerText(), /Shift\s*futás/);
   assert.match(await helpBox.innerText(), /O\s*menü/);
+  assert.match(await helpBox.innerText(), /U\s*útmutató/);
   await page.keyboard.press("h");
   await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // H elrejti
   await page.keyboard.press("h");
@@ -1200,9 +1201,9 @@ try {
   await page.evaluate(() => document.exitPointerLock?.());
   assert.equal(await page.locator("#tip").count(), 0, "nincs infópanel");
   const tools = page.locator("#tools button.tool");
-  // ötödik ikon: teljes képernyő (K), csak ahol a böngésző engedi
+  // hatodik ikon: teljes képernyő (K), csak ahol a böngésző engedi (az U útmutatóval együtt)
   const fsOk = await page.evaluate(() => document.fullscreenEnabled);
-  assert.equal(await tools.count(), fsOk ? 5 : 4);
+  assert.equal(await tools.count(), fsOk ? 6 : 5);
   if (fsOk) {
     const fsBtn = page.locator('#tools [data-action="toggleFullscreen"]');
     assert.equal(await fsBtn.getAttribute("title"), "Teljes képernyő · K");
@@ -1275,14 +1276,64 @@ try {
   });
   assert.deepEqual(head, {
     sticky: "sticky",
-    title: "Terepszolgálat",
+    title: "Menü",
     close: "×Bezárás · Esc",
   });
+  // a menü szűk: hangerő, téma három opciógombbal (az aktív kiemelve), új játék, bezárás
+  const menuText = await page.locator("aside").innerText();
+  assert.doesNotMatch(menuText, /Izometrikus nézetben|kötéstálcában/);
+  const themeBefore = await page.evaluate(() => G.theme),
+    themeButton = (v) =>
+      page.locator(`aside [data-action="setTheme"][data-args='["${v}"]']`),
+    pressedTheme = () =>
+      page
+        .locator('aside [aria-pressed="true"][data-action="setTheme"]')
+        .innerText();
+  assert.deepEqual(
+    (await page.locator('aside [data-action="setTheme"]').allInnerTexts()).map(
+      (t) => t.replace("✓ ", ""),
+    ),
+    ["Automatikus", "Mindig karácsony", "Soha"],
+  );
+  await themeButton(themeBefore == "off" ? "on" : "off").click();
+  assert.equal(
+    await pressedTheme(),
+    themeBefore == "off" ? "Mindig karácsony" : "Soha",
+  );
+  await themeButton(themeBefore).click(); // vissza az eredeti témára
+  assert.equal(await page.evaluate(() => G.theme), themeBefore);
+  await page.click('aside .menu-actions [data-action="hide"]');
+  assert.equal(await page.evaluate(() => view), "play");
+  // U: útmutató, Esc zárja; az ikonsor gombja is nyitja
+  await page.keyboard.press("u");
+  await page.waitForFunction(() => view == "guide");
   const help = await page.locator("aside").innerText();
-  assert.match(help, /középső egérgomb/i);
-  assert.match(help, /húzással körülnézhetsz/i);
-  assert.match(help, /\+ \/ − \/ 0/);
-  assert.match(help, /Shift lenyomva tartásával futsz/);
+  assert.match(help, /A cél/);
+  assert.match(help, /Így működik/);
+  assert.match(help, /Irányítás/);
+  assert.match(help, /futás/);
+  assert.ok(
+    (await page.locator("aside .guide .keys").count()) > 15,
+    "a billentyűk ikonként",
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => view == "play");
+  await page.locator('#tools [data-action="guide"]').click();
+  await page.waitForFunction(() => view == "guide");
+  await page.locator('#tools [data-action="guide"]').click();
+  await page.waitForFunction(() => view == "play");
+  // betűtípus: a Patrick Hand helyben betöltődik
+  assert.ok(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('16px "Patrick Hand"', "ő");
+    }),
+    "Patrick Hand betöltve",
+  );
+  assert.match(
+    await page.evaluate(() => getComputedStyle(document.body).fontFamily),
+    /Patrick Hand/,
+  );
   assert.doesNotMatch(
     (await page.locator("footer").textContent()) || "",
     /Shift/,

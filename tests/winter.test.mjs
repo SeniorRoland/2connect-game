@@ -80,10 +80,34 @@ test("téma: a Menüben választható, a művelet menti és alkalmazza", async (
   G.theme = "off";
   menu();
   const html = ui.innerHTML;
-  assert.match(html, /data-change=setTheme/);
-  assert.match(html, /Mindig karácsony/);
+  assert.doesNotMatch(html, /data-change=setTheme|<select/);
+  const themes = [
+    ...html.matchAll(
+      /<button([^>]*)data-action="setTheme" data-args='\["(\w+)"\]'[^>]*>([^<]*)/g,
+    ),
+  ];
+  assert.deepEqual(
+    themes.map((m) => [m[2], m[3]]),
+    [
+      ["auto", "Automatikus"],
+      ["on", "Mindig karácsony"],
+      ["off", "Soha"],
+    ],
+  );
+  const pressed = (h) =>
+    [
+      ...h.matchAll(
+        /aria-pressed="true"[^>]*data-action="setTheme" data-args='\["(\w+)"/g,
+      ),
+    ].map((m) => m[1]);
+  assert.deepEqual(pressed(html), ["off"]);
   actions.setTheme("on");
   assert.equal(G.theme, "on");
+  assert.deepEqual(
+    pressed(ui.innerHTML),
+    ["on"],
+    "az újrarajzolt menüben az új téma kiemelt",
+  );
   actions.setTheme("bogus");
   assert.equal(G.theme, "auto");
   G.theme = "off";

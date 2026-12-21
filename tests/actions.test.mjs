@@ -53,6 +53,11 @@ test("nehézségválasztó menü és az új műveletek", () => {
   // az új játék a kezdőképernyőn indul (szintválasztás ott)
   assert.match(html, /data-action="toStart"/);
   assert.doesNotMatch(html, /data-action="newGame"/);
+  // a menü szűk: bezárás, hangerő, téma, új játék; az útmutató külön panel
+  assert.match(html, /<h2>Menü<\/h2>/);
+  assert.match(html, /data-change=setVolume/);
+  assert.match(html, /data-action="hide">Bezárás</);
+  assert.doesNotMatch(html, /Izometrikus nézetben|kötéstálcában/);
   for (const name of [
     "newGame",
     "startGame",

@@ -47,6 +47,7 @@ import {
   trayView,
 } from "./tray.js";
 import { hintPanel, menu } from "./menu.js";
+import { guide } from "./guide.js";
 import { setVolume } from "./audio.js";
 import { setTheme } from "./winter.js";
 import {
@@ -94,6 +95,8 @@ export const actions = {
     askUnbox();
   },
   menu,
+  // az ikonsor gombja kapcsol: nyitott útmutatót bezár
+  guide: () => (G.view == "guide" ? hide() : guide()),
   showHint: hintPanel,
   showPlanMap() {
     hide();

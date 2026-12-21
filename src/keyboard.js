@@ -9,6 +9,7 @@ import { mapHalf, solidDistance } from "./town.js";
 import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { hintPanel, menu } from "./menu.js";
+import { guide } from "./guide.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
 import { ESC_TIP, escAction, toggleFullscreen } from "./fullscreen.js";
@@ -118,6 +119,7 @@ function onKeyDown(e) {
   if (k == "h") toggleHelp();
   if (k == "k") toggleFullscreen();
   if (k == "o") menu();
+  if (k == "u") guide();
   if (k == "j") {
     if (G.shortage) hintPanel();
     else say("Most elég az anyag a befejezéshez.");

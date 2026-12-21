@@ -29,7 +29,9 @@ test("izometrikusan gyalog: képernyőirányú mozgás, futás, forgatás, nagy�
   assert.match(t, /Középső gombbal húzva/);
   assert.match(t, /Bal gombbal húzva körülnézés/);
   assert.match(t, /\+ − 0/);
-  assert.deepEqual(keys({}).slice(-4), ["M", "N", "O", "H"]);
+  assert.deepEqual(keys({}).slice(-5), ["M", "N", "U", "O", "H"]);
+  assert.match(t, /U útmutató/);
+  assert.match(t, /O menü: hang, téma, új játék/);
 });
 
 test("FPS-ben oldalazás és egérrögzítés, autóban gáz és kormány, futás nélkül", () => {
