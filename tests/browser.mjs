@@ -119,6 +119,44 @@ try {
       levels: 3,
       resume: false,
     });
+    // a szintgomb felirata rámutatva és billentyűvel kijelölve is jól olvasható
+    const contrastOf = () =>
+      startPage.evaluate(() => {
+        const lum = (c) => {
+            const [r, g, b] = c.match(/\d+(\.\d+)?/g).map(Number);
+            const f = (v) => {
+              v /= 255;
+              return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+          },
+          ratio = (a, b) => {
+            const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+            return (x + 0.05) / (y + 0.05);
+          },
+          el = document.querySelector("#start [data-args='[\"normal\"]']"),
+          bg = getComputedStyle(el).backgroundColor;
+        return Math.min(
+          ratio(getComputedStyle(el.querySelector("b")).color, bg),
+          ratio(getComputedStyle(el.querySelector("small")).color, bg),
+        );
+      });
+    await startPage.hover("#start [data-args='[\"normal\"]']");
+    const hoverContrast = await contrastOf();
+    assert.ok(hoverContrast >= 4.5, "szintgomb rámutatva: " + hoverContrast);
+    await startPage.mouse.move(2, 2);
+    await startPage.evaluate(() => document.activeElement?.blur());
+    for (let i = 0; i < 8; i++) {
+      await startPage.keyboard.press("Tab");
+      if (
+        await startPage.evaluate(
+          () => document.activeElement?.dataset?.args == '["normal"]',
+        )
+      )
+        break;
+    }
+    const focusContrast = await contrastOf();
+    assert.ok(focusContrast >= 4.5, "szintgomb kijelölve: " + focusContrast);
     await startPage.click("#start [data-args='[\"normal\"]']");
     await startPage.waitForFunction(() => view == "play" && cursor > 0);
     const started = await startPage.evaluate(() => ({

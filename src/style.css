@@ -1287,13 +1287,13 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
   background: #0f2236e6;
   border: 1px solid #65efc540;
   border-radius: 18px;
-  padding: 26px 30px;
+  padding: 20px 26px;
   box-shadow: 0 10px 48px #000a;
   backdrop-filter: blur(4px);
 }
 .start-card h1 {
   margin: 0;
-  font-size: 46px;
+  font-size: 38px;
   letter-spacing: 2px;
   color: #fff;
   text-shadow: 0 0 18px #65efc5aa;
@@ -1303,7 +1303,7 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
   color: #b9c8d6;
 }
 .start-card h2 {
-  margin: 20px 0 8px;
+  margin: 14px 0 6px;
   font-size: 17px;
 }
 /* fénylő optikai szál: végigfutó fényimpulzus */
@@ -1357,25 +1357,52 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
 .start-card .levels {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
+/* szintkártya: ikon fölül, alatta a név és egy tömör adatsor; kijelölve és
+   rámutatáskor sem vált a globális világos gombszínre, így olvasható marad */
 .start-card .level-card button {
   width: 100%;
+  margin: 0;
   display: grid;
-  gap: 4px;
-  padding: 14px 10px;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 8px 8px;
   font-size: 15px;
 }
 .start-card .level-card button:hover,
 .start-card .level-card button:focus-visible {
+  background: #31597c;
+  color: #fff;
   border-color: #65efc5;
   box-shadow: 0 0 12px #65efc566;
+  outline: none;
 }
 .start-card .level-card b {
   font-size: 19px;
+  line-height: 1.1;
 }
 .start-card .level-card small {
-  color: #b9c8d6;
+  color: #c4d4e2;
+  font-size: 13px;
+}
+.start-card .level-card button:hover small,
+.start-card .level-card button:focus-visible small {
+  color: #e6f0f8;
+}
+/* a globális svg-szabály (abszolút, teljes méret) itt nem kell */
+.start-card .level-icon {
+  position: static;
+  width: 54px;
+  height: 18px;
+}
+.start-card .level-icon .hz {
+  fill: #ffd84a;
+}
+.start-card .level-icon .hz0 {
+  fill: none;
+  stroke: #ffffff40;
+  stroke-width: 1.2;
 }
 .start-card .results table {
   width: 100%;

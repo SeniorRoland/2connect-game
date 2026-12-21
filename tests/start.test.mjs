@@ -185,3 +185,20 @@ test("játékidő: csak az új (playMs-es) mentésnél nő, a régi „–” ma
   start.addPlayTime(fresh, 5);
   assert.equal(fresh.playMs, 1500);
 });
+
+test("kezdőképernyő: a szintkártyán a nehézséget 1–3 házikó-ikon jelzi, egy sorban", () => {
+  const html = start.startHtml(null, []),
+    cards = html.split('<div class="level-card">').slice(1);
+  assert.equal(cards.length, 3);
+  cards.forEach((card, i) => {
+    const icon = card.match(/<svg class="level-icon"[^]*?<\/svg>/);
+    assert.ok(icon, "ikon a " + (i + 1) + ". kártyán");
+    assert.match(icon[0], /aria-hidden="true"/);
+    assert.equal(icon[0].match(/class="hz"/g).length, i + 1, "házak száma");
+    // a ház- és tartalékadat egyetlen tömör sorban
+    assert.match(
+      card,
+      /<small>\d+ ház · (\+\d+% tartalék|pontos készlet)<\/small>/,
+    );
+  });
+});
