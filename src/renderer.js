@@ -222,7 +222,9 @@ function endHeight(n) {
 }
 export function drawCable(a, b, color, temporary = false) {
   if (testHooks.drawCable) return testHooks.drawCable(...arguments);
-  if (!temporary && a.t == "A" && b.t == "A") {
+  // Akna–akna és központ–akna: a teljes szakasz a föld alatt fut.
+  const pair = a.t + b.t;
+  if (!temporary && (pair == "AA" || pair == "KA" || pair == "AK")) {
     underground(a, b, color);
     return;
   }

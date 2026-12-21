@@ -557,6 +557,27 @@ test("Akna–akna kábel csak betáplált aknából szabad célra építhető é
   a.trace();
   assert.equal(a.activeAt("A98"), false);
 });
+test("KP–akna kábel közvetlenül építhető, a KP–ház nem", () => {
+  let a = inventorySetup(),
+    pit = a.g.nodes.find((n) => n.t == "A"),
+    house = a.g.nodes.find((n) => n.t == "H");
+  a.g.carried.cables[3] = 2;
+  a.equip("cable", 3);
+  a.setNear("KP");
+  a.act();
+  a.setNear(house.id);
+  a.act();
+  assert.equal(a.g.edges.length, 0);
+  assert.match(a.getMessage(), /szabad végpont/);
+  a.setNear(pit.id);
+  assert.equal(a.actLabel(pit), "Kábel rögzítése");
+  a.act();
+  assert.equal(a.g.edges.length, 1);
+  assert.equal(a.g.edges[0].a, "KP");
+  assert.equal(a.g.edges[0].b, pit.id);
+  a.trace();
+  assert.equal(a.incoming(pit).length, 1);
+});
 test("A megszakított kábel az inventoriban marad, és újra kezdhető", () => {
   let a = inventorySetup();
   a.g.carried.cables[0] = 1;
