@@ -25,7 +25,13 @@ import { cube, tag } from "./renderer.js";
 import { garden, modelAt } from "./scenery.js";
 import { ZEBRA_HALF, zebras } from "./signals.js";
 import { glow, glowAt } from "./streetlights.js";
-import { handAngles } from "./daytime.js";
+import { clockNow, handAngles } from "./daytime.js";
+import {
+  WINDOW_DARK,
+  windowColor,
+  windowLitAt,
+  windowShare,
+} from "./windows.js";
 import { ROOF_SNOW, roofTint, snowTint, winterOn } from "./winter.js";
 import { drawPlayground } from "./playground.js";
 
@@ -592,21 +598,46 @@ export function buildingBlocks(n, blocks) {
 export function building(n) {
   G.lift = groundH(n.x, n.y);
   const kind = LAYOUT.lots[n.lot].kind;
+  lights = null;
+  // sötétben (és ha a ház nem áttetsző) az ablakok egy része világít
+  if (G.lamps > WINDOW_DARK && !G.fading) {
+    const d = clockNow();
+    lights = {
+      id: n.id,
+      k: 0,
+      sec: +d / 1000,
+      share: windowShare(d),
+      g: glowAt(n.x, n.y, lotFacing(n.lot)),
+    };
+  }
   if (kind == "panel") panelHouse(n);
   else if (kind == "flat") flatHouse(n);
   else familyHouse(n);
+  lights = null;
   G.lift = 0;
+}
+// Az éppen rajzolt ház esti ablakai (building állítja be): a ház azonosítója,
+// az ablakok sorszáma, az idő, a világító arány és a fénylő felület rajzolója.
+let lights = null;
+// A soron következő ablak fénye: világító ablaknál a színe, egyébként null.
+function nextLight() {
+  if (!lights) return null;
+  const key = lights.id + ":" + lights.k++;
+  return windowLitAt(key, lights.sec, lights.share) ? windowColor(key) : null;
 }
 // Ablak egy homlokzaton: keret és üveg. `side` a homlokzat normálja (u vagy v
 // tengely, előjellel), `at` a homlokzat síkja, `t` a homlokzat menti hely.
+// Sötétben világító ablaknál az üveg elé fénylő felület kerül.
 function windowOn(m, axis, at, t, h, half, high, sill = 0xfffaf0) {
   const s = Math.sign(at),
-    put = (d, w, z, l, k) =>
+    put = (d, w, z, l, k, f = m) =>
       axis == "u"
-        ? m(at + s * d, t, z, 0.004, w, l, k)
-        : m(t, at + s * d, z, w, 0.004, l, k);
+        ? f(at + s * d, t, z, 0.004, w, l, k)
+        : f(t, at + s * d, z, w, 0.004, l, k);
   put(0.004, half + 0.025, h - 0.025, high + 0.05, sill);
   put(0.009, half, h, high, 0x5796ae);
+  const lit = nextLight();
+  if (lit) put(0.011, half - 0.01, h + 0.01, high - 0.02, lit, lights.g);
 }
 // Családi ház (≈ 1,6 × 1,4): földszint 0,54 magas, 0,40-es ajtó az út
 // felől, nyeregtető a hosszanti gerinccel, kémény, virágláda.
@@ -715,6 +746,11 @@ export function panelHouse(n) {
     for (const s of [-1, 1]) {
       p(0, s * (D + 0.004), z + FLOOR - 0.03, L, 0.006, 0.03, 0xc9c1b3);
       p(0, s * (D + 0.004), z + 0.17, L - 0.12, 0.006, 0.2, glass);
+      // az üvegsáv a pillérek közötti négy ablakra bontva világít
+      for (const k of [-1.38, -0.46, 0.46, 1.38]) {
+        const lit = nextLight();
+        if (lit) lights.g(s * (D + 0.009), k, z + 0.18, 0.004, 0.4, 0.18, lit);
+      }
       for (let k = -2; k <= 2; k++)
         p(k * 0.92, s * (D + 0.008), z + 0.15, 0.05, 0.006, 0.24, wall);
     }
@@ -729,6 +765,8 @@ export function panelHouse(n) {
   // Lépcsőház az utcai homlokzaton, ablaksávval, ajtóval és előtetővel.
   p(0, D + 0.06, 0, 0.22, 0.06, top + 0.25, 0xd8d0c2);
   p(0, D + 0.122, 0.5, 0.07, 0.003, top - 0.55, glass);
+  const stair = nextLight();
+  if (stair) lights.g(D + 0.126, 0, 0.51, 0.003, 0.06, top - 0.57, stair);
   p(0, D + 0.122, 0, 0.11, 0.003, 0.32, 0x5b3f2f);
   p(0, D + 0.14, 0.36, 0.3, 0.08, 0.03, 0x6f6a64);
   // Tető: attika és gépház.

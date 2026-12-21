@@ -63,6 +63,7 @@ import * as occlusionModule from "./occlusion.js";
 import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
 import * as vanPoseModule from "./vanpose.js";
+import * as windowsModule from "./windows.js";
 import * as collideModule from "./collide.js";
 import * as badgeModule from "./badge.js";
 import * as signalsModule from "./signals.js";
@@ -148,6 +149,7 @@ window.__game = Object.assign(
   idsModule,
   vanModule,
   vanPoseModule,
+  windowsModule,
   collideModule,
   badgeModule,
   signalsModule,
