@@ -8,7 +8,8 @@ import { fib, houseLabel, incoming, node } from "./network.js";
 // A térkép színei (a rajz és a jelmagyarázat közös forrása).
 export const NODE = { live: "#04785d", dark: "#344960", bad: "#c73541" },
   CABLE = { live: "#00a46e", dark: "#d69a16", bad: "#f12035" },
-  ME = "#066aff";
+  ME = "#066aff",
+  VAN_LABEL = "#93552c";
 export function color(n) {
   return incoming(n).some((e) => e.bad)
     ? NODE.bad
@@ -40,6 +41,7 @@ export function mapLegend(won) {
     { swatch: "line", color: CABLE.dark, text: "nincs rajta jel" },
     { swatch: "line", color: CABLE.bad, text: "szakadás" },
     { swatch: "arrow", color: ME, text: "a szerelő" },
+    { swatch: "label", color: VAN_LABEL, text: "a szerelőautó (Autó)" },
     ...(won
       ? [
           head("Referenciaterv (R)"),
@@ -281,7 +283,7 @@ export function map() {
   if (G.planLayer && G.g.won && G.g.plan) drawPlan(X, Y);
   if (fresh)
     for (let { n, text, x, y, w, h } of mapLabels()) {
-      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillStyle = n.t ? color(n) : VAN_LABEL;
       c.fillRect(x, y, w, h);
       c.fillStyle = "white";
       c.fillText(text, x + w / 2, y + 16);
@@ -290,7 +292,7 @@ export function map() {
     for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
       let label = n.t == "H" ? houseLabel(n) : n.id,
         width = Math.max(32, c.measureText(label).width + 10);
-      c.fillStyle = n.t ? color(n) : "#93552c";
+      c.fillStyle = n.t ? color(n) : VAN_LABEL;
       c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
       c.fillStyle = "white";
       c.fillText(label, X(n.x), Y(n.y) + 5);

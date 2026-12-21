@@ -18,7 +18,14 @@ test("jelmagyarázat: pontok, a rajz színei, szerelő", () => {
   const L = M.mapLegend(false),
     texts = L.map((e) => (e.mark ? e.mark + " " : "") + e.text).join("|"),
     colors = (sw) => L.filter((e) => e.swatch == sw).map((e) => e.color);
-  for (const t of ["KP központ", "O oszlop", "A akna", "H ház", "szerelő"])
+  for (const t of [
+    "KP központ",
+    "O oszlop",
+    "A akna",
+    "H ház",
+    "szerelő",
+    "szerelőautó",
+  ])
     assert.ok(texts.includes(t), t);
   assert.deepEqual(colors("line").sort(), ["#00a46e", "#d69a16", "#f12035"]);
   for (const c of ["#04785d", "#344960", "#c73541"])
