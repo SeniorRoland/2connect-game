@@ -3,8 +3,10 @@
 // - egyszerű billentyű: sapka a betűvel ("E", "Shift", "Esc", "←");
 // - nyomva tartás ("E nyomva"): a betű körül balról induló, órairányban
 //   körbefutó, de nem záródó nyíl;
-// - egér: három gomb (bal, jobb, középső), a használt gomb telített
-//   ("Kattintás", "Bal gombbal húzva", "Középső gombbal húzva", "Görgő").
+// - egér: három gomb (bal, jobb, középső), a használt gomb a rajz színével
+//   kitöltve; húzásnál mellette négyirányú nyíl, görgőnél a középső gomb
+//   helyén kitöltött görgő fel-le nyíllal ("Kattintás", "Bal gombbal húzva",
+//   "Jobb gombbal húzva", "Középső gombbal húzva", "Görgő").
 // A " · " külön csoportokat választ el; a nem billentyű szó szöveg marad.
 
 const NAMED = new Set(["Shift", "Esc", "Enter", "Tab", "Space", "Ctrl"]);

@@ -22,7 +22,7 @@ export function guideSections() {
         "Kábelt a KP-tól oszlopig vagy aknáig húzol: E az egyik, E a másik végnél.",
         "Az oszlopra vagy aknára kötődobozt szerelsz, a kötéstálcában (T) összekötöd a szálakat, osztót is tehetsz.",
         "A házhoz vezetett kábel 1–N. szála az 1–N. lakásé: a ház csak a megfelelő szálon érkező jellel él.",
-        "Az M térkép mutatja, hol van jel, hol szakadás.",
+        "Az M térkép mutatja, hol van jel, hol szakadás; a jelöléseit a jobb felső jelmagyarázat magyarázza.",
       ],
     },
     {
