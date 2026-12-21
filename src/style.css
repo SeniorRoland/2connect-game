@@ -1020,8 +1020,21 @@ footer .act {
 .keys .mouse .b {
   stroke-width: 1;
 }
-.keys .mouse .b.on {
+.keys .mouse.wide {
+  width: 30px;
+}
+.keys .mouse .b.on,
+.keys .mouse .wheel.on,
+.keys .mouse .arrow {
   fill: currentColor;
+}
+.keys .mouse .arrow {
+  stroke: none;
+}
+.keys .mouse .drag {
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .keys .sep {
   opacity: 0.6;
