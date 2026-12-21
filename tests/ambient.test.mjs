@@ -8,6 +8,8 @@ const town = await import("../src/town.js");
 const { fresh } = town;
 const A = await import("../src/ambient.js");
 const { readSoundPrefs, distanceGain } = await import("../src/audio.js");
+// a régi esetek a karácsonyi téma nélkül (decemberben is)
+G.theme = "off";
 
 const setup = () => {
   fresh(8);
@@ -215,4 +217,53 @@ test("forgalom: sofőr és 1–2 hátsó utas, néha rendőrautó", () => {
     }
   }
   assert.ok(police > 0 && police < cars / 2, `rendőrautó: ${police} / ${cars}`);
+});
+
+// Karácsonyi téma: varjak a hóban.
+const { onSnow } = await import("../src/prints.js");
+const crows = () => G.birds.filter((b) => b.kind == "crow");
+
+test("varjak: télen 14 varjú a havon, a galambok maradnak; kikapcsolva nincs", () => {
+  G.theme = "on";
+  setup();
+  assert.equal(crows().length, A.CROWS);
+  assert.equal(A.CROWS, 14);
+  for (const c of crows()) assert.ok(onSnow(c.x, c.y));
+  assert.equal(G.birds.length - crows().length, 7);
+  G.theme = "off";
+  A.stepAmbient(0.1);
+  assert.equal(crows().length, 0);
+  assert.equal(G.birds.length, 7);
+  G.theme = "on";
+  A.stepAmbient(0.1);
+  assert.equal(crows().length, A.CROWS);
+  G.theme = "off";
+});
+
+test("varjak: a régi, sík pályán is vannak télen", () => {
+  G.theme = "on";
+  setup();
+  G.g = { ...G.g };
+  delete G.g.townGeometry;
+  town.applyGeometry();
+  A.stepAmbient(0);
+  assert.ok(crows().length > 0);
+  for (const c of crows()) assert.ok(onSnow(c.x, c.y));
+  G.theme = "off";
+  town.fresh(8);
+});
+
+test("varjak: a közeledő szerelő elől felrebbennek, másik havas helyre szállnak", () => {
+  G.theme = "on";
+  setup();
+  const c = crows()[0],
+    from = { x: c.x, y: c.y };
+  G.me = { x: c.x + 0.2, y: c.y };
+  A.stepAmbient(0.05);
+  assert.equal(c.state, "fly");
+  for (let t = 0; t < 30 && c.state != "idle"; t += 0.05) A.stepAmbient(0.05);
+  assert.equal(c.state, "idle");
+  assert.ok(onSnow(c.x, c.y));
+  assert.ok(Math.hypot(c.x - from.x, c.y - from.y) > 1);
+  G.theme = "off";
 });

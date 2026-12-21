@@ -4,7 +4,15 @@
 // az audio.js-nek.
 import { G } from "./state.js";
 import { LAYOUT } from "./layout.js";
-import { roadDistance, roadHalf, roads } from "./town.js";
+import {
+  mapHalf,
+  roadDistance,
+  roadHalf,
+  roads,
+  solidDistance,
+} from "./town.js";
+import { onSnow } from "./prints.js";
+import { winterOn } from "./winter.js";
 import { groundH, isNewTown } from "./terrain.js";
 import { modelAt } from "./scenery.js";
 import { glowAt } from "./streetlights.js";
@@ -182,6 +190,62 @@ function resetAmbient() {
       });
     }
 }
+// Karácsonyi téma: varjak a hóban (a petike-a-parkban fauna5.js mintájára).
+// Télen CROWS varjú ugrál és csipeget a havas helyeken, fele a főtér
+// környékén; a közeledő szerelő vagy autó elől felrebbennek, és egy másik
+// havas helyre szállnak. A téma váltásakor jönnek vagy mennek.
+export const CROWS = 14,
+  CROW_REACH = 0.8,
+  CROW_RIDE_REACH = 1.3;
+// Véletlen havas hely a középpont körül: nem szilárd tárgyon, nem fán vagy
+// hálózati ponton, és (ha van) a fenyegetéstől legalább 2-re.
+export function crowSpot(center, radius, away) {
+  const lim = mapHalf * 0.92;
+  for (let k = 0; k < 500; k++) {
+    const x = Math.max(
+        -lim,
+        Math.min(lim, center.x + (Math.random() * 2 - 1) * radius),
+      ),
+      y = Math.max(
+        -lim,
+        Math.min(lim, center.y + (Math.random() * 2 - 1) * radius),
+      );
+    if (
+      onSnow(x, y) &&
+      solidDistance(x, y) > 0.15 &&
+      !(G.g.trees || []).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < 0.2) &&
+      !G.g.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < 0.4) &&
+      !(away && Math.hypot(away.x - x, away.y - y) < 2)
+    )
+      return { x, y };
+  }
+  return null;
+}
+function syncCrows() {
+  const on = winterOn(),
+    have = G.birds.some((b) => b.kind == "crow");
+  if (!on && have) G.birds = G.birds.filter((b) => b.kind != "crow");
+  if (!on || have) return;
+  const plaza = isNewTown() && LAYOUT.props.find((p) => p.type == "plaza");
+  for (let k = 0; k < CROWS; k++) {
+    const home =
+      (plaza && k % 2 == 0 && crowSpot(plaza, 4.5)) ||
+      crowSpot({ x: 0, y: 0 }, mapHalf);
+    if (!home) continue;
+    G.birds.push({
+      kind: "crow",
+      ...home,
+      home,
+      z: 0,
+      a: Math.random() * 6.28,
+      state: "idle",
+      t: Math.random() * 2,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+    });
+  }
+}
 export const fountains = () =>
   isNewTown() ? LAYOUT.props.filter((p) => p.type == "fountain") : [];
 
@@ -262,9 +326,16 @@ export function stepTraffic(dt) {
   }
 }
 export function stepBirds(dt) {
-  const threat = G.ride ? G.van : G.me,
-    reach = G.ride ? 0.9 : 0.5;
+  const threat = G.ride ? G.van : G.me;
   for (const b of G.birds) {
+    const crow = b.kind == "crow",
+      reach = crow
+        ? G.ride
+          ? CROW_RIDE_REACH
+          : CROW_REACH
+        : G.ride
+          ? 0.9
+          : 0.5;
     b.t -= dt;
     if (b.state == "idle") {
       if (b.t <= 0) {
@@ -287,18 +358,25 @@ export function stepBirds(dt) {
           vy: sin(away) * 0.9,
           vz: 0.55,
         });
+        // a varjú másik havas helyre száll (ha talál), gyorsabban, magasabbra
+        if (crow) {
+          b.home = crowSpot(b, 6, threat) || b.home;
+          b.vx *= 1.2;
+          b.vy *= 1.2;
+          b.vz = 0.8;
+        }
         G.soundEvents.push({ type: "flap", x: b.x, y: b.y });
       }
     } else if (b.state == "fly") {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      b.z = Math.min(1.4, b.z + b.vz * dt);
+      b.z = Math.min(crow ? 2 : 1.4, b.z + b.vz * dt);
       if (b.t <= 0) b.state = "return";
     } else {
       const dx = b.home.x - b.x,
         dy = b.home.y - b.y,
         d = Math.hypot(dx, dy),
-        sp = Math.min(0.9, d * 1.5 + 0.1);
+        sp = Math.min(crow ? 1.1 : 0.9, d * 1.5 + 0.1);
       b.a = Math.atan2(dy, dx);
       if (d > 0.02) {
         b.x += (dx / d) * sp * dt;
@@ -355,6 +433,7 @@ export function stepFountains(dt) {
 }
 export function stepAmbient(dt) {
   if (ambientMap !== G.g) resetAmbient();
+  syncCrows();
   if (G.view != "play") return;
   stepSignals(dt);
   stepTraffic(dt);
@@ -362,33 +441,43 @@ export function stepAmbient(dt) {
   stepFountains(dt);
 }
 // Rajz a renderer képkockájában (a díszletekhez hasonlóan dobozokból).
+// [test, farok, fej, csőr, szárny, láb]
+const PIGEON_LOOK = [
+    0x9aa0a8, 0x6c7178, 0x6a6f8a, 0xe8a87c, 0x8a919a, 0xd9775a,
+  ],
+  CROW_LOOK = [0x1c1c22, 0x141418, 0x1a1a20, 0x3a3a3a, 0x24242c, 0x2a2a2a];
 export function drawAmbient(near, t) {
   if (ambientMap !== G.g) return; // még az előző térkép szereplői
   for (const [i, b] of G.birds.entries()) {
     if (!near(b.x, b.y, 0.2)) continue;
     G.lift = groundH(b.x, b.y) + b.z;
-    // a valós méretnél kicsit nagyobb, hogy felülről is látszódjon
-    const at = modelAt(b.x, b.y, b.a),
-      m = (u, v, h, w, d, l, k) =>
-        at(u * 1.8, v * 1.8, h * 1.8, w * 1.8, d * 1.8, l * 1.8, k),
+    // a valós méretnél kicsit nagyobb, hogy felülről is látszódjon; a varjú
+    // nagyobb, fekete, és csipegetés közben ugrál
+    const crow = b.kind == "crow",
       flying = b.state != "idle" && b.z > 0.005,
+      s = crow ? 2.6 : 1.8,
+      hop = crow && !flying ? Math.max(0, sin(t * 3 + i * 1.3)) ** 8 * 0.02 : 0,
+      at = modelAt(b.x, b.y, b.a),
+      m = (u, v, h, w, d, l, k) =>
+        at(u * s, v * s, h * s + hop, w * s, d * s, l * s, k),
       peck = flying ? 0 : Math.max(0, sin(t * 6 + i)) * 0.008,
-      flap = flying ? sin(t * 28 + i) * 0.012 : 0;
-    m(0, 0, 0.008, 0.02, 0.012, 0.02, 0x9aa0a8); // test
-    m(-0.026, 0, 0.016, 0.01, 0.008, 0.006, 0x6c7178); // farok
-    m(0.02, 0, 0.026 - peck, 0.008, 0.008, 0.014, 0x6a6f8a); // fej
-    m(0.03, 0, 0.032 - peck, 0.004, 0.003, 0.004, 0xe8a87c); // csőr
-    for (const s of [-1, 1]) {
+      flap = flying ? sin(t * (crow ? 18 : 28) + i) * 0.012 : 0,
+      [body, tail, head, beak, wing, leg] = crow ? CROW_LOOK : PIGEON_LOOK;
+    m(0, 0, 0.008, 0.02, 0.012, 0.02, body); // test
+    m(-0.026, 0, 0.016, 0.01, 0.008, 0.006, tail); // farok
+    m(0.02, 0, 0.026 - peck, 0.008, 0.008, 0.014, head); // fej
+    m(0.03, 0, 0.032 - peck, 0.004, 0.003, 0.004, beak); // csőr
+    for (const side of [-1, 1]) {
       m(
         0,
-        s * (flying ? 0.026 : 0.012),
+        side * (flying ? 0.026 : 0.012),
         0.02 + flap,
         flying ? 0.014 : 0.016,
         flying ? 0.016 : 0.004,
         0.004,
-        0x8a919a,
+        wing,
       ); // szárny
-      if (!flying) m(0.004, s * 0.006, 0, 0.002, 0.002, 0.008, 0xd9775a); // láb
+      if (!flying) m(0.004, side * 0.006, 0, 0.002, 0.002, 0.008, leg); // láb
     }
   }
   G.lift = 0;
