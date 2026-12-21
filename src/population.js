@@ -104,7 +104,8 @@ const pedGreenFor = (z, other, need) =>
   pedGreen(z.j, other) && untilGreen(z.j, other) > need + 0.5;
 // A szereplők legfeljebb ennyi GLB-figurát kapnak (characters.js).
 // a karácsonyi árusokkal együtt (a figurák száma ennyi)
-export const MAX_HUMANS = 22;
+// (télen a főtéri vásárlókkal és sétálókkal)
+export const MAX_HUMANS = 35;
 // Az utcai járókelők: [fajta, sebesség, műszak, egyszerűbb grafikában is].
 // A műszak a napszak (daylight 0…1) küszöbe: ennél világosabbnál van kint.
 // A két kutyasétáltató és az állatok éjjel is kint vannak.
@@ -163,7 +164,8 @@ function spotIn(p, inset, self) {
 function plazaPeople() {
   const p = isNewTown() && LAYOUT.props.find((q) => q.type == "plaza");
   if (!p) return;
-  for (let k = 0; k < 3; k++) {
+  // az utolsó öt csak télen, a vásár idején (k >= 5)
+  for (let k = 0; k < 10; k++) {
     const q = spotIn(p, 0.3);
     if (q)
       G.people.push({
@@ -173,10 +175,11 @@ function plazaPeople() {
         ...q,
         heading: Math.random() * 6.28,
         dir: 1,
-        speed: 0.13 + 0.03 * k,
+        speed: 0.12 + 0.015 * k,
         pause: Math.random() * 3,
-        shift: 0.3 + 0.2 * k,
-        extra: k == 2,
+        shift: k < 5 ? 0.3 + 0.1 * k : 0.15 + 0.05 * (k - 5),
+        extra: k == 2 || k == 4 || k == 9,
+        winter: k >= 5,
       });
   }
   for (let k = 0; k < 20; k++) {
@@ -211,9 +214,47 @@ function plazaPeople() {
   }
 }
 // Karácsonyi árusok (csak télen kint): a bódé pultja mögött, a vevők felé
-// (a bódé helyi −v iránya) nézve.
+// (a bódé helyi −v iránya) nézve. Előttük vásárlók, a fenyő körül nézelődők.
 function vendors() {
   if (!isNewTown()) return;
+  for (const s of WINTER_PROPS.filter((p) => p.goods))
+    for (const [u, shift] of [
+      [-0.09, 0.2],
+      [0.1, 0.35],
+    ])
+      G.people.push({
+        kind: 0,
+        area: "plaza",
+        buyer: true,
+        winter: true,
+        ...toWorld(u, -0.34, s),
+        heading: s.a + Math.PI / 2,
+        dir: 1,
+        speed: 0,
+        pause: 0,
+        shift,
+        extra: shift > 0.3,
+      });
+  const tree = WINTER_PROPS.find((p) => p.type == "xmastree");
+  if (tree)
+    for (const [b, shift] of [
+      [1.9, 0.2],
+      [2.6, 0.3],
+      [-1.2, 0.4],
+    ])
+      G.people.push({
+        kind: 0,
+        area: "plaza",
+        winter: true,
+        x: tree.x + 0.55 * Math.cos(b),
+        y: tree.y + 0.55 * Math.sin(b),
+        heading: b + Math.PI,
+        dir: 1,
+        speed: 0,
+        pause: 0,
+        shift,
+        extra: b < 0,
+      });
   for (const s of WINTER_PROPS.filter((p) => p.goods))
     G.people.push({
       kind: 0,

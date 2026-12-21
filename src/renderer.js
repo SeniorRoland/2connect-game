@@ -19,6 +19,7 @@ import {
   incoming,
   node,
   out,
+  cableLit,
 } from "./network.js";
 import {
   cos,
@@ -36,7 +37,7 @@ import { cottage, grass, grassPoints, tree, treeHeight } from "./scenery.js";
 // Ennél közelebbi fa részletes, a távolabbi kevés kockából áll.
 const TREE_DETAIL = 6.5;
 import { groundH, isNewTown } from "./terrain.js";
-import { roofTint, snowTint } from "./winter.js";
+import { roofTint, snowTint, winterOn } from "./winter.js";
 import { sightBlocked, sightBlockedRound } from "./occlusion.js";
 import {
   building,
@@ -51,7 +52,8 @@ import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
 import { drawPrints } from "./prints.js";
 import { drawSnowfall } from "./snowfall.js";
-import { beginGlow, drawStreetLamps, endGlow } from "./streetlights.js";
+import { drawSleigh } from "./sleigh.js";
+import { beginGlow, drawStreetLamps, endGlow, glow } from "./streetlights.js";
 import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
@@ -264,9 +266,15 @@ export function drawCable(a, b, color, temporary = false) {
     houseDrop(a.t == "A" ? a : b, a.t == "H" ? a : b, color);
     return;
   }
-  // Légkábel és a többi: a végek a saját talajuk fölött, belógással. Alsó
-  // korlát a minta és a szomszéd minták talaja fölött 0,03, így a támfal
-  // pereménél sem vág a terasz földjébe.
+  const { steps, point } = aerialPath(a, b);
+  for (let i = 0; i < steps; i++) {
+    cableSegment(point(i), point(i + 1), color);
+  }
+}
+// Légkábel és a többi: a végek a saját talajuk fölött, belógással. Alsó
+// korlát a minta és a szomszéd minták talaja fölött 0,03, így a támfal
+// pereménél sem vág a terasz földjébe. point(i), i = 0…steps.
+function aerialPath(a, b) {
   let steps = Math.ceil(dist(a, b) * 20) + 12,
     ends = [groundH(a.x, a.y) + endHeight(a), groundH(b.x, b.y) + endHeight(b)],
     at = (i) => {
@@ -287,9 +295,41 @@ export function drawCable(a, b, color, temporary = false) {
           ) + 0.0135,
       };
     };
-  for (let i = 0; i < steps; i++) {
-    cableSegment(point(i), point(i + 1), color);
+  return { steps, point };
+}
+// Karácsonyi izzók a légkábelen (téli témában): BULB_STEP-enként, a kábel alá
+// lógva, négy váltakozó színnel; jel nélkül sötétek.
+export const BULB_STEP = 0.05,
+  BULB_DARK = 0x2c3138,
+  BULB_COLORS = [0xff3b3b, 0xffd23a, 0x3bd16a, 0x3b8cff];
+const UNDERGROUND = new Set(["AA", "KA", "AK", "OA", "AO", "AH", "HA"]);
+// 0: nincs izzó, 1: sötét, 2: világít
+export const bulbsFor = (a, b, lit) =>
+  winterOn() && !UNDERGROUND.has(a.t + b.t) ? (lit ? 2 : 1) : 0;
+export function cableBulbs(a, b, lit) {
+  const { steps, point } = aerialPath(a, b),
+    n = Math.floor(dist(a, b) / BULB_STEP),
+    out = [];
+  for (let j = 1; j < n; j++) {
+    const i = (j / n) * steps,
+      lo = Math.floor(i),
+      f = i - lo,
+      p = point(lo),
+      q = point(lo + 1);
+    out.push({
+      x: p.x + (q.x - p.x) * f,
+      y: p.y + (q.y - p.y) * f,
+      h: p.h + (q.h - p.h) * f - 0.014,
+      col: lit ? BULB_COLORS[j % 4] : BULB_DARK,
+      lit,
+    });
   }
+  return out;
+}
+function drawBulbs(a, b, lit) {
+  for (const p of cableBulbs(a, b, lit))
+    if (near(p.x, p.y, 0.05))
+      (lit ? glow : cube)(p.x, p.y, p.h, 0.0055, 0.0055, 0.011, p.col);
 }
 
 // Akna–ház bekötés: a föld alatt a ház akna felőli faláig, ott egy cső hozza
@@ -562,6 +602,7 @@ export function scene() {
     G.fading = false;
     G.lift = 0;
   });
+  drawSleigh((G.last || 0) / 1000); // télen időnként átrepül (sleigh.js)
   if (newTown) {
     drawLots(near, blocksBox);
     drawProps(near, blocksBox);
@@ -709,6 +750,8 @@ export function scene() {
       B = e.temp ? G.me : node(e.b);
     if (newTown && !e.temp && !cableNear(A, B)) continue;
     drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
+    const bulbs = !e.temp && bulbsFor(A, B, cableLit(e));
+    if (bulbs) drawBulbs(A, B, bulbs == 2);
   }
   mask.count = ghost.count = G.ghostCount;
   if (G.ghostCount) {
