@@ -52,6 +52,7 @@ import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
 import { drawPrints } from "./prints.js";
 import { drawSnowfall } from "./snowfall.js";
+import { drawSleigh } from "./sleigh.js";
 import { beginGlow, drawStreetLamps, endGlow, glow } from "./streetlights.js";
 import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
@@ -601,6 +602,7 @@ export function scene() {
     G.fading = false;
     G.lift = 0;
   });
+  drawSleigh((G.last || 0) / 1000); // télen időnként átrepül (sleigh.js)
   if (newTown) {
     drawLots(near, blocksBox);
     drawProps(near, blocksBox);
