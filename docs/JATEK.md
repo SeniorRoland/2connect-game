@@ -140,7 +140,7 @@ A téma a Menüben (O) a hangerő alatt állítható: _Automatikus_ (csak decemb
 
 Hálózati pont képernyő: nyomj E-t a pontnál (kézben levő eszközzel is), vagy üres kézzel vizsgáld a pontot. A fejlécben a pont neve, jól látható állapotjelző (● Van jel / ○ Nincs jel), és ha a ponton kötődoboz van, a kötéstálca ikonja (T is nyitja) és a doboz leszerelésének ikonja. Alatta a doboz, háznál a lakások és a jelút az elakadási ponttal, majd a Kábelek lista: minden, a ponton levő kábel egy sor a kábeltípus raktári ikonjával, a nevével (K2 · 1×12), az irányával (honnan → hova, például „központ → O1” vagy „O1 → O3”, bejövő vagy kimenő) és a kuka ikonnal. A szakadt kábelnél a Szakadás javítása gomb is megjelenik.
 
-Kábel törlése: a kuka ikon a játék saját paneljén megerősítést kér (a kábel neve és két vége). Mégse esetén semmi nem változik. Törléskor a kábeldob visszakerül a raktárba, a kábel mindkét végén megszűnnek a szálkötései (a rá illesztett osztók visszakerülnek az inventoriba), és a jel újraszámolódik: a kábelen át ellátott házak elveszítik a jelet. Továbbmenő kábellel rendelkező kábel is törölhető; a ráépülő szakasz jel nélkül marad, amíg újra nem kötöd.
+Kábel törlése: a kuka ikon a játék saját paneljén megerősítést kér (a kábel neve és két vége). Mégse esetén semmi nem változik. Törléskor a kábeldob az inventoriba kerül (nem a raktárba), a kábel mindkét végén megszűnnek a szálkötései (a rá illesztett osztók visszakerülnek az inventoriba), és a jel újraszámolódik: a kábelen át ellátott házak elveszítik a jelet. Továbbmenő kábellel rendelkező kábel is törölhető; a ráépülő szakasz jel nélkül marad, amíg újra nem kötöd.
 
 Kötődoboz leszerelése: az oszlopon vagy aknán levő kötődobozt a pontképernyő fejlécének leszerelés ikonjával szedheted le; a játék előbb megerősítést kér. Leszereléskor a dobozban levő szálkötések megszűnnek, az osztók és a doboz visszakerülnek az inventoriba, a kábelek a ponton maradnak, és a jel újraszámolódik. A ház lakáselosztó doboza nem szerelhető le.
 
@@ -158,7 +158,7 @@ Az aknába telepített kötődoboz a fedélen látható türkiz keresztet kap, m
 
 H alatt szimulálj hibát egy működő hálózaton. M-mel térj vissza. Üres kézzel menj a piros szakasz egyik végéhez, E (ha az inventori nyílik meg, válaszd a Pont vizsgálata gombot), majd Szakadás javítása. Ha valamit tartasz, B alatt tedd vissza. Ellenőrizd újra a térképet. Ha a ház szürke marad, kövesd visszafelé a kötéseket, az osztó betápját és a további hibákat.
 
-Kábelt levélponttól kezdve bonthatsz. A szakasz visszakerül a készletbe, a hozzá tartozó szálkötések törlődnek. Az új játék felülírja az aktuális állást.
+Kábelt levélponttól kezdve bonthatsz. A szakasz kábeldobja az inventoriba kerül, a hozzá tartozó szálkötések törlődnek. Az új játék felülírja az aktuális állást.
 
 ## Grafika
 

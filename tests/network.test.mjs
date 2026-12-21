@@ -997,10 +997,16 @@ test("Kézben levő kábellel is bontható az oszlopra helyezett kábel (E: pont
   assert.match(ui.innerHTML, /data-action="askCut"[^>]*data-args='\[1\]'/);
   a.askCut(1);
   assert.match(ui.innerHTML, /data-action="cut"[^>]*data-args='\[1\]'/);
-  const stock = a.g.stock[2];
+  const stock = a.g.stock[2],
+    carried = a.g.carried.cables[2];
   a.cut(1);
   assert.equal(a.g.edges.length, 0);
-  assert.equal(a.g.stock[2], stock + 1);
+  assert.equal(
+    a.g.carried.cables[2],
+    carried + 1,
+    "a kábeldob az inventoriba kerül",
+  );
+  assert.equal(a.g.stock[2], stock, "a raktár nem változik");
   // a kattintás (alapakció) továbbra is a kézben levő kábelt használja
   a.act();
   assert.equal(a.getStart(), null, "betáp nélküli oszlopról nem indul");

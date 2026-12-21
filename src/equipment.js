@@ -744,7 +744,9 @@ export function cut(id) {
   let e = G.g.edges.find((e) => e.id == id);
   if (!e) return;
   let fibers = fib(e);
-  G.g.stock[e.k]++;
+  // a leszerelt kábeldob az inventoriba kerül, nem a raktárba
+  ensureInventory();
+  G.g.carried.cables[e.k]++;
   G.g.edges = G.g.edges.filter((a) => a != e);
   // A kábel szálai csak a két végén szerepelhetnek kötésben.
   for (let n of [node(e.a), node(e.b)]) {
