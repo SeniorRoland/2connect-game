@@ -257,3 +257,26 @@ test("főtér: télen két árus áll a bódéban, egyébként nincsenek kint", 
   G.theme = "off";
   G.clockOverride = null;
 });
+
+test("főtér: télen jóval több járókelő (vásárlók, sétálók a fenyő körül)", async () => {
+  const town = await import("../src/town.js");
+  const P = await import("../src/population.js");
+  const plaza = () =>
+    G.people.filter((o) => !o.kind && !o.hidden && o.area == "plaza").length;
+  G.clockOverride = new Date(2026, 11, 20, 12).getTime();
+  G.theme = "off";
+  town.fresh(8);
+  G.view = "play";
+  G.populationMap = null;
+  P.walk(0);
+  const summer = plaza();
+  assert.ok(summer >= 7, "nyáron is több: " + summer);
+  G.theme = "on";
+  G.populationMap = null;
+  P.walk(0);
+  const winter = plaza();
+  assert.ok(winter >= summer + 7, `télen ${winter}, egyébként ${summer}`);
+  assert.ok(G.people.filter((o) => o.buyer).length >= 2, "vásárlók a bódénál");
+  assert.ok(G.people.filter((o) => !o.kind).length <= P.MAX_HUMANS);
+  G.theme = "off";
+});
