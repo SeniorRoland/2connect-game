@@ -46,6 +46,7 @@ import {
 } from "./props.js";
 import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
+import { drawPrints } from "./prints.js";
 import { beginGlow, drawStreetLamps, endGlow } from "./streetlights.js";
 import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
@@ -557,6 +558,7 @@ export function scene() {
     drawProps(near, blocksBox);
   }
   life(G.last / 1000);
+  drawPrints(near);
   drawAmbient(near, G.last / 1000);
   drawSignals(near);
   if (newTown) drawStreetLamps(near, cube, G.ride ? G.van : G.me);

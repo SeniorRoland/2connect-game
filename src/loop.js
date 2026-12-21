@@ -10,6 +10,7 @@ import { renderToolbar } from "./toolbar.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
 import { stepAmbient, trafficBlocks } from "./ambient.js";
+import { stepPrints } from "./prints.js";
 import { audioTick } from "./audio.js";
 import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
@@ -242,6 +243,7 @@ export function frame(time) {
       : turnToward(G.facing, G.angle, dt);
   walk(dt);
   stepAmbient(dt);
+  stepPrints(dt);
   audioTick(dt);
   updateCharacters(dt);
   if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
