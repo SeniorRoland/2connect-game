@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { VAN_SCALE } from "./van.js";
+import { vanPose } from "./vanpose.js";
 import { G } from "./state.js";
 import { fps, world3 } from "./runtime.js";
 import { nearRear } from "./equipment.js";
-import { groundH } from "./terrain.js";
 import { SHADOW_LAYER } from "./layers.js";
 
 export const vehicle = new THREE.Group(),
@@ -496,12 +496,10 @@ export function updateVehicle(fade) {
   // mért magasság különbségéből (a three-beli +y körül a negatív szög emeli
   // az orrot). A forgatások sorrendje: előbb az irány (z), aztán a bólintás.
   const { x, y, a } = G.van,
-    dh =
-      groundH(x + 0.3 * Math.cos(a), y + 0.3 * Math.sin(a)) -
-      groundH(x - 0.3 * Math.cos(a), y - 0.3 * Math.sin(a));
-  vehicle.position.set(x, -y, groundH(x, y));
+    pose = vanPose(G.van);
+  vehicle.position.set(x, -y, pose.h);
   vehicle.rotation.order = "ZYX";
-  vehicle.rotation.set(0, dh ? -Math.atan2(dh, 0.6) : 0, -a);
+  vehicle.rotation.set(0, -pose.pitch, -a);
   steeringPivot.rotation.x = G.wheelTurn * 2.5;
   for (let material of Object.values(vehicleMaterials)) {
     let opacity = material.userData.baseOpacity * (fade ? 0.22 : 1);

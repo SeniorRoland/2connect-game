@@ -175,3 +175,34 @@ test("autólámpák: este világítanak, nappal nem; a küszöb az utcai lámpá
     assert.equal(C.HEAD_MAT.emissive.getHex() > 0, SL.lampsLit(l));
   }
 });
+
+test("póráz: egyetlen összefüggő szakasz a gazdi kezétől a kutya nyakörvéig", async () => {
+  setup();
+  const R = await import("../src/renderer.js");
+  const o = G.people.find((q) => q.dog);
+  assert.ok(o, "van kutyás sétáló");
+  G.people = [o];
+  const rods = [],
+    leashCubes = [];
+  R.testHooks.rod = (a, b, color) => rods.push({ a, b, color });
+  R.testHooks.cube = (x, y, h, a, b, l, col) => {
+    if (col == 0x7a2e2e) leashCubes.push(x);
+  };
+  try {
+    P.life(0);
+  } finally {
+    delete R.testHooks.rod;
+    delete R.testHooks.cube;
+  }
+  assert.equal(leashCubes.length, 0, "nincs darabokból rakott póráz");
+  const leash = rods.filter((r) => r.color == 0x7a2e2e);
+  assert.equal(leash.length, 1, "egyetlen pórázszakasz");
+  const { a, b } = leash[0],
+    d = P.dogPoint(o);
+  // a kéz a gazdi mellett, a nyakörv a kutya feje fölött, a talaj fölött
+  assert.ok(Math.hypot(a.x - o.x, a.y - o.y) < 0.1, "a kéz a gazdinál");
+  assert.ok(Math.hypot(b.x - d.x, b.y - d.y) < 0.08, "a nyakörv a kutyánál");
+  assert.ok(a.h > b.h, "a kéz magasabban van a nyakörvnél");
+  const { groundH } = await import("../src/terrain.js");
+  assert.ok(b.h > groundH(d.x, d.y) + 0.03, "a nyakörv a talaj fölött");
+});

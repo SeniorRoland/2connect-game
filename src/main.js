@@ -62,6 +62,7 @@ import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
 import * as idsModule from "./ids.js";
 import * as vanModule from "./van.js";
+import * as vanPoseModule from "./vanpose.js";
 import * as collideModule from "./collide.js";
 import * as badgeModule from "./badge.js";
 import * as signalsModule from "./signals.js";
@@ -146,6 +147,7 @@ window.__game = Object.assign(
   fullscreenModule,
   idsModule,
   vanModule,
+  vanPoseModule,
   collideModule,
   badgeModule,
   signalsModule,
