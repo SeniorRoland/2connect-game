@@ -1134,3 +1134,137 @@ header .warn {
   line-height: 12px;
   color: #d6e3ec;
 }
+
+/* Kezdőképernyő: az élő éjszakai égbolt fölött áttetsző kártya. */
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 110%, #0b182cdd, #0b182c33 70%);
+}
+#start[hidden] {
+  display: none;
+}
+/* a kezdőképernyő alatt a játék felülete (fejléc, üzenetek, sávok) nem látszik */
+body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
+  display: none !important;
+}
+.start-card {
+  width: min(720px, 100%);
+  background: #0f2236e6;
+  border: 1px solid #65efc540;
+  border-radius: 18px;
+  padding: 26px 30px;
+  box-shadow: 0 10px 48px #000a;
+  backdrop-filter: blur(4px);
+}
+.start-card h1 {
+  margin: 0;
+  font-size: 46px;
+  letter-spacing: 2px;
+  color: #fff;
+  text-shadow: 0 0 18px #65efc5aa;
+}
+.start-card .sub {
+  margin: 2px 0 10px;
+  color: #b9c8d6;
+}
+.start-card h2 {
+  margin: 20px 0 8px;
+  font-size: 17px;
+}
+/* fénylő optikai szál: végigfutó fényimpulzus */
+.start-card .fiber {
+  height: 3px;
+  border-radius: 2px;
+  background:
+    linear-gradient(
+        90deg,
+        #ffd84a00,
+        #ffd84a 45%,
+        #fff 50%,
+        #ffd84a 55%,
+        #ffd84a00
+      )
+      no-repeat,
+    #65efc533;
+  background-size:
+    30% 100%,
+    100% 100%;
+  animation: fiber 2.6s linear infinite;
+  box-shadow: 0 0 10px #65efc566;
+}
+@keyframes fiber {
+  from {
+    background-position:
+      -40% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      140% 0,
+      0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-card .fiber {
+    animation: none;
+  }
+}
+.start-card .resume {
+  border: 1px solid #ffd84a66;
+  border-radius: 12px;
+  padding: 4px 16px 14px;
+  margin-top: 16px;
+  background: #ffd84a10;
+}
+.start-card .resume h2 {
+  color: #ffd84a;
+}
+.start-card .levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.start-card .level-card button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 14px 10px;
+  font-size: 15px;
+}
+.start-card .level-card button:hover,
+.start-card .level-card button:focus-visible {
+  border-color: #65efc5;
+  box-shadow: 0 0 12px #65efc566;
+}
+.start-card .level-card b {
+  font-size: 19px;
+}
+.start-card .level-card small {
+  color: #b9c8d6;
+}
+.start-card .results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.start-card .results th,
+.start-card .results td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid #ffffff14;
+}
+.start-card .results tr.best td {
+  color: #ffd84a;
+}
+.start-card .none {
+  color: #b9c8d6;
+}
+.start-card.confirm button {
+  margin-right: 8px;
+}

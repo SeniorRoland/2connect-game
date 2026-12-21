@@ -60,6 +60,7 @@ export const { sin, cos, hypot } = Math,
       .replaceAll("'", "&#39;")
       .replaceAll("<", "&lt;");
 export function save() {
+  if (!G.g) return; // kezdőképernyő: még nincs játék
   try {
     localStorage.field3 = JSON.stringify({
       g: G.g,

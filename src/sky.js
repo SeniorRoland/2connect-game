@@ -133,13 +133,16 @@ export function setupSky(renderer) {
 // Képkockánként: a napfény és az árnyékkeret a fókuszt követi, a felhők
 // sodródnak (now: a képkocka ideje ms-ban).
 let previous = null;
-export function updateSky(now, focus, iso, scale) {
-  if (!clouds) return;
+export function updateSky(now, focus, iso, scale, d) {
+  if (!clouds) return null;
   const dt =
     previous == null ? 0 : Math.min(0.1, Math.max(0, (now - previous) / 1000));
   previous = now;
   // ég, napfény, égbolt-fény a valós helyi idő szerint
-  const light = applyDaytime({ scene: world3, sun, hemi, sunDir: SUN_DIR });
+  const light = applyDaytime(
+    { scene: world3, sun, hemi, sunDir: SUN_DIR },
+    ...(d ? [d] : []),
+  );
   if (frameNo++ % SHADOW_EVERY == 0) shadows.needsUpdate = true;
   const f = shadowFrame(focus, iso, scale),
     cam = sun.shadow.camera;
@@ -172,6 +175,7 @@ export function updateSky(now, focus, iso, scale) {
     m.material.emissiveIntensity = 0.15 + 0.85 * light.daylight;
     m.visible = c.op > 0.02;
   });
+  return light;
 }
 // A felhők példánylistái (a böngészőteszt ellenőrzi őket).
 export const cloudMeshList = () => cloudMeshes;

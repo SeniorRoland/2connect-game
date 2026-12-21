@@ -710,3 +710,24 @@ export function scene() {
   updateStars(cam, !iso, G.daylight ?? 1);
   renderer.render(world3, cam);
 }
+// Kezdőképernyő háttere: település nélkül, felfelé néző kamerával az éjszakai
+// égbolt (a mai nap 23 órakor), csillagokkal és halvány felhőkkel.
+export function skyScene(now = performance.now()) {
+  const night = new Date();
+  night.setHours(23, 0, 0, 0);
+  const a = now / 90000,
+    tilt = -0.7;
+  fps.aspect = G.W / G.H;
+  fps.up.set(0, 0, 1);
+  fps.position.set(0, 0, 2);
+  fps.lookAt(
+    Math.cos(a) * Math.cos(tilt),
+    -Math.sin(a) * Math.cos(tilt),
+    2 - Math.sin(tilt),
+  );
+  fps.updateProjectionMatrix();
+  fps.updateMatrixWorld();
+  const light = updateSky(now, { x: 0, y: 0 }, false, G.scale, night);
+  updateStars(fps, true, light?.daylight ?? 0, night);
+  renderer.render(world3, fps);
+}
