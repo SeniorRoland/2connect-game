@@ -42,3 +42,12 @@ test("betűtípus: Patrick Hand 5.3.0 helyben (OFL), latin és latin-ext", () =>
   );
   assert.doesNotMatch(read("index.html"), /fonts\.googleapis|https?:\/\//);
 });
+
+test("hang: a télapó Hohohó-ja helyben (BigSoundBank #2077, CC0), Ogg, kicsi", async () => {
+  const ogg = readFileSync(
+    new URL("../public/sounds/hohoho.ogg", import.meta.url),
+  );
+  assert.equal(ogg.toString("latin1", 0, 4), "OggS");
+  assert.ok(ogg.length < 100 * 1024);
+  assert.match(read("README.md"), /hohoho\.ogg[\s\S]{0,300}CC0/);
+});

@@ -70,3 +70,48 @@ test("csak télen rajzolódik: szán, télapó és két rénszarvas", () => {
     G.theme = "off";
   }
 });
+
+const flyingAt = () => {
+  for (let t = 0; ; t += 0.5) if (S.sleighAt(t)) return t + 5;
+};
+test("fénycsóva: a szán mögötti korábbi helyek, a régebbi halványabb", () => {
+  const t = flyingAt(),
+    trail = S.sleighTrail(t);
+  assert.ok(trail.length >= 10);
+  const p = S.sleighAt(t);
+  assert.ok(Math.hypot(trail[0].x - p.x, trail[0].y - p.y) < 0.4);
+  for (let k = 1; k < trail.length; k++) assert.ok(trail[k].f > trail[k - 1].f);
+  const back = S.sleighAt(t - 0.08);
+  assert.ok(Math.abs(trail[0].x - back.x) < 1e-9);
+  let idle = 0;
+  while (S.sleighAt(idle)) idle += 1;
+  assert.deepEqual(S.sleighTrail(idle), []);
+});
+test("fénycsóva: télen izzó szikrák rajzolódnak a szán mögé, nyáron nem", async () => {
+  const { glowHooks } = await import("../src/streetlights.js");
+  const glows = [];
+  glowHooks.glow = (...a) => glows.push(a);
+  try {
+    G.theme = "off";
+    S.drawSleigh(flyingAt());
+    assert.equal(glows.length, 0);
+    G.theme = "on";
+    S.drawSleigh(flyingAt());
+    assert.ok(glows.filter((g) => S.TRAIL.includes(g[6])).length >= 10);
+  } finally {
+    delete glowHooks.glow;
+    G.theme = "off";
+  }
+});
+test("Hohohó: a hangfájl relatív úton; betöltési hiba esetén null, kivétel nélkül", async () => {
+  const A = await import("../src/audio.js");
+  assert.match(A.HOHOHO_URL, /^\.\/sounds\/hohoho\.ogg$/);
+  const failing = () => Promise.reject(new Error("offline"));
+  assert.equal(await A.loadSound({}, A.HOHOHO_URL, failing), null);
+  const notFound = () => Promise.resolve({ ok: false });
+  assert.equal(await A.loadSound({}, A.HOHOHO_URL, notFound), null);
+  const ok = () =>
+    Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve("bytes") });
+  const ctx = { decodeAudioData: (b) => Promise.resolve("buf:" + b) };
+  assert.equal(await A.loadSound(ctx, A.HOHOHO_URL, ok), "buf:bytes");
+});

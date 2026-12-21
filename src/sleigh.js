@@ -7,11 +7,14 @@ import { ortho } from "./runtime.js";
 import { groundH } from "./terrain.js";
 import { mapHalf } from "./town.js";
 import { winterOn } from "./winter.js";
+import { glow } from "./streetlights.js";
 
 export const SLEIGH_PERIOD = 240,
   SLEIGH_FLIGHT = 18,
   SANTA_RED = 0xc8202a,
   ANTLER = 0xe8d6b0;
+// a csóva szikráinak színei (arany és meleg fehér, váltakozva)
+export const TRAIL = [0xffd86a, 0xfff4d6];
 const GOLD = 0xe2b53c,
   FUR = 0x8a5a36,
   WHITE = 0xf6f3ee;
@@ -79,6 +82,17 @@ function anchorFor(start) {
     y: target.y - (dy / H) * shift,
   };
 }
+// Fénycsóva: a szán korábbi helyei (step másodpercenként visszafelé), f a
+// kora 0 (friss) … 1 (kihunyó) között. Repülésen kívül üres.
+export function sleighTrail(t, n = 14, step = 0.08) {
+  const out = [];
+  for (let k = 1; k <= n; k++) {
+    const p = sleighAt(t - k * step);
+    if (!p) break;
+    out.push({ x: p.x, y: p.y, h: p.h, f: k / n });
+  }
+  return out;
+}
 export function drawSleigh(t) {
   if (!winterOn()) return;
   const f = flight(t);
@@ -86,6 +100,20 @@ export function drawSleigh(t) {
   if (G.sleighAnchor?.start !== f.start) G.sleighAnchor = anchorFor(f.start);
   const p = sleighAt(t);
   if (!p) return;
+  // csóva: a szán mögött zsugorodó, enyhén szóródó izzó szikrák
+  sleighTrail(t).forEach(({ x, y, h, f }, k) => {
+    const r = 0.035 * (1 - f) + 0.008,
+      j = 0.05 * f;
+    glow(
+      x + j * Math.sin(k * 2.3 + t * 3),
+      y + j * Math.cos(k * 1.7 + t * 3),
+      h + 0.02 + j * Math.sin(k * 3.1),
+      r,
+      r,
+      2 * r,
+      TRAIL[k % 2],
+    );
+  });
   const c = Math.cos(p.a),
     s = Math.sin(p.a),
     m = (u, v, z, a, b, l, col) =>
