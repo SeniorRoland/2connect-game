@@ -1256,6 +1256,23 @@ header .warn {
   color: #ffd23f;
 }
 
+/* pontképernyő: az inventori használható elemei gombként, slot-kinézettel */
+button.use-slot {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.use-slot:hover,
+button.use-slot:focus-visible {
+  background: #31597c;
+  color: inherit;
+  border-color: #65efc5;
+  outline: none;
+}
+.use-slots {
+  grid-template-columns: repeat(auto-fill, 50px);
+}
 /* a kábelslot alatt a típus: pászma × szálszám */
 .slot .code {
   font-size: 10.5px;
