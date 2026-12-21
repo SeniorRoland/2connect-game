@@ -156,6 +156,8 @@ export const splitterDepth = (n, d, seen = new Set()) => {
   }
   return 0;
 };
+// Van-e jel a kábelen: valamelyik szála élő, és a kábel nem szakadt.
+export const cableLit = (e) => !e.bad && fib(e).some((f) => G.live?.has(f));
 export function trace() {
   G.live = new Set();
   G.active = new Set([HUB]);
