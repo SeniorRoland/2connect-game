@@ -225,7 +225,8 @@ function vendors() {
       dir: 1,
       speed: 0,
       pause: 0,
-      shift: 0.2,
+      // a vásár este is nyitva: napszaktól függetlenül kint
+      shift: 0,
     });
 }
 // Játszótér: két szülő a szélén figyel, négy gyerek játszik az eszközökön.

@@ -103,7 +103,24 @@ test("hó: télen fehér a talaj, nincs fűcsomó; kikapcsolva a régi", async (
   let c = await colorsOf(() => drawTerrain(() => true));
   assert.ok(c.has(W.SNOW) && !c.has(0x91c972));
   assert.equal((await colorsOf(() => grass(0, 0, 0))).size, 0);
+  // a telkek kertjének gyepe is havas
+  const { drawLots } = await import("../src/props.js");
+  G.me = { x: 0, y: 0 };
+  c = await colorsOf(() =>
+    drawLots(
+      () => true,
+      () => false,
+    ),
+  );
+  assert.ok(c.has(W.SNOW) && !c.has(0x86c26a));
   G.theme = "off";
+  c = await colorsOf(() =>
+    drawLots(
+      () => true,
+      () => false,
+    ),
+  );
+  assert.ok(c.has(0x86c26a));
   c = await colorsOf(() => drawTerrain(() => true));
   assert.ok(!c.has(W.SNOW) && c.has(0x91c972));
   assert.ok((await colorsOf(() => grass(0, 0, 0))).size > 0);
@@ -231,6 +248,10 @@ test("főtér: télen két árus áll a bódéban, egyébként nincsenek kint", 
   P.walk(0.1);
   assert.ok(vendors.every((v) => v.hidden));
   G.theme = "on";
+  P.walk(0.1);
+  assert.ok(vendors.every((v) => !v.hidden));
+  // a vásár este is nyitva
+  G.clockOverride = new Date(2026, 11, 20, 19).getTime();
   P.walk(0.1);
   assert.ok(vendors.every((v) => !v.hidden));
   G.theme = "off";

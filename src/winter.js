@@ -16,12 +16,29 @@ const TINT = new Map([
   [0x91c972, SNOW],
   [0x86bd66, SNOW_FAR],
   [0x699653, SNOW],
+  // a telkek kertjének gyepe
+  [0x86c26a, SNOW],
 ]);
 
 G.theme = "auto";
 export const isChristmas = (date, mode = "auto") =>
   mode == "on" || (mode == "auto" && date.getMonth() == 11);
-export const winterOn = () => isChristmas(clockNow(), G.theme);
+// Képkockánként sokszor hívódik (talajkockák, ütközés), ezért olcsó: a
+// rögzített mód dátum nélkül dönt, az automatikus a valós időből legfeljebb
+// másodpercenként egyszer számol (a G.clockOverride változása azonnal hat).
+let memo = { override: undefined, at: -Infinity, value: false };
+export function winterOn() {
+  if (G.theme == "on") return true;
+  if (G.theme == "off") return false;
+  const now = Date.now();
+  if (memo.override !== G.clockOverride || now - memo.at > 1000)
+    memo = {
+      override: G.clockOverride,
+      at: now,
+      value: isChristmas(clockNow(), "auto"),
+    };
+  return memo.value;
+}
 
 // Beágyazott (sandbox) oldalon a tár elérése is kivételt dobhat.
 export function readTheme(store) {

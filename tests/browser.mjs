@@ -82,6 +82,13 @@ const autoStartScript = () => {
 const newPage = async ({ manualStart = false, ...options } = {}) => {
   const page = await browser.newPage(options);
   await page.addInitScript(scopeScript);
+  // A régi esetek a karácsonyi téma nélkül futnak decemberben is (a téli
+  // eset maga kapcsolja be). A tesztlap saját, ideiglenes címen fut.
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("2connect.tema", "off");
+    } catch {}
+  });
   if (!manualStart) await page.addInitScript(autoStartScript);
   return bridge(page);
 };
@@ -637,6 +644,78 @@ try {
       "az oszlop oldalán, kiállva",
     );
   }
+  // Karácsonyi téma: bekapcsolva havas a talaj, a főtéren fenyő és bódék,
+  // a kockaszám a keret alatt marad; kikapcsolva nincs téli kocka.
+  const winterDrawing = await page.evaluate(() => {
+    const original = cube,
+      plaza = { x: -5.2, y: 1.0 },
+      saved = G.people;
+    function frame(theme, extra = {}) {
+      const colors = new Set();
+      let count = 0;
+      Object.assign(G, {
+        theme,
+        me: { ...plaza },
+        look: { ...plaza },
+        camAt: { ...plaza },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        scale: CAM.ZOOM_MAX,
+        ride: false,
+        start: null,
+        people: [],
+        ...extra,
+      });
+      stepSnowfall(0.016);
+      cube = (...args) => {
+        count++;
+        colors.add(args[6]);
+      };
+      try {
+        scene();
+      } finally {
+        cube = original;
+      }
+      return {
+        count,
+        snow: colors.has(0xeef2f6),
+        pine: colors.has(0x2f6b3a),
+        grass: colors.has(0x91c972),
+        awning: colors.has(0xd23a3a),
+      };
+    }
+    try {
+      fresh(8);
+      const on = frame("on"),
+        fps = frame("on", { mode: 1, angle: 0, pitch: 0 }),
+        off = frame("off");
+      return { on, fps, off };
+    } finally {
+      G.people = saved;
+      G.theme = "off";
+    }
+  });
+  assert.ok(
+    winterDrawing.on.snow && winterDrawing.on.pine,
+    "téli talaj és fenyő",
+  );
+  assert.ok(
+    winterDrawing.on.awning && !winterDrawing.on.grass,
+    "bódé, fű nélkül",
+  );
+  assert.ok(
+    winterDrawing.on.count < 16000 && winterDrawing.fps.count < 16000,
+    "kockakeret",
+  );
+  assert.ok(
+    !winterDrawing.off.snow &&
+      !winterDrawing.off.pine &&
+      !winterDrawing.off.awning,
+    "kikapcsolva nincs tél",
+  );
+  assert.ok(winterDrawing.off.grass);
+
   // Új település rajza: a hívásokat a testHooks.cube gyűjti (az áttetszőséggel).
   const townDrawing = await page.evaluate(() => {
     const original = cube,

@@ -743,7 +743,7 @@ function yard(i) {
     [hu, hv] = facingSize(i),
     door = BUILDING_FOOTPRINT[lot.kind][0] - 0.05;
   if (lot.kind == "panel") return;
-  m(0, 0, -0.009, hu - 0.02, hv - 0.02, 0.006, 0x86c26a);
+  m(0, 0, -0.009, hu - 0.02, hv - 0.02, 0.006, snowTint(0x86c26a));
   m((hu + door) / 2, 0, -0.008, (hu - door) / 2, 0.08, 0.007, 0xcfc6b4);
   if (lot.kind != "house") return;
   for (const s of [-1, 1]) {
