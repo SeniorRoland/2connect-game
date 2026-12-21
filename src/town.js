@@ -8,9 +8,11 @@ import {
   PANEL_STAIRS,
   LAYOUT,
   PROP_FOOTPRINT,
+  WINTER_PROPS,
   lotSize,
 } from "./layout.js";
-import { isNewTown, rampAt, wallSegments } from "./terrain.js";
+import { groundH, isNewTown, rampAt, wallSegments } from "./terrain.js";
+import { winterOn } from "./winter.js";
 import { planReference } from "./planner.js";
 
 // Az út és a járda félszélessége, valamint a mozgáshatár a település
@@ -122,8 +124,19 @@ export function treeAllowed(x, y, existing = G.g.trees) {
       }
     } else if (Math.hypot(dx, dy) < 0.48) return false;
   }
-  return !existing.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 0.5);
+  return !existing.some(
+    ([tx, ty, , kind]) =>
+      Math.hypot(x - tx, y - ty) < (kind == GIANT ? GIANT_CLEAR : 0.5),
+  );
 }
+// Fafajták (a fa 4. eleme; régi mentésben hiányzik, ott a régi rajz szabálya).
+export const LEAFY = 0,
+  SMALL_PINE = 1,
+  PINE = 2,
+  GIANT = 3,
+  GIANT_CLEAR = 1.2;
+const pineOr = (chance, leafy = LEAFY) =>
+  Math.random() < chance ? (Math.random() < 0.5 ? SMALL_PINE : PINE) : leafy;
 const facing = [];
 // Az új település telkének rajzolási iránya: a telek `a`-jától negyedfordulatnyi
 // lépésekben az, amelyben a helyi u tengely a legközelebbi út felé néz. A
@@ -155,10 +168,10 @@ export function facingSize(i) {
 // (előfizetői és díszlet) és a nagyobb díszletek, [x, y, a, hu, hv] alakban.
 // A burkolt tér, a parkoló és a játszótér járható.
 const SOLID_PROPS = ["church", "fountain", "mall", "bench", "car"];
-let solids;
+let solids, winterSolids;
 export function solidBoxes() {
   if (!isNewTown()) return [];
-  return (solids ??= [
+  solids ??= [
     ...LAYOUT.lots.map((lot, i) => [
       lot.x,
       lot.y,
@@ -175,6 +188,12 @@ export function solidBoxes() {
         [cu, hu, hv] = PANEL_STAIRS;
       return [[lot.x + cu * Math.cos(a), lot.y + cu * Math.sin(a), a, hu, hv]];
     }),
+  ];
+  // télen a főtéri fa és bódék is (a végén: a telekindexek nem változnak)
+  if (!winterOn()) return solids;
+  return (winterSolids ??= [
+    ...solids,
+    ...WINTER_PROPS.map((p) => [p.x, p.y, p.a, ...PROP_FOOTPRINT[p.type]]),
   ]);
 }
 // A pont távolsága a legközelebbi szilárd alapterülettől; belül negatív (a
@@ -204,17 +223,19 @@ export function cleanTrees() {
   for (let tree of old) if (treeAllowed(tree[0], tree[1])) G.g.trees.push(tree);
 }
 // Fasor az utak mentén, a járdán kívül; véletlen kihagyással és eltolással.
+// Minden ötödik körül fenyő.
+const ROW_STEP = 1.05;
 function plantRows() {
   let offset = shoulderHalf + 0.3;
   for (let road of LAYOUT.roads) {
-    let walked = Math.random() * 1.5;
+    let walked = Math.random() * ROW_STEP;
     for (let i = 1; i < road.length; i++) {
       let [ax, ay] = road[i - 1],
         [bx, by] = road[i],
         len = Math.hypot(bx - ax, by - ay);
       walked += len;
-      if (walked < 1.5) continue;
-      walked -= 1.5;
+      if (walked < ROW_STEP) continue;
+      walked -= ROW_STEP;
       let nx = -(by - ay) / len,
         ny = (bx - ax) / len;
       for (let side of [-1, 1]) {
@@ -223,7 +244,7 @@ function plantRows() {
           x = bx + nx * side * d,
           y = by + ny * side * d;
         if (treeAllowed(x, y))
-          G.g.trees.push([x, y, 0.7 + Math.random() * 0.2]);
+          G.g.trees.push([x, y, 0.7 + Math.random() * 0.2, pineOr(0.2)]);
       }
     }
   }
@@ -241,16 +262,71 @@ function plantGardens() {
       let x = lot.x + u * Math.cos(a) - side * v * Math.sin(a),
         y = lot.y + u * Math.sin(a) + side * v * Math.cos(a);
       if (treeAllowed(x, y))
-        G.g.trees.push([x, y, 0.75 + Math.random() * 0.25]);
+        G.g.trees.push([x, y, 0.75 + Math.random() * 0.25, pineOr(0.5)]);
     }
   });
+}
+// Ligetek: szabad helyekre szórt, főleg fenyőkből álló facsoportok.
+function plantGroves(tries = 260) {
+  for (let i = 0; i < tries; i++) {
+    let x = (Math.random() * 2 - 1) * (mapHalf - 0.4),
+      y = (Math.random() * 2 - 1) * (mapHalf - 0.4);
+    if (treeAllowed(x, y))
+      G.g.trees.push([x, y, 0.65 + Math.random() * 0.35, pineOr(0.7)]);
+  }
+}
+// Az óriásfenyő: a főtérhez legközelebbi szabad pont, ahol körben sem
+// telek, sem út, sem más fa nincs. Csak egy van belőle.
+const GIANT_NEAR = [-5.2, -3.2];
+function plantGiant() {
+  if (G.g.trees.some((t) => t[3] == GIANT)) return;
+  let best = null,
+    bestD = Infinity;
+  for (let x = -mapHalf + 1.5; x <= mapHalf - 1.5; x += 0.25)
+    for (let y = -mapHalf + 1.5; y <= mapHalf - 1.5; y += 0.25) {
+      let d = Math.hypot(x - GIANT_NEAR[0], y - GIANT_NEAR[1]);
+      if (d >= bestD || !giantFits(x, y)) continue;
+      best = [x, y];
+      bestD = d;
+    }
+  if (best) G.g.trees.push([best[0], best[1], 1, GIANT]);
+}
+function giantFits(x, y) {
+  if (G.g.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < GIANT_CLEAR))
+    return false;
+  for (let lot of LAYOUT.lots)
+    if (Math.abs(x - lot.x) < 1.4 && Math.abs(y - lot.y) < 1.4) return false;
+  for (let j = 0; j < 8; j++) {
+    let a = (j * Math.PI) / 4,
+      u = x + 0.7 * Math.cos(a),
+      v = y + 0.7 * Math.sin(a);
+    if (!treeAllowed(u, v, [])) return false;
+    if (isNewTown() && groundH(u, v) != groundH(x, y)) return false;
+  }
+  return treeAllowed(x, y, []);
+}
+// Régi (treeLayout 1) mentés: a meglévő fák a régi rajz szerinti fajtát
+// kapják, és a szabad helyek beültetődnek (óriásfenyő, sűrűbb fasor, ligetek).
+export function upgradeTrees() {
+  cleanTrees();
+  if (G.g.treeLayout >= 2 || !isNewTown()) return;
+  G.g.trees.forEach((t, i) => {
+    if (t[3] == null) t[3] = i % 3 == 0 ? PINE : LEAFY;
+  });
+  plantGiant();
+  plantRows();
+  plantGardens();
+  plantGroves();
+  G.g.treeLayout = 2;
 }
 export function plantTrees() {
   cleanTrees();
   if (isNewTown()) {
+    plantGiant();
     plantRows();
     plantGardens();
-    G.g.treeLayout = 1;
+    plantGroves();
+    G.g.treeLayout = 2;
     return;
   }
   for (let n of G.g.nodes.filter((n) => n.t == "H")) {

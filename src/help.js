@@ -3,10 +3,12 @@
 // az állapota a böngészőben megmarad (nem a field3 mentésben).
 // A helpEntries mellékhatás nélküli; a DOM a setupHelp-ben jön létre.
 import { G } from "./state.js";
+import { keyIcon } from "./keyicons.js";
 
 const STORE = "2connect-help";
 
-// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage }
+// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage,
+//      fsSupported, fullscreen, escLocked }
 // Eredmény: [billentyű, leírás] párok.
 export function helpEntries(s) {
   if (s.view == "map")
@@ -55,6 +57,10 @@ export function helpEntries(s) {
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
     out.push(["I", "inventori, más elem kézbe vétele"]);
+    out.push([
+      "E nyomva",
+      "gyorsmenü: kábel, doboz vagy a pont funkciói; WASD vagy egér, E vagy kattintás választ",
+    ]);
     if (iso && !s.hand)
       out.push(["Kattintás", "alapakció (az alsó sáv mutatja, mit csinál)"]);
   }
@@ -68,7 +74,13 @@ export function helpEntries(s) {
     );
   else
     out.push(
-      ["Kattintás · Esc", "rögzítés, rögzítve alapakció · feloldás"],
+      [
+        // teljes képernyőn elfogott Esc: csak a nyomva tartott Esc enged el
+        s.fullscreen && s.escLocked
+          ? "Kattintás · Esc nyomva"
+          : "Kattintás · Esc",
+        "rögzítés, rögzítve alapakció · feloldás",
+      ],
       ["← → ↑ ↓", "nézelődés"],
     );
   if (s.shortage) out.push(["J", "tipp: kevés az anyag a befejezéshez"]);
@@ -76,8 +88,13 @@ export function helpEntries(s) {
     ["M", "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],
     ["O", "menü, útmutató, új játék"],
-    ["H", "súgó elrejtése"],
   );
+  if (s.fsSupported)
+    out.push([
+      "K",
+      s.fullscreen ? "kilépés a teljes képernyőből" : "teljes képernyő",
+    ]);
+  out.push(["H", "súgó elrejtése"]);
   return out;
 }
 
@@ -123,7 +140,8 @@ export function renderHelp(s, visible) {
   for (const [k, d] of entries) {
     const dt = document.createElement("dt"),
       dd = document.createElement("dd");
-    dt.textContent = k;
+    // a billentyű ikonként (keyicons.js); a felirat rögzített, nem felhasználói adat
+    dt.innerHTML = keyIcon(k);
     dd.textContent = d;
     dl.append(dt, dd);
   }

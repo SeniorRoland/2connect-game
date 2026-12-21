@@ -50,9 +50,18 @@ test("nehézségválasztó menü és az új műveletek", () => {
   menu();
   const html = ui.innerHTML;
   assert.doesNotMatch(html, /id=count/);
-  for (const level of ["easy", "normal", "hard"])
-    assert.match(html, new RegExp(`data-action="newGame"[^>]*${level}`));
-  for (const name of ["newGame", "showHint", "showPlanMap", "keepBuilding"])
+  // az új játék a kezdőképernyőn indul (szintválasztás ott)
+  assert.match(html, /data-action="toStart"/);
+  assert.doesNotMatch(html, /data-action="newGame"/);
+  for (const name of [
+    "newGame",
+    "startGame",
+    "resumeGame",
+    "toStart",
+    "showHint",
+    "showPlanMap",
+    "keepBuilding",
+  ])
     assert.equal(typeof actions[name], "function", name);
   actions.newGame("easy");
   assert.equal(G.g.difficulty, "easy");
@@ -69,7 +78,7 @@ test("győzelmi panel és tipp panel tartalma", async () => {
   assert.match(ui.innerHTML, /Minden ház bekötve!/);
   assert.match(ui.innerHTML, /Normál/);
   assert.match(ui.innerHTML, /referenciaterv 100%-a/);
-  for (const a of ["showPlanMap", "menu", "keepBuilding"])
+  for (const a of ["showPlanMap", "toStart", "keepBuilding"])
     assert.match(ui.innerHTML, new RegExp(`data-action="${a}"`));
   freshLevel("easy");
   G.g.stock = [0, 0, 0, 0];

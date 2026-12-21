@@ -45,7 +45,19 @@ export const LOT_FOOTPRINT = {
     car: [0.38, 0.155],
     playground: [1.25, 0.95],
     plaza: [3.6, 1.25],
+    // karácsonyi téma (winter.js): fenyő és faházas árus
+    xmastree: [0.3, 0.3],
+    stall: [0.3, 0.18],
   };
+// Karácsonyi téma (decemberben vagy bekapcsolva): a főtéren karácsonyfa a
+// szökőkút és a templom között, a tér nyugati felén két faházas árus. A
+// pultjuk dél felé, a sugárút felől érkezők felé néz; csak télen szilárdak
+// (town.js solidBoxes).
+export const WINTER_PROPS = [
+  { type: "xmastree", x: -4.2, y: 1.05, a: 0 },
+  { type: "stall", x: -8.1, y: 0.95, a: 0, goods: "wine" },
+  { type: "stall", x: -7.15, y: 0.95, a: 0, goods: "kurtos" },
+];
 export const lotSize = (lot) => lot.size ?? LOT_FOOTPRINT[lot.kind];
 
 // Egy vonallánc sűrítése legfeljebb `step` hosszú szakaszokra.

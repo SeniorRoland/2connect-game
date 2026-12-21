@@ -1,4 +1,5 @@
 import { damp, updateCamera } from "./camera.js";
+import { keyIcon } from "./keyicons.js";
 import { VAN } from "./van.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
@@ -10,11 +11,15 @@ import { renderToolbar } from "./toolbar.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
 import { stepAmbient, trafficBlocks } from "./ambient.js";
+import { stepPrints } from "./prints.js";
+import { stepSnowfall } from "./snowfall.js";
 import { audioTick } from "./audio.js";
 import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
-import { scene } from "./renderer.js";
+import { scene, skyScene } from "./renderer.js";
+import { addPlayTime } from "./start.js";
+import { cancelE, closeRadial, holdDue, openRadial } from "./radial.js";
 import { map } from "./map.js";
 import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
@@ -23,6 +28,7 @@ import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
 import { guide, playingFPS, release } from "./pointer.js";
+import { fullscreenSupported } from "./fullscreen.js";
 
 export function vehiclePersonDistance(person, position, heading) {
   let dx = person.x - position.x,
@@ -150,7 +156,13 @@ export function frame(time) {
     )
   )
     say("Egyszerűbb grafika – hogy gördülékenyebb legyen a játék.");
-  if (playingFPS()) {
+  // E nyomva tartva: a küszöbnél nyílik a gyorsmenü; panelnél vagy más
+  // nézetben az időzítés és a gyűrű megszűnik
+  if (G.view != "play" || !ui.hidden || G.ride) {
+    cancelE();
+    closeRadial();
+  } else if (holdDue(time)) openRadial();
+  if (playingFPS() && !G.radial) {
     G.angle +=
       dt * 2.35 * (Number(!!G.keys.arrowright) - Number(!!G.keys.arrowleft));
     G.pitch = Math.max(
@@ -169,6 +181,17 @@ export function frame(time) {
     renderer.setSize(G.W, G.H, false);
   }
   c.clearRect(0, 0, G.W, G.H);
+  // kezdőképernyő: település nélkül csak az éjszakai égbolt
+  if (G.view == "start") {
+    skyScene(time);
+    document.querySelector("header").hidden = true;
+    document.querySelector("footer").hidden = true;
+    renderHelp({}, false);
+    requestAnimationFrame(frame);
+    return;
+  }
+  document.querySelector("header").hidden = false;
+  if (G.view == "play") addPlayTime(G.g, raw);
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
@@ -223,6 +246,8 @@ export function frame(time) {
       : turnToward(G.facing, G.angle, dt);
   walk(dt);
   stepAmbient(dt);
+  stepPrints(dt);
+  stepSnowfall(dt);
   audioTick(dt);
   updateCharacters(dt);
   if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
@@ -278,6 +303,7 @@ export function frame(time) {
       if (fpsPlay && !locked) items.push(["Kattintás", "Egér rögzítése"]);
       else if (click) items.push(["Kattintás", click]);
       if (e) items.push(["E", e]);
+      items.push(["E nyomva", "Gyorsmenü"]);
       if (G.near?.box && G.near.t != "H") items.push(["T", "Kötéstálca"]);
       if (G.start) items.push(["X", "Kábel megszakítása"]);
       if (nearRear() && !G.start)
@@ -298,9 +324,9 @@ export function frame(time) {
         : items
             .map(
               ([k, label]) =>
-                '<span class="act"><kbd>' +
-                k +
-                "</kbd><small>" +
+                '<span class="act">' +
+                keyIcon(k) +
+                "<small>" +
                 label +
                 "</small></span>",
             )
@@ -321,6 +347,9 @@ export function frame(time) {
       nearVan: dist(G.me, G.van) < VAN.board,
       won: !!G.g.won,
       shortage: !!G.shortage,
+      fsSupported: fullscreenSupported(),
+      fullscreen: G.fullscreen,
+      escLocked: G.escLocked,
     },
     ui.hidden && (G.view == "play" || G.view == "map"),
   );

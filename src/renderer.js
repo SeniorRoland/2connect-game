@@ -9,6 +9,7 @@ import {
   roadHalf,
   roads,
   shoulderHalf,
+  GIANT,
 } from "./town.js";
 import { pitMarks, wallPoint } from "./drop.js";
 import {
@@ -18,6 +19,7 @@ import {
   incoming,
   node,
   out,
+  cableLit,
 } from "./network.js";
 import {
   cos,
@@ -31,8 +33,11 @@ import {
   sin,
   world3,
 } from "./runtime.js";
-import { cottage, garden, grass, grassPoints } from "./scenery.js";
+import { cottage, grass, grassPoints, tree, treeHeight } from "./scenery.js";
+// Ennél közelebbi fa részletes, a távolabbi kevés kockából áll.
+const TREE_DETAIL = 6.5;
 import { groundH, isNewTown } from "./terrain.js";
+import { roofTint, snowTint, winterOn } from "./winter.js";
 import { sightBlocked, sightBlockedRound } from "./occlusion.js";
 import {
   building,
@@ -45,7 +50,10 @@ import {
 } from "./props.js";
 import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
-import { beginGlow, drawStreetLamps, endGlow } from "./streetlights.js";
+import { drawPrints } from "./prints.js";
+import { drawSnowfall } from "./snowfall.js";
+import { drawSleigh } from "./sleigh.js";
+import { beginGlow, drawStreetLamps, endGlow, glow } from "./streetlights.js";
 import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
@@ -222,7 +230,9 @@ function endHeight(n) {
 }
 export function drawCable(a, b, color, temporary = false) {
   if (testHooks.drawCable) return testHooks.drawCable(...arguments);
-  if (!temporary && a.t == "A" && b.t == "A") {
+  // Akna–akna és központ–akna: a teljes szakasz a föld alatt fut.
+  const pair = a.t + b.t;
+  if (!temporary && (pair == "AA" || pair == "KA" || pair == "AK")) {
     underground(a, b, color);
     return;
   }
@@ -256,9 +266,15 @@ export function drawCable(a, b, color, temporary = false) {
     houseDrop(a.t == "A" ? a : b, a.t == "H" ? a : b, color);
     return;
   }
-  // Légkábel és a többi: a végek a saját talajuk fölött, belógással. Alsó
-  // korlát a minta és a szomszéd minták talaja fölött 0,03, így a támfal
-  // pereménél sem vág a terasz földjébe.
+  const { steps, point } = aerialPath(a, b);
+  for (let i = 0; i < steps; i++) {
+    cableSegment(point(i), point(i + 1), color);
+  }
+}
+// Légkábel és a többi: a végek a saját talajuk fölött, belógással. Alsó
+// korlát a minta és a szomszéd minták talaja fölött 0,03, így a támfal
+// pereménél sem vág a terasz földjébe. point(i), i = 0…steps.
+function aerialPath(a, b) {
   let steps = Math.ceil(dist(a, b) * 20) + 12,
     ends = [groundH(a.x, a.y) + endHeight(a), groundH(b.x, b.y) + endHeight(b)],
     at = (i) => {
@@ -279,9 +295,41 @@ export function drawCable(a, b, color, temporary = false) {
           ) + 0.0135,
       };
     };
-  for (let i = 0; i < steps; i++) {
-    cableSegment(point(i), point(i + 1), color);
+  return { steps, point };
+}
+// Karácsonyi izzók a légkábelen (téli témában): BULB_STEP-enként, a kábel alá
+// lógva, négy váltakozó színnel; jel nélkül sötétek.
+export const BULB_STEP = 0.05,
+  BULB_DARK = 0x2c3138,
+  BULB_COLORS = [0xff3b3b, 0xffd23a, 0x3bd16a, 0x3b8cff];
+const UNDERGROUND = new Set(["AA", "KA", "AK", "OA", "AO", "AH", "HA"]);
+// 0: nincs izzó, 1: sötét, 2: világít
+export const bulbsFor = (a, b, lit) =>
+  winterOn() && !UNDERGROUND.has(a.t + b.t) ? (lit ? 2 : 1) : 0;
+export function cableBulbs(a, b, lit) {
+  const { steps, point } = aerialPath(a, b),
+    n = Math.floor(dist(a, b) / BULB_STEP),
+    out = [];
+  for (let j = 1; j < n; j++) {
+    const i = (j / n) * steps,
+      lo = Math.floor(i),
+      f = i - lo,
+      p = point(lo),
+      q = point(lo + 1);
+    out.push({
+      x: p.x + (q.x - p.x) * f,
+      y: p.y + (q.y - p.y) * f,
+      h: p.h + (q.h - p.h) * f - 0.014,
+      col: lit ? BULB_COLORS[j % 4] : BULB_DARK,
+      lit,
+    });
   }
+  return out;
+}
+function drawBulbs(a, b, lit) {
+  for (const p of cableBulbs(a, b, lit))
+    if (near(p.x, p.y, 0.05))
+      (lit ? glow : cube)(p.x, p.y, p.h, 0.0055, 0.0055, 0.011, p.col);
 }
 
 // Akna–ház bekötés: a föld alatt a ház akna felőli faláig, ott egy cső hozza
@@ -486,7 +534,7 @@ export function scene() {
   const newTown = isNewTown();
   if (newTown) drawTerrain(near, blocksBox);
   else {
-    cube(0, 0, -0.15, 13, 13, 0.14, 0x91c972);
+    cube(0, 0, -0.15, 13, 13, 0.14, snowTint(0x91c972));
     for (let [half, h, color] of [
       [shoulderHalf, -0.012, 0xded6bf],
       [roadHalf, -0.01, 0x687889],
@@ -539,22 +587,30 @@ export function scene() {
       grass(x, y, variant);
     }
   G.lift = 0;
-  G.g.trees.forEach(([x, y, k], i) => {
+  G.g.trees.forEach(([x, y, k, kind], i) => {
+    const h = treeHeight(k, kind);
     if (newTown) {
-      if (!near(x, y, 0.4 + k, 16)) return;
+      if (!near(x, y, 0.4 + h, 16)) return;
       G.lift = groundH(x, y);
     }
-    G.fading = blocks(x, y, 0.4, k * 1.1);
-    garden(x, y, k, i);
+    G.fading =
+      kind == null
+        ? blocks(x, y, 0.4, k * 1.1)
+        : blocks(x, y, kind == GIANT ? 0.7 : 0.4, h * 1.3);
+    // távolabb egyszerűbb fa (a kockakeret miatt)
+    tree(x, y, k, i, kind, hypot(x - G.me.x, y - G.me.y) > TREE_DETAIL);
     G.fading = false;
     G.lift = 0;
   });
+  drawSleigh((G.last || 0) / 1000); // télen időnként átrepül (sleigh.js)
   if (newTown) {
     drawLots(near, blocksBox);
     drawProps(near, blocksBox);
   }
   life(G.last / 1000);
+  drawPrints(near);
   drawAmbient(near, G.last / 1000);
+  drawSnowfall(near);
   drawSignals(near);
   if (newTown) drawStreetLamps(near, cube, G.ride ? G.van : G.me);
   const badges = [];
@@ -596,7 +652,7 @@ export function scene() {
         0.39,
         0.36,
         k ? 0.1 : 0.29,
-        k ? 0xffab32 : parseInt(n.roof.slice(1), 16),
+        k ? 0xffab32 : roofTint(parseInt(n.roof.slice(1), 16)),
         0,
         !k,
       );
@@ -694,6 +750,8 @@ export function scene() {
       B = e.temp ? G.me : node(e.b);
     if (newTown && !e.temp && !cableNear(A, B)) continue;
     drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
+    const bulbs = !e.temp && bulbsFor(A, B, cableLit(e));
+    if (bulbs) drawBulbs(A, B, bulbs == 2);
   }
   mask.count = ghost.count = G.ghostCount;
   if (G.ghostCount) {
@@ -709,4 +767,25 @@ export function scene() {
   endGlow();
   updateStars(cam, !iso, G.daylight ?? 1);
   renderer.render(world3, cam);
+}
+// Kezdőképernyő háttere: település nélkül, felfelé néző kamerával az éjszakai
+// égbolt (a mai nap 23 órakor), csillagokkal és halvány felhőkkel.
+export function skyScene(now = performance.now()) {
+  const night = new Date();
+  night.setHours(23, 0, 0, 0);
+  const a = now / 90000,
+    tilt = -0.7;
+  fps.aspect = G.W / G.H;
+  fps.up.set(0, 0, 1);
+  fps.position.set(0, 0, 2);
+  fps.lookAt(
+    Math.cos(a) * Math.cos(tilt),
+    -Math.sin(a) * Math.cos(tilt),
+    2 - Math.sin(tilt),
+  );
+  fps.updateProjectionMatrix();
+  fps.updateMatrixWorld();
+  const light = updateSky(now, { x: 0, y: 0 }, false, G.scale, night);
+  updateStars(fps, true, light?.daylight ?? 0, night);
+  renderer.render(world3, fps);
 }

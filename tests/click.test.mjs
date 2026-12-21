@@ -50,7 +50,16 @@ test("bezárás után a rögzítés visszakérése: csak felhasználói mozdulat
     true,
     "régi böngésző",
   );
-  assert.equal(shouldResume({ ...ok, active: false }), false, "Esc, nincs jog");
+  assert.equal(
+    shouldResume({ ...ok, active: false }),
+    false,
+    "nincs jog, és nem a játék oldotta fel",
+  );
+  assert.equal(
+    shouldResume({ ...ok, active: false, scriptExit: true }),
+    true,
+    "Esc a panelnél: a játék oldotta fel, aktiválás nélkül is visszakérhető",
+  );
   assert.equal(
     shouldResume({ ...ok, relock: false }),
     false,
@@ -60,7 +69,7 @@ test("bezárás után a rögzítés visszakérése: csak felhasználói mozdulat
   assert.equal(shouldResume({ ...ok, locked: true }), false, "már rögzített");
 });
 
-test("a panel miatti elengedés megjegyzi a visszakérést, az Esc nem", async () => {
+test("a panel miatti elengedés megjegyzi a visszakérést, a paraméter nélküli nem", async () => {
   const { release } = await import("../src/pointer.js");
   const { cv } = await import("../src/state.js");
   document.exitPointerLock = () => (document.pointerLockElement = null);
@@ -81,4 +90,18 @@ test("a panel bezárása (hide) visszakéri a rögzítést", async () => {
   hide();
   assert.equal(called, 1);
   G.onResume = null;
+});
+
+test("a játék saját feloldását (exitPointerLock) megkülönbözteti a felhasználóétól", async () => {
+  const { release, lockChanged } = await import("../src/pointer.js");
+  const { cv } = await import("../src/state.js");
+  document.exitPointerLock = () => (document.pointerLockElement = null);
+  document.pointerLockElement = cv;
+  release(true);
+  lockChanged(false);
+  assert.equal(G.scriptExit, true, "panel miatt a játék oldotta fel");
+  document.pointerLockElement = cv;
+  lockChanged(true);
+  lockChanged(false); // a felhasználó Esc-kel oldotta fel
+  assert.equal(G.scriptExit, false);
 });

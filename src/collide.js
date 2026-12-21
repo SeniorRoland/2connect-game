@@ -42,10 +42,15 @@ export function circlePenetration([cx, cy, a, hu, hv], x, y, r) {
 // A fa törzse körüli, a furgon magasságában már lombos rész sugara és az
 // oszlopé (a keresztkar a furgon fölött van).
 export const TREE_R = 0.11,
+  GIANT_R = 0.3, // az óriásfenyő alsó ágai
   POLE_R = 0.04;
 export function roundObstacles() {
   return [
-    ...(G.g.trees || []).map(([x, y]) => [x, y, TREE_R]),
+    ...(G.g.trees || []).map(([x, y, , kind]) => [
+      x,
+      y,
+      kind == 3 ? GIANT_R : TREE_R,
+    ]),
     ...G.g.nodes.filter((n) => n.t == "O").map((n) => [n.x, n.y, POLE_R]),
     ...signalPoles().map((p) => [p.x, p.y, POLE_R]),
     ...streetLamps().map((l) => [l.x, l.y, POLE_R]),

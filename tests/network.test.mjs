@@ -557,6 +557,27 @@ test("Akna–akna kábel csak betáplált aknából szabad célra építhető é
   a.trace();
   assert.equal(a.activeAt("A98"), false);
 });
+test("KP–akna kábel közvetlenül építhető, a KP–ház nem", () => {
+  let a = inventorySetup(),
+    pit = a.g.nodes.find((n) => n.t == "A"),
+    house = a.g.nodes.find((n) => n.t == "H");
+  a.g.carried.cables[3] = 2;
+  a.equip("cable", 3);
+  a.setNear("KP");
+  a.act();
+  a.setNear(house.id);
+  a.act();
+  assert.equal(a.g.edges.length, 0);
+  assert.match(a.getMessage(), /szabad végpont/);
+  a.setNear(pit.id);
+  assert.equal(a.actLabel(pit), "Kábel rögzítése");
+  a.act();
+  assert.equal(a.g.edges.length, 1);
+  assert.equal(a.g.edges[0].a, "KP");
+  assert.equal(a.g.edges[0].b, pit.id);
+  a.trace();
+  assert.equal(a.incoming(pit).length, 1);
+});
 test("A megszakított kábel az inventoriban marad, és újra kezdhető", () => {
   let a = inventorySetup();
   a.g.carried.cables[0] = 1;
@@ -976,10 +997,16 @@ test("Kézben levő kábellel is bontható az oszlopra helyezett kábel (E: pont
   assert.match(ui.innerHTML, /data-action="askCut"[^>]*data-args='\[1\]'/);
   a.askCut(1);
   assert.match(ui.innerHTML, /data-action="cut"[^>]*data-args='\[1\]'/);
-  const stock = a.g.stock[2];
+  const stock = a.g.stock[2],
+    carried = a.g.carried.cables[2];
   a.cut(1);
   assert.equal(a.g.edges.length, 0);
-  assert.equal(a.g.stock[2], stock + 1);
+  assert.equal(
+    a.g.carried.cables[2],
+    carried + 1,
+    "a kábeldob az inventoriba kerül",
+  );
+  assert.equal(a.g.stock[2], stock, "a raktár nem változik");
   // a kattintás (alapakció) továbbra is a kézben levő kábelt használja
   a.act();
   assert.equal(a.getStart(), null, "betáp nélküli oszlopról nem indul");

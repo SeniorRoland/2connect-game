@@ -1,11 +1,230 @@
 import { G } from "./state.js";
-import { lotFacing, roadDistance, roads, shoulderHalf } from "./town.js";
+import {
+  GIANT,
+  LEAFY,
+  lotFacing,
+  PINE,
+  roadDistance,
+  roads,
+  shoulderHalf,
+  SMALL_PINE,
+} from "./town.js";
 import { BUILDING_FOOTPRINT, LAYOUT, PROP_FOOTPRINT } from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 import { apartmentCount, houseFloors } from "./network.js";
 import { cos, sin } from "./runtime.js";
 import { cube } from "./renderer.js";
+import { roofTint, snowTint, winterOn } from "./winter.js";
 
+// Fa fajta szerint (town.js: LEAFY, SMALL_PINE, PINE, GIANT). Fajta nélkül
+// (régi mentés, klasszikus pálya) a régi rajz (garden) változatlan. A távoli
+// fa (far) kevés kockából áll, hogy a kockakeret ne teljen be.
+const SNOW = 0xf4f8fb;
+const PINES = {
+  [SMALL_PINE]: { h: 0.75, r: 2, tiers: 4, vox: 0.06 },
+  [PINE]: { h: 1.15, r: 3, tiers: 5, vox: 0.065 },
+  [GIANT]: { h: 3.4, r: 6, tiers: 9, vox: 0.105 },
+};
+const hash = (a, b, c = 0) =>
+  (((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) >>> 0) % 997;
+export function treeHeight(k, kind) {
+  if (kind == null) return 0.85 * k;
+  if (kind == LEAFY) return 0.95 * k;
+  return PINES[kind].h * k;
+}
+export function tree(x, y, k, index, kind, far = false) {
+  if (kind == null) return garden(x, y, k, index);
+  if (kind == LEAFY) return leafy(x, y, k, index, far);
+  pine(x, y, k, index, PINES[kind], far);
+}
+function pine(x, y, k, index, { h, r, tiers, vox }, far) {
+  const H = h * k,
+    trunk = H * 0.18,
+    step = (H - trunk) / (tiers + 0.6),
+    winter = winterOn(),
+    greens = [0x17594a, 0x1f6b52, 0x2d7f5c];
+  cube(x, y, 0, vox * 0.5, vox * 0.5, trunk + step, 0x6b4428);
+  if (r >= 6) {
+    // gyökérfők az óriás tövénél
+    for (let j = 0; j < 4; j++) {
+      const a = j * 1.571 + 0.4;
+      cube(
+        x + vox * cos(a),
+        y + vox * sin(a),
+        0,
+        vox * 0.35,
+        vox * 0.35,
+        vox * 0.6,
+        0x5a3a22,
+        a,
+      );
+    }
+  }
+  for (let t = 0; t < tiers; t++) {
+    const z = trunk + t * step,
+      R = Math.max(0.6, r * (1 - t / tiers) + 0.4);
+    if (far) {
+      cube(x, y, z, R * vox, R * vox, step * 1.25, greens[t % 2], Math.PI / 4);
+      if (winter)
+        cube(
+          x,
+          y,
+          z + step * 1.25,
+          R * vox * 0.55,
+          R * vox * 0.55,
+          step * 0.12,
+          SNOW,
+          Math.PI / 4,
+        );
+      continue;
+    }
+    const n = Math.ceil(R);
+    for (let u = -n; u <= n; u++)
+      for (let v = -n; v <= n; v++) {
+        const d = Math.hypot(u, v);
+        if (d > R + 0.01) continue;
+        const e = hash(u + 50, v + 50, index * 16 + t);
+        if (d > R - 1 && e % 5 == 0) continue; // tépett szél
+        const droop = (d / R) * step * 0.45,
+          height = step * (1.35 - (d / R) * 0.6),
+          zz = z + step * 0.25 - droop;
+        cube(
+          x + u * vox,
+          y + v * vox,
+          zz,
+          vox * 0.52,
+          vox * 0.52,
+          height,
+          greens[(e + t) % 3],
+        );
+        if (winter && d > R - 1.6 && e % 3 == 0)
+          cube(
+            x + u * vox,
+            y + v * vox,
+            zz + height,
+            vox * 0.5,
+            vox * 0.5,
+            step * 0.12,
+            SNOW,
+          );
+      }
+  }
+  // csúcs
+  cube(
+    x,
+    y,
+    trunk + tiers * step + step * 0.2,
+    vox * 0.3,
+    vox * 0.3,
+    step * 0.45,
+    winter ? SNOW : greens[2],
+  );
+}
+function leafy(x, y, k, index, far) {
+  const winter = winterOn(),
+    leaf = [0x398450, 0x569b40, 0x6f9f3a, 0xc98b34, 0x329265][index % 5],
+    bark = 0x795133,
+    vox = 0.072,
+    base = 0.3 * k,
+    layer = 0.11 * k;
+  if (far) {
+    cube(x, y, 0, 0.035, 0.035, base + layer, bark);
+    cube(x, y, base, 0.17, 0.17, layer * 2.2, leaf, index * 0.7);
+    cube(
+      x,
+      y,
+      base + layer * 2.2,
+      0.12,
+      0.12,
+      layer * 1.6,
+      leaf + 0x080801,
+      index * 0.7 + 0.4,
+    );
+    if (winter)
+      cube(
+        x,
+        y,
+        base + layer * 3.8,
+        0.09,
+        0.09,
+        0.012,
+        SNOW,
+        index * 0.7 + 0.4,
+      );
+    return;
+  }
+  cube(x, y, -0.009, 0.19, 0.19, 0.004, winter ? SNOW : 0x6da356);
+  // törzs: lent vastagabb, gyökérfőkkel; két ágcsonk a korona alatt
+  cube(x, y, 0, 0.045, 0.045, base * 0.45, bark);
+  cube(x, y, base * 0.45, 0.034, 0.034, base * 0.75 + layer, 0x6f4a2e);
+  for (let j = 0; j < 4; j++) {
+    const a = j * 1.571 + index;
+    cube(x + 0.05 * cos(a), y + 0.05 * sin(a), 0, 0.022, 0.022, 0.03, bark, a);
+  }
+  for (let j = 0; j < 2; j++) {
+    const a = index * 2.1 + j * 3.14;
+    cube(
+      x + 0.06 * cos(a),
+      y + 0.06 * sin(a),
+      base * 0.8,
+      0.06,
+      0.012,
+      0.012,
+      bark,
+      a,
+      0,
+      -0.5,
+    );
+  }
+  const profile = [1.4, 2.2, 2.6, 2.6, 2.2, 1.3];
+  profile.forEach((R, l) => {
+    const n = Math.ceil(R);
+    for (let u = -n; u <= n; u++)
+      for (let v = -n; v <= n; v++) {
+        const d = Math.hypot(u, v);
+        if (d > R) continue;
+        const e = hash(u + 50, v + 50, index * 8 + l);
+        if (e % 7 == 0) continue; // hézag a lombban
+        const shade = l < 2 ? 0 : l > 3 ? 2 : 1,
+          col = leaf + shade * 0x080801 + (e % 4 == 0 ? 0x0a0a02 : 0);
+        cube(
+          x + u * vox,
+          y + v * vox,
+          base + l * layer,
+          vox * 0.53,
+          vox * 0.53,
+          layer * 1.1,
+          col,
+        );
+        if (winter && (l == profile.length - 1 || d > R - 1) && e % 4 == 1)
+          cube(
+            x + u * vox,
+            y + v * vox,
+            base + l * layer + layer * 1.1,
+            vox * 0.5,
+            vox * 0.5,
+            0.012,
+            SNOW,
+          );
+      }
+  });
+  if (winter) return;
+  for (let j = 0; j < 7; j++) {
+    let a = j * 1.93,
+      X = x + 0.16 * cos(a),
+      Y = y + 0.16 * sin(a);
+    cube(X, Y, 0, 0.034, 0.024, 0.046, 0x488b37);
+    cube(
+      X,
+      Y,
+      0.045,
+      0.022,
+      0.021,
+      0.028,
+      [0xffd553, 0xff816f, 0xfff3cf][j % 3],
+    );
+  }
+}
 export function garden(x, y, k, index) {
   let pine = index % 3 == 0,
     leaf = [0x398450, 0x569b40, 0x92b936, 0xe29b37, 0x329265][index % 5];
@@ -100,11 +319,11 @@ export function cottage(n) {
           );
         }
     }
-    m(0, 0, height, 0.4, 0.38, 0.06, tile);
+    m(0, 0, height, 0.4, 0.38, 0.06, roofTint(tile));
     m(0.365, 0, 0, 0.015, 0.075, 0.27, 0x704734);
     return;
   }
-  m(0.045, 0.045, -0.009, 0.39, 0.36, 0.006, 0x699653);
+  m(0.045, 0.045, -0.009, 0.39, 0.36, 0.006, snowTint(0x699653));
   m(0, 0, 0, 0.35, 0.32, 0.07, 0x907f70);
   m(
     0,
@@ -125,10 +344,10 @@ export function cottage(n) {
         0.388,
         0.031,
         0.047,
-        tile + (j % 2) * 0x090503,
+        roofTint(tile + (j % 2) * 0x090503, j % 2),
       );
   }
-  m(0, 0, 0.75, 0.4, 0.035, 0.038, tile);
+  m(0, 0, 0.75, 0.4, 0.035, 0.038, roofTint(tile));
   m(0.21, 0.105, 0.62, 0.045, 0.05, 0.22, 0xae6147);
   m(0.21, 0.105, 0.83, 0.056, 0.06, 0.035, 0x554e50);
   for (let s of [-1, 1]) {
@@ -241,6 +460,8 @@ function newTownGrass() {
   return out;
 }
 export function grass(x, y, variant) {
+  // télen a hó takarja
+  if (winterOn()) return;
   let color = [0x589943, 0x68a84e, 0x80b65a][variant];
   cube(x, y, 0, 0.009, 0.009, 0.075, color);
   cube(x + 0.019, y + 0.009, 0, 0.008, 0.008, 0.052, color);

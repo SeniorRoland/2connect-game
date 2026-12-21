@@ -11,8 +11,10 @@ import { tray, trayUndo } from "./tray.js";
 import { hintPanel, menu } from "./menu.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
+import { ESC_TIP, escAction, toggleFullscreen } from "./fullscreen.js";
 import { vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
+import { cancelE, closeRadial, pressE, radialKey, releaseE } from "./radial.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
 // oldala, a hátulja vagy az eleje; null, ha egyik sem szabad. A pont a furgon
@@ -40,19 +42,57 @@ export function exitPoint() {
 }
 export function setupKeyboard() {
   window.onkeydown = onKeyDown;
-  window.onkeyup = (e) => delete G.keys[e.key.toLowerCase()];
-  window.onblur = () => (G.keys = {});
+  window.onkeyup = (e) => {
+    const k = e.key.toLowerCase();
+    delete G.keys[k];
+    // rövid E (a gyűrű küszöbe előtt felengedve): a szokásos E művelet
+    if (
+      k == "e" &&
+      releaseE(performance.now()) == "short" &&
+      G.view == "play" &&
+      ui.hidden
+    ) {
+      useKey();
+      save();
+    }
+  };
+  window.onblur = () => {
+    G.keys = {};
+    cancelE();
+    closeRadial();
+  };
 }
 function onKeyDown(e) {
   let k = e.key.toLowerCase();
+  if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
+  // nyitott gyorsmenü: WASD léptet, E választ, Esc bezár; más nem hat
+  if (G.radial) {
+    if (!e.repeat) radialKey(k);
+    e.preventDefault();
+    return;
+  }
   if (e.ctrlKey && k == "z" && G.view == "tray") {
     e.preventDefault();
     trayUndo(node(G.sel));
     return;
   }
+  // Esc: nyitott panelt vagy térképet bezár (FPS-ben a rögzítés magától
+  // visszaáll, mint a kattintásos bezárásnál); játék közben elengedi az egeret.
+  // Teljes képernyőn, elfogott Escnél (fullscreen.js) játék közben csak tippet
+  // ad: az egeret a nyomva tartott Esc engedi el (a böngésző kezeli). A
+  // preventDefault miatt a rövid Esc nem lép ki a teljes képernyőből.
   if (k == "escape") {
-    release();
-    hide();
+    const what = escAction({
+      panel: !ui.hidden,
+      play: G.view == "play",
+      fullscreen: G.fullscreen,
+      escLocked: G.escLocked,
+    });
+    if (G.fullscreen) e.preventDefault();
+    if (what == "release") release();
+    else if (what == "tip") {
+      if (!e.repeat) say(ESC_TIP);
+    } else hide();
     return;
   }
   if (e.repeat || !ui.hidden) return;
@@ -76,6 +116,7 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "-") zoomStep(1);
   if (G.mode == 2 && k == "0") zoomReset();
   if (k == "h") toggleHelp();
+  if (k == "k") toggleFullscreen();
   if (k == "o") menu();
   if (k == "j") {
     if (G.shortage) hintPanel();
@@ -84,7 +125,9 @@ function onKeyDown(e) {
   if (k == "n") toggleSound();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
-  if (k == "e") useKey();
+  // E: nyomva tartva gyorsmenü (radial.js), röviden a felengedéskor a
+  // szokásos művelet (onkeyup)
+  if (k == "e") pressE(performance.now());
   if (k == "t" && !G.ride && G.near?.box && G.near.t != "H") {
     G.sel = G.near.id;
     G.chosen = "";

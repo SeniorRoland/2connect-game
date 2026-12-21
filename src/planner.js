@@ -13,9 +13,9 @@ const BOX = 0.8,
   capacity = (k) => types[k][0] * types[k][1],
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   isDist = (n) => n.t == "O" || n.t == "A",
-  // engedett élek: KO OO OA AO AA OH AH (equipment.js)
+  // engedett élek: KO KA OO OA AO AA OH AH (equipment.js CABLE_PAIRS)
   allowed = (from, to) =>
-    from.t == "K" ? to.t == "O" : isDist(from) && to.t != "K";
+    from.t == "K" ? isDist(to) : isDist(from) && to.t != "K";
 
 // A legkisebb kábeltípus, amelyben legalább `fibers` szál van (-1: nincs ilyen).
 export function cableFor(fibers) {

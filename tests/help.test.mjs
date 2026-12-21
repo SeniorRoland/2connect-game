@@ -73,7 +73,8 @@ test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljáná
   );
   assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
   assert.match(text({ nearRear: true }), /E hátsó ajtó, raktárképernyő/);
-  assert.doesNotMatch(text({}), /^E /m);
+  assert.doesNotMatch(text({}), /^E (?!nyomva)/m);
+  assert.match(text({}), /^E nyomva gyorsmenü/m);
 });
 test("a bal kattintás alapakció: izometrikusan mindig, FPS-ben rögzített egérnél", () => {
   assert.match(text({}), /^Kattintás alapakció/m);
@@ -98,4 +99,27 @@ test("térkép: győzelem után R kapcsolja a referenciatervet, előtte nincs", 
 test("játék közben hiánynál J: tipp", () => {
   assert.ok(!keys({}).includes("J"));
   assert.match(text({ shortage: true }), /J tipp/);
+});
+
+test("teljes képernyő: K csak támogatásnál; elfogott Escnél a hosszú Esc enged el", () => {
+  assert.ok(!keys({ mode: 1 }).includes("K"));
+  assert.match(text({ mode: 1, fsSupported: true }), /^K teljes képernyő$/m);
+  assert.match(
+    text({ mode: 2, fsSupported: true, fullscreen: true }),
+    /^K kilépés a teljes képernyőből$/m,
+  );
+  const captured = {
+    mode: 1,
+    fsSupported: true,
+    fullscreen: true,
+    escLocked: true,
+  };
+  assert.match(
+    text(captured),
+    /Kattintás · Esc nyomva rögzítés, rögzítve alapakció · feloldás/,
+  );
+  assert.match(
+    text({ mode: 1, fsSupported: true, fullscreen: true }),
+    /Kattintás · Esc rögzítés/,
+  );
 });

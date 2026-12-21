@@ -7,6 +7,8 @@
 import { G } from "./state.js";
 import { dist } from "./runtime.js";
 import { fountains } from "./ambient.js";
+import { sleighAt } from "./sleigh.js";
+import { winterOn } from "./winter.js";
 
 const KEY = "2connect.hang";
 export function readSoundPrefs(text) {
@@ -193,6 +195,7 @@ function honk(gain, twice) {
 let birdClock = 1.5,
   stepClock = 0;
 // Képkockánként: a környezet hangjai a szerelő (vezetés közben az autó) helyéhez.
+let jingleClock = 0;
 export function audioTick(dt) {
   const events = G.soundEvents;
   G.soundEvents = [];
@@ -202,6 +205,16 @@ export function audioTick(dt) {
   for (const e of events)
     if (e.type == "flap") flap(distanceGain(dist(e, here), 4));
     else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
+  // a télapó szánjának csengője, amíg a település fölött repül
+  const sleigh = winterOn() && sleighAt(performance.now() / 1000);
+  if (sleigh && (jingleClock -= dt) <= 0) {
+    jingleClock = 0.22 + Math.random() * 0.12;
+    const gain = 0.06 * distanceGain(dist(sleigh, here), 14);
+    if (gain > 0.001) {
+      tone(2350, 2150, 0.14, gain);
+      tone(3100, 2900, 0.1, gain * 0.6, 0.05);
+    }
+  }
   // madarak a közeli fákon
   if ((birdClock -= dt) <= 0) {
     birdClock = 1 + Math.random() * 2.5;

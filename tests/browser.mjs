@@ -66,12 +66,265 @@ const browser = await chromium.launch(
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: "chrome" },
 );
-const newPage = async (options) => {
+// A kezdőképernyőt a tesztlapok maguktól átlépik (mentés nélkül Normál
+// játékot indítanak, félbehagyott mentésnél folytatnak), hogy a régi
+// szakaszok változatlanul fussanak; a `manualStart` lap ezt nem teszi.
+const autoStartScript = () => {
+  const timer = setInterval(() => {
+    const game = window.__game;
+    if (!game) return;
+    clearInterval(timer);
+    if (game.G.view != "start") return;
+    if (game.G.g && !game.G.g.won) game.resumeGame();
+    else game.startGame("normal", true);
+  }, 5);
+};
+const newPage = async ({ manualStart = false, ...options } = {}) => {
   const page = await browser.newPage(options);
   await page.addInitScript(scopeScript);
+  // A régi esetek a karácsonyi téma nélkül futnak decemberben is (a téli
+  // eset maga kapcsolja be). A tesztlap saját, ideiglenes címen fut.
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("2connect.tema", "off");
+    } catch {}
+  });
+  if (!manualStart) await page.addInitScript(autoStartScript);
   return bridge(page);
 };
 try {
+  // Kezdőképernyő: mentés nélkül nincs település; szintválasztás, folytatás,
+  // kész mentés, régi mentés, eredmények.
+  {
+    const startPage = await newPage({
+        viewport: { width: 1000, height: 760 },
+        manualStart: true,
+      }),
+      startErrors = [];
+    startPage.on("pageerror", (e) => startErrors.push(e.message));
+    await startPage.goto(server.url + "?quality=low");
+    await startPage.waitForFunction(() => window.__game && view == "start");
+    const first = await startPage.evaluate(() => ({
+      g: G.g === undefined,
+      shown: !document.querySelector("#start").hidden,
+      saved: localStorage.field3 ?? null,
+      levels: document.querySelectorAll('#start [data-action="startGame"]')
+        .length,
+      resume: !!document.querySelector('#start [data-action="resumeGame"]'),
+    }));
+    assert.deepEqual(first, {
+      g: true,
+      shown: true,
+      saved: null,
+      levels: 3,
+      resume: false,
+    });
+    await startPage.click("#start [data-args='[\"normal\"]']");
+    await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    const started = await startPage.evaluate(() => ({
+      level: g.difficulty,
+      hidden: document.querySelector("#start").hidden,
+      saved: JSON.parse(localStorage.field3).g.town == g.town,
+      mode,
+      town: g.town,
+    }));
+    assert.deepEqual(
+      { ...started, town: undefined },
+      { level: "normal", hidden: true, saved: true, mode: 1, town: undefined },
+    );
+    // újratöltve a félbehagyott játék folytatható
+    await startPage.reload();
+    await startPage.waitForFunction(() => window.__game && view == "start");
+    assert.ok(
+      await startPage.evaluate(
+        () =>
+          !!document.querySelector('#start [data-action="resumeGame"]') &&
+          document.querySelector("#start").textContent.includes(g.town),
+      ),
+    );
+    // új szint választása megerősítést kér; Mégse után a mentés megmarad
+    await startPage.click("#start [data-args='[\"hard\"]']");
+    await startPage.waitForSelector("#start .confirm");
+    await startPage.click('#start [data-action="toStart"]');
+    await startPage.click('#start [data-action="resumeGame"]');
+    await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    assert.equal(await startPage.evaluate(() => g.town), started.town);
+    // az O menü „Új játék…” gombja a kezdőképernyőre visz
+    await startPage.evaluate(() => menu());
+    await startPage.click('aside [data-action="toStart"]');
+    assert.equal(await startPage.evaluate(() => view), "start");
+    // győzelem: egy eredmény íródik, a kész mentés kezdőképernyő nélkül tölt be
+    await startPage.evaluate(() => {
+      resumeGame();
+      G.g = buildPlan(G.g, G.g.plan);
+      trace();
+    });
+    await startPage.waitForFunction(() => !ui.hidden);
+    const results = await startPage.evaluate(() =>
+      JSON.parse(localStorage.getItem("2connect.eredmenyek")),
+    );
+    assert.equal(results.length, 1);
+    assert.equal(results[0].level, "normal");
+    assert.equal(results[0].percent, 100);
+    await startPage.evaluate(() => save());
+    await startPage.reload();
+    await startPage.waitForFunction(() => window.__game && cursor > 0);
+    assert.equal(await startPage.evaluate(() => view), "play");
+    assert.equal(
+      await startPage.evaluate(
+        () => JSON.parse(localStorage.getItem("2connect.eredmenyek")).length,
+      ),
+      1,
+    );
+    // a kezdőképernyő eredménytáblája
+    await startPage.evaluate(() => toStart());
+    assert.match(
+      await startPage.evaluate(
+        () => document.querySelector("#start .results").textContent,
+      ),
+      /Normál.*100%/,
+    );
+    // régi (terv nélküli) mintamentés: betölt, folytatásként jelenik meg
+    const old = readFileSync(
+      new URL("./fixtures/field3-noplan.json", import.meta.url),
+      "utf8",
+    );
+    await startPage.evaluate((json) => {
+      localStorage.field3 = json;
+    }, old);
+    await startPage.reload();
+    await startPage.waitForFunction(() => window.__game && view == "start");
+    assert.ok(
+      await startPage.evaluate(() =>
+        document
+          .querySelector("#start .resume")
+          .textContent.includes("Kőpatak"),
+      ),
+    );
+    await startPage.click('#start [data-action="resumeGame"]');
+    await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    assert.ok(await startPage.evaluate(() => !!g.plan));
+    // kompakt inventori: keskeny panel, kattintásra kijelölés, dupla
+    // kattintásra kézbe vétel és bezárás
+    await startPage.evaluate(() => {
+      G.start = null;
+      g.carried.cables = [2, 3, 0, 1];
+      g.carried.boxes = [1];
+      equip("cable", 1);
+      showCarried();
+    });
+    const inv = await startPage.evaluate(() => ({
+      width: ui.getBoundingClientRect().width,
+      scroll: ui.scrollWidth <= ui.clientWidth,
+      hand: document.querySelector("aside .slot.in-hand")?.dataset.code,
+      selected: document.querySelector("aside .slot.selected")?.dataset.code,
+    }));
+    assert.ok(inv.width <= 320, "inventori szélesség: " + inv.width);
+    assert.deepEqual(
+      { ...inv, width: 0 },
+      { width: 0, scroll: true, hand: "1×4", selected: "1×4" },
+    );
+    await startPage.click('aside .slot[data-code="1×1"]');
+    assert.equal(
+      await startPage.evaluate(
+        () => document.querySelector("aside .slot.selected")?.dataset.code,
+      ),
+      "1×1",
+    );
+    assert.match(
+      await startPage.evaluate(
+        () => document.querySelector("aside .inv-info").textContent,
+      ),
+      /Kábel 1×1 · 2 db/,
+    );
+    await startPage.dblclick('aside .slot[data-code="4×6"]');
+    assert.deepEqual(await startPage.evaluate(() => [hand, ui.hidden]), [
+      "Kábel 4×6",
+      true,
+    ]);
+    // radiális gyorsmenü: E nyomva tartva nyílik, WASD léptet, E választ
+    await startPage.evaluate(() => {
+      hide();
+      G.ride = false;
+      G.start = null;
+      G.mode = 2;
+      g.carried.cables = [2, 3, 0, 1];
+      g.carried.boxes = [1];
+      equip("none", 0);
+    });
+    const before = await startPage.evaluate(() => ({ ...G.me }));
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    const ring = await startPage.evaluate(() => ({
+      ids: G.radial.items.map((x) => x.id),
+      shown: !document.querySelector("#radial").hidden,
+      sectors: document.querySelectorAll("#radial .sector").length,
+    }));
+    assert.deepEqual(ring.ids.slice(0, 4), [
+      "cable0",
+      "cable1",
+      "cable3",
+      "box",
+    ]);
+    assert.equal(ring.shown, true);
+    assert.equal(ring.sectors, ring.ids.length);
+    await startPage.keyboard.press("w");
+    await startPage.keyboard.press("d");
+    await startPage.waitForTimeout(250);
+    assert.equal(await startPage.evaluate(() => G.radial.sel), 1);
+    assert.deepEqual(await startPage.evaluate(() => ({ ...G.me })), before);
+    await startPage.keyboard.up("e");
+    assert.ok(await startPage.evaluate(() => !!G.radial), "felengedve nyitva");
+    await startPage.keyboard.press("e");
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        hand,
+        G.radial,
+        document.querySelector("#radial").hidden,
+      ]),
+      ["Kábel 1×4", null, true],
+    );
+    // rövid E: nincs gyűrű
+    await startPage.keyboard.down("e");
+    await startPage.waitForTimeout(60);
+    await startPage.keyboard.up("e");
+    await startPage.waitForTimeout(450);
+    assert.equal(await startPage.evaluate(() => G.radial), null);
+    // Esc bezárja
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    await startPage.keyboard.up("e");
+    await startPage.keyboard.press("Escape");
+    assert.equal(await startPage.evaluate(() => G.radial), null);
+    // FPS: az egér elmozdulása választ (rögzített egérnél is), a nézet nem fordul
+    await startPage.evaluate(() => (G.mode = 1));
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    const angle0 = await startPage.evaluate(() => G.angle);
+    await startPage.evaluate(() =>
+      window.dispatchEvent(
+        new MouseEvent("mousemove", { movementX: 80, movementY: 0 }),
+      ),
+    );
+    const fpsSel = await startPage.evaluate(() => ({
+      sel: G.radial.sel,
+      n: G.radial.items.length,
+      angle: G.angle,
+    }));
+    assert.equal(fpsSel.sel, Math.round(fpsSel.n / 4) % fpsSel.n);
+    assert.equal(fpsSel.angle, angle0);
+    await startPage.keyboard.up("e");
+    await startPage.keyboard.press("Escape");
+    // autóban nincs gyűrű
+    await startPage.evaluate(() => (G.ride = true));
+    await startPage.keyboard.down("e");
+    await startPage.waitForTimeout(450);
+    await startPage.keyboard.up("e");
+    assert.equal(await startPage.evaluate(() => G.radial), null);
+    await startPage.evaluate(() => (G.ride = false));
+    assert.deepEqual(startErrors, []);
+    await startPage.close();
+  }
   const page = await newPage({ viewport: { width: 800, height: 600 } });
   let errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -83,7 +336,7 @@ try {
   // a játék FPS nézetben indul; a tesztek izometrikusan folytatódnak
   assert.equal(await page.evaluate(() => mode), 1);
   // FPS-ben a panel miatt elengedett rögzítést kattintásos bezárás után a
-  // játék visszakéri, Esc után nem (a rögzítést itt álcázzuk).
+  // játék visszakéri, és az Esc-es bezárás után is (a rögzítést itt álcázzuk).
   await page.evaluate(() => {
     let fake = cv;
     window.__lock = { asked: 0, exit: document.exitPointerLock };
@@ -115,7 +368,7 @@ try {
   await page.waitForTimeout(200);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1300);
-  assert.equal(await page.evaluate(() => __lock.asked), 1, "Esc után nem");
+  assert.equal(await page.evaluate(() => __lock.asked), 2, "Esc után is");
   await page.evaluate(() => {
     delete document.pointerLockElement;
     document.exitPointerLock = __lock.exit;
@@ -391,6 +644,78 @@ try {
       "az oszlop oldalán, kiállva",
     );
   }
+  // Karácsonyi téma: bekapcsolva havas a talaj, a főtéren fenyő és bódék,
+  // a kockaszám a keret alatt marad; kikapcsolva nincs téli kocka.
+  const winterDrawing = await page.evaluate(() => {
+    const original = cube,
+      plaza = { x: -5.2, y: 1.0 },
+      saved = G.people;
+    function frame(theme, extra = {}) {
+      const colors = new Set();
+      let count = 0;
+      Object.assign(G, {
+        theme,
+        me: { ...plaza },
+        look: { ...plaza },
+        camAt: { ...plaza },
+        mode: 2,
+        turn: 0,
+        camTurn: 0,
+        scale: CAM.ZOOM_MAX,
+        ride: false,
+        start: null,
+        people: [],
+        ...extra,
+      });
+      stepSnowfall(0.016);
+      cube = (...args) => {
+        count++;
+        colors.add(args[6]);
+      };
+      try {
+        scene();
+      } finally {
+        cube = original;
+      }
+      return {
+        count,
+        snow: colors.has(0xeef2f6),
+        pine: colors.has(0x2f6b3a),
+        grass: colors.has(0x91c972),
+        awning: colors.has(0xd23a3a),
+      };
+    }
+    try {
+      fresh(8);
+      const on = frame("on"),
+        fps = frame("on", { mode: 1, angle: 0, pitch: 0 }),
+        off = frame("off");
+      return { on, fps, off };
+    } finally {
+      G.people = saved;
+      G.theme = "off";
+    }
+  });
+  assert.ok(
+    winterDrawing.on.snow && winterDrawing.on.pine,
+    "téli talaj és fenyő",
+  );
+  assert.ok(
+    winterDrawing.on.awning && !winterDrawing.on.grass,
+    "bódé, fű nélkül",
+  );
+  assert.ok(
+    winterDrawing.on.count < 16000 && winterDrawing.fps.count < 16000,
+    "kockakeret",
+  );
+  assert.ok(
+    !winterDrawing.off.snow &&
+      !winterDrawing.off.pine &&
+      !winterDrawing.off.awning,
+    "kikapcsolva nincs tél",
+  );
+  assert.ok(winterDrawing.off.grass);
+
   // Új település rajza: a hívásokat a testHooks.cube gyűjti (az áttetszőséggel).
   const townDrawing = await page.evaluate(() => {
     const original = cube,
@@ -834,10 +1159,23 @@ try {
   });
   // súgó és HUD az új irányítással: a teljes billentyűlista a H súgóban,
   // az alsó sáv csak a végrehajtható funkciókat mutatja (11. szakasz)
+  // a billentyűk ikonként (keyicons.js): a felirat az aria-labelben
   await page.waitForFunction(() =>
-    /Bal gombbal húzva\s*körülnézés/.test(
-      document.querySelector("#help").textContent,
+    [...document.querySelectorAll("#help dt")].some(
+      (dt) =>
+        dt.querySelector('[aria-label="Bal gombbal húzva"] .b.left.on') &&
+        /körülnézés/.test(dt.nextElementSibling.textContent),
     ),
+  );
+  assert.ok(
+    await page.evaluate(
+      () =>
+        !!document.querySelector('#help [aria-label="E nyomva"] .cap.hold') &&
+        !!document.querySelector(
+          '#help [aria-label="Középső gombbal húzva"] .b.mid.on',
+        ),
+    ),
+    "súgó: nyomva tartás és középső egérgomb ikonja",
   );
   assert.doesNotMatch(
     await page.locator("footer").textContent(),
@@ -862,7 +1200,32 @@ try {
   await page.evaluate(() => document.exitPointerLock?.());
   assert.equal(await page.locator("#tip").count(), 0, "nincs infópanel");
   const tools = page.locator("#tools button.tool");
-  assert.equal(await tools.count(), 4);
+  // ötödik ikon: teljes képernyő (K), csak ahol a böngésző engedi
+  const fsOk = await page.evaluate(() => document.fullscreenEnabled);
+  assert.equal(await tools.count(), fsOk ? 5 : 4);
+  if (fsOk) {
+    const fsBtn = page.locator('#tools [data-action="toggleFullscreen"]');
+    assert.equal(await fsBtn.getAttribute("title"), "Teljes képernyő · K");
+    await fsBtn.click();
+    await page.waitForFunction(() => __game.G.fullscreen, undefined, {
+      timeout: 3000,
+    });
+    assert.ok(await page.evaluate(() => !!document.fullscreenElement));
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#tools [data-action="toggleFullscreen"]')
+          ?.getAttribute("aria-pressed") == "true",
+      undefined,
+      { timeout: 2000 },
+    );
+    // kilépés ugyanazzal az ikonnal; kilépéskor a billentyűzár is megszűnik
+    await page.locator('#tools [data-action="toggleFullscreen"]').click();
+    await page.waitForFunction(() => !__game.G.fullscreen, undefined, {
+      timeout: 3000,
+    });
+    assert.equal(await page.evaluate(() => __game.G.escLocked), false);
+  }
   const toolBox = await page.locator("#tools").boundingBox();
   assert.ok(
     toolBox.x + toolBox.width > 800 - 30 && toolBox.y < 30,
@@ -3254,6 +3617,12 @@ try {
       '" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
   );
   const frame = bridge(page.frames()[1]);
+  // tiltott localStorage mellett is megjelenik és indítható a kezdőképernyő
+  await frame.waitForFunction(
+    () => window.__game && (view == "start" || view == "play"),
+  );
+  if ((await frame.evaluate(() => view)) == "start")
+    await frame.click("#start [data-args='[\"normal\"]']");
   await frame.waitForFunction(
     () => typeof cursor !== "undefined" && cursor > 0,
   );

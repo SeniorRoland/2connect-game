@@ -5,6 +5,7 @@ import { G } from "./state.js";
 import { freshLevel } from "./town.js";
 import { node } from "./network.js";
 import { hide, save } from "./runtime.js";
+import { resumeGame, startGame, toStart } from "./start.js";
 import {
   askCut,
   askUnbox,
@@ -15,6 +16,7 @@ import {
   equipAndAct,
   repair,
   showCarried,
+  selectSlot,
   transfer,
   dropSlot,
   inspectNear,
@@ -46,17 +48,20 @@ import {
 } from "./tray.js";
 import { fault, hintPanel, menu } from "./menu.js";
 import { setVolume } from "./audio.js";
+import { setTheme } from "./winter.js";
 import {
   switchView,
   toggleHelpButton,
   toggleMap,
   toggleSound,
 } from "./toolbar.js";
+import { toggleFullscreen } from "./fullscreen.js";
 
 export const actions = {
   hide,
   transfer,
   showCarried,
+  selectSlot,
   cancelCable,
   equip,
   inspectNear,
@@ -69,9 +74,25 @@ export const actions = {
   cut,
   inspectSel,
   fault,
+  // azonnali új játék (hibakereséshez, tesztekhez); a felületen startGame
   newGame(level) {
     freshLevel(level);
     save();
+  },
+  startGame,
+  resumeGame,
+  toStart,
+  // a gyorsmenü pontfunkciói (a közeli pontra)
+  openTray() {
+    if (!G.near) return;
+    G.sel = G.near.id;
+    G.chosen = "";
+    tray();
+  },
+  askUnboxNear() {
+    if (!G.near) return;
+    G.sel = G.near.id;
+    askUnbox();
   },
   menu,
   showHint: hintPanel,
@@ -105,10 +126,15 @@ export const actions = {
   trayView,
   trayPaszma,
   setVolume,
+  setTheme(mode) {
+    setTheme(mode);
+    if (G.view == "menu") menu();
+  },
   switchView,
   toggleSound,
   toggleHelpButton,
   toggleMap,
+  toggleFullscreen,
 };
 
 const argsOf = (element) =>
