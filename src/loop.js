@@ -20,7 +20,7 @@ import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene, skyScene } from "./renderer.js";
 import { addPlayTime } from "./start.js";
 import { cancelE, closeRadial, holdDue, openRadial } from "./radial.js";
-import { map } from "./map.js";
+import { map, mapFoot, renderLegend } from "./map.js";
 import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { vanAllows, vanCorners, walkVanAllows } from "./collide.js";
@@ -187,6 +187,7 @@ export function frame(time) {
     document.querySelector("header").hidden = true;
     document.querySelector("footer").hidden = true;
     renderHelp({}, false);
+    renderLegend(false);
     requestAnimationFrame(frame);
     return;
   }
@@ -316,25 +317,22 @@ export function frame(time) {
       if (fpsPlay && locked) items.push(["Esc", "Kurzor"]);
     }
   }
-  const footHtml =
-      G.view == "map"
-        ? "<b>KP központ　 O oszlop　 A akna　 H ház　 " +
-          (G.g.won ? "R referenciaterv　 " : "") +
-          "M vissza</b><br><small>Zöld • van jel　 Piros • szakadás　 Szürke • nincs jel　 Kék nyíl • szerelő</small>"
-        : items
-            .map(
-              ([k, label]) =>
-                '<span class="act">' +
-                keyIcon(k) +
-                "<small>" +
-                label +
-                "</small></span>",
-            )
-            .join(""),
+  if (G.view == "map") items.push(...mapFoot(!!G.g.won));
+  const footHtml = items
+      .map(
+        ([k, label]) =>
+          '<span class="act">' +
+          keyIcon(k) +
+          "<small>" +
+          label +
+          "</small></span>",
+      )
+      .join(""),
     foot = document.querySelector("footer");
   const footShown = footHtml.replace(/　(?! )/g, "&nbsp;&nbsp;");
   if (foot.innerHTML != footShown) foot.innerHTML = footShown;
   foot.hidden = !footHtml;
+  renderLegend(G.view == "map" && ui.hidden, !!G.g.won);
   renderHelp(
     {
       view: G.view,

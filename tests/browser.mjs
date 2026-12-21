@@ -1241,6 +1241,17 @@ try {
   await helpBox.waitFor({ state: "hidden", timeout: 2000 });
   await page.locator('#tools [data-action="toggleHelpButton"]').click();
   await helpBox.waitFor({ state: "visible", timeout: 2000 });
+  // egérikon: a kitöltött gomb a rajz színével (nem a globális .on sötétje)
+  const mouseFills = await page.evaluate(() =>
+    [...document.querySelectorAll(".keys .mouse .on")].map(
+      (e) =>
+        getComputedStyle(e).fill == getComputedStyle(e.closest(".keys")).color,
+    ),
+  );
+  assert.ok(
+    mouseFills.length > 0 && mouseFills.every(Boolean),
+    "egérikon kitöltése",
+  );
   const mutedBefore = await page.evaluate(() => !!sound.muted);
   await page.locator('#tools [data-action="toggleSound"]').click();
   assert.equal(await page.evaluate(() => !!sound.muted), !mutedBefore);
@@ -1261,8 +1272,27 @@ try {
     undefined,
     { timeout: 2000 },
   );
+  // térkép: jelmagyarázat jobb felül, az alsó sávon csak az M
+  const legend = await page.evaluate(() => {
+    const l = document.getElementById("legend");
+    return {
+      shown: !l.hidden,
+      right: innerWidth - l.getBoundingClientRect().right,
+      text: l.textContent,
+      foot: document.querySelector("footer").textContent,
+    };
+  });
+  assert.ok(legend.shown && legend.right < 40, "jelmagyarázat jobb felül");
+  assert.match(legend.text, /központ[\s\S]*szakadás/);
+  assert.match(legend.foot, /^M\s*Vissza$/);
   await page.locator('#tools [data-action="toggleMap"]').click();
   assert.equal(await page.evaluate(() => view), "play");
+  // a jelmagyarázat a következő képkockán tűnik el
+  await page.waitForFunction(
+    () => document.getElementById("legend").hidden,
+    undefined,
+    { timeout: 2000 },
+  );
   // O: menü; a panel fejléce ragadós, benne a bezárógomb
   await page.keyboard.press("o");
   await helpBox.waitFor({ state: "hidden", timeout: 2000 }); // panel alatt nincs súgó

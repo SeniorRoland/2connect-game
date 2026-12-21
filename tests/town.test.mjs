@@ -294,13 +294,45 @@ test("régi (treeLayout 1) mentés: a régi fák megmaradnak, fajtát kapnak, ú
   town.applyGeometry();
   town.upgradeTrees();
   assert.equal(G.g.treeLayout, 2);
-  const kept = G.g.trees.slice(0, before.length);
-  before.forEach(([x, y, k], i) => {
-    assert.deepEqual(kept[i].slice(0, 3), [x, y, k]);
-    assert.equal(kept[i][3], i % 3 == 0 ? 2 : 0, "a régi rajz fajtája");
+  // a KP előtti fa kikerül (kpFront), a többi régi fa sorrendben megmarad
+  const [hx, hy] = LAYOUT.hub,
+    staying = before
+      .map((t, i) => [t, i])
+      .filter(([[x, y]]) => !town.kpFront(x - hx, y - hy));
+  assert.ok(staying.length >= before.length - 2);
+  const kept = G.g.trees.slice(0, staying.length);
+  staying.forEach(([[x, y, k]], j) => {
+    assert.deepEqual(kept[j].slice(0, 3), [x, y, k]);
+    assert.equal(kept[j][3], j % 3 == 0 ? 2 : 0, "a régi rajz fajtája");
   });
   assert.ok(G.g.trees.length > before.length + 40);
   assert.equal(G.g.trees.filter((t) => t[3] == 3).length, 1);
   town.upgradeTrees(); // másodszor nem ültet
   assert.equal(G.g.trees.filter((t) => t[3] == 3).length, 1);
+});
+
+test("a KP előtt (az út felőli oldalán) nem áll fa, a régi mentésből is kikerül", async () => {
+  const town = await import("../src/town.js");
+  const { LAYOUT } = await import("../src/layout.js");
+  town.fresh(8);
+  const [hx, hy] = LAYOUT.hub;
+  for (const [dx, dy] of [
+    [-0.6, -1.0],
+    [-1.2, 0],
+    [-0.9, 1.1],
+    // az alapkamera felőli (kisebb y) oldal is: a néző és a KP között
+    [-0.62, -2.0],
+    [0.22, -2.43],
+  ])
+    assert.equal(town.treeAllowed(hx + dx, hy + dy, []), false, `${dx};${dy}`);
+  assert.ok(
+    G.g.trees.every(
+      ([x, y]) => !(x > hx - 1.7 && x < hx && Math.abs(y - hy) < 1.3),
+    ),
+  );
+  G.g.trees.push([hx - 0.6, hy - 1.0, 0.8, 0]);
+  town.cleanTrees();
+  assert.ok(!G.g.trees.some(([x, y]) => x == hx - 0.6 && y == hy - 1.0));
+  // máshol, a KP-tól távolabb továbbra is lehet fa
+  assert.ok(G.g.trees.some(([x, y]) => Math.hypot(x - hx, y - hy) < 4));
 });

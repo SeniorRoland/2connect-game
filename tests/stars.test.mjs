@@ -71,3 +71,31 @@ test("láthatóság: sötétben teljes, szürkületben halványodik, nappal ninc
   assert.equal(S.starAlpha(0.5), 0);
   assert.equal(S.starAlpha(1), 0);
 });
+
+test("hullócsillag: sötétben 1–3 percenként, kb. 1 másodpercig, determinisztikusan", () => {
+  let count = 0,
+    was = false,
+    run = 0,
+    longest = 0;
+  for (let t = 0; t < 3600; t += 0.05) {
+    const m = S.meteorAt(t, 1);
+    if (m && !was) count++;
+    run = m ? run + 0.05 : 0;
+    longest = Math.max(longest, run);
+    was = !!m;
+    if (m) {
+      assert.ok(m.fade >= 0 && m.fade <= 1);
+      assert.ok(
+        m.head.z > 0.2 && m.tail.z > m.head.z - 0.01,
+        "fentről lefelé, a horizont fölött",
+      );
+      assert.deepEqual(S.meteorAt(t, 1), m);
+    }
+  }
+  assert.ok(count >= 20 && count <= 60, "" + count);
+  assert.ok(longest <= 1.2, "" + longest);
+});
+
+test("hullócsillag: nappal (sötétség 0) nincs", () => {
+  for (let t = 0; t < 600; t += 0.1) assert.equal(S.meteorAt(t, 0), null);
+});

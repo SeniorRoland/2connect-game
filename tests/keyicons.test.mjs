@@ -45,7 +45,7 @@ test("összetett feliratok: csoportok · mentén, több sapka", () => {
   assert.equal(caps(keyIcon("W A S D")), 4);
   assert.equal(caps(keyIcon("← → ↑ ↓")), 4);
   const g = keyIcon("Görgő · + − 0");
-  assert.equal(button(g, "mid"), true);
+  assert.match(g, /class="wheel on"/);
   assert.equal(caps(g), 3);
   const k = keyIcon("Kattintás · Esc");
   assert.equal(button(k, "left"), true);
@@ -65,4 +65,19 @@ test("nem billentyű (pl. Célkereszt, Kék nyíl): szöveg marad", () => {
     assert.equal(caps(h), 0, t);
     assert.match(h, new RegExp(t));
   }
+});
+
+test("egér: görgő külön jellel, húzásnál nyíl, jobb gomb", () => {
+  const w = keyIcon("Görgő");
+  assert.match(w, /class="wheel on"/);
+  assert.equal((w.match(/class="arrow"/g) || []).length, 2);
+  assert.equal(button(w, "mid"), false, "a görgő nem a középső gomb");
+  const m = keyIcon("Középső gombbal húzva");
+  assert.equal(button(m, "mid"), true);
+  assert.match(m, /class="drag"/);
+  assert.match(keyIcon("Bal gombbal húzva"), /class="drag"/);
+  const r = keyIcon("Jobb gombbal húzva");
+  assert.equal(button(r, "right"), true);
+  assert.equal(button(r, "left"), false);
+  assert.doesNotMatch(keyIcon("Kattintás"), /drag|wheel/);
 });

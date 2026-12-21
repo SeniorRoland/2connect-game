@@ -55,9 +55,9 @@ test("a helyzet billentyűi: csomópont, kötéstálca, kábel, autó, raktér",
   assert.match(text({ nearRear: true }), /B hátsó ajtó/);
 });
 
-test("térképen jelmagyarázat és visszalépés", () => {
+test("térképen visszalépés; a színek a jelmagyarázatban vannak", () => {
   const t = text({ view: "map" });
-  assert.match(t, /Zöld/);
+  assert.doesNotMatch(t, /Zöld/);
   assert.match(t, /M vissza/);
 });
 test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljánál", () => {

@@ -12,7 +12,7 @@ import {
   WINTER_PROPS,
   lotSize,
 } from "./layout.js";
-import { groundH, rampAt, wallSegments } from "./terrain.js";
+import { groundH, isNewTown, rampAt, wallSegments } from "./terrain.js";
 import {
   facingSize,
   lotFacing,
@@ -791,7 +791,7 @@ export function drawLots(near, blocks) {
 // ---- Díszletek ----
 
 const propHeight = {
-  xmastree: 1.1,
+  xmastree: 1.2,
   stall: 0.52,
   church: 2.85,
   fountain: 0.62,
@@ -802,8 +802,10 @@ const propHeight = {
   playground: 0.62,
   plaza: 0.5,
 };
-// Karácsonyi fenyő: lépcsős lombkorona, színes égők (este világítanak),
-// csillag a csúcsán, piros talapzat.
+// Karácsonyi fenyő: hét lépcsős ágszint kinyúló, lehajló ágvégekkel és havas
+// peremmel, gömbdíszek, spirálban körbefutó fényfüzér (este fut rajta a
+// fény), piros talapzat; a csúcson a bekötött házak „one” érméje forog
+// (treeTopBadge, a renderer rajzolja).
 const PINE = [0x2f6b3a, 0x2a6034],
   BULBS = [0xff4040, 0xffd54a, 0x4a8cff, 0xfff4e0],
   WOOD = 0x9c6b3f,
@@ -812,36 +814,74 @@ const PINE = [0x2f6b3a, 0x2a6034],
 export const STALL_LABEL = 2.5;
 const STALL_TEXT = { wine: "Forralt bor", kurtos: "Kürtőskalács" };
 const lit = () => G.lamps > 0.5;
+const ORNAMENTS = [0xd8262f, 0xe2b53c, 0x3b6fd8, 0xd9dde2],
+  TIERS = 7,
+  TIER_H = 0.135,
+  TREE_TOP = 0.12 + TIERS * TIER_H + 0.08,
+  GARLAND = 60;
+const tierHalf = (j) => 0.33 - j * 0.043;
 function xmastree(m, p) {
   const g = glowAt(p.x, p.y, p.a),
     on = lit(),
     t = (G.last || 0) / 1000;
-  m(0, 0, 0, 0.1, 0.1, 0.07, 0xb23a3a);
+  m(0, 0, 0, 0.12, 0.12, 0.07, 0xb23a3a);
+  m(0, 0, 0.07, 0.13, 0.13, 0.012, 0xe2b53c);
   m(0, 0, 0.07, 0.035, 0.035, 0.08, 0x5b3a26);
-  for (let j = 0; j < 5; j++) {
-    const half = 0.3 - j * 0.055,
-      z = 0.13 + j * 0.17;
-    m(0, 0, z, half, half, 0.17, PINE[j % 2]);
-    // hó a lombszint peremén
-    m(0, 0, z + 0.165, half - 0.03, half - 0.03, 0.012, ROOF_SNOW[1]);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * 2 * Math.PI + j * 0.5,
-        col = BULBS[(k + j) % 4],
-        // este lassan, egymás után villódznak
-        bright = on && Math.sin(t * 2 + k * 1.7 + j) > -0.6;
-      (bright ? g : m)(
-        Math.cos(a) * (half + 0.004),
-        Math.sin(a) * (half + 0.004),
-        z + 0.04,
-        0.012,
-        0.012,
-        0.022,
-        col,
-      );
+  for (let j = 0; j < TIERS; j++) {
+    const half = tierHalf(j),
+      z = 0.12 + j * TIER_H;
+    m(0, 0, z, half * 0.82, half * 0.82, 0.16, PINE[j % 2]);
+    m(0, 0, z + 0.155, half * 0.7, half * 0.7, 0.012, ROOF_SNOW[1]);
+    // nyolc kinyúló, kissé lehajló ágvég, a végükön hó; minden másodikon gömb
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * Math.PI + j * 0.39,
+        arm = modelAt(p.x, p.y, a);
+      arm(half * 0.78, 0, z, half * 0.32, 0.055, 0.09, PINE[(j + k) % 2]);
+      arm(half * 1.02, 0, z - 0.02, 0.05, 0.04, 0.06, PINE[(j + k + 1) % 2]);
+      arm(half * 0.9, 0, z + 0.085, 0.05, 0.035, 0.01, ROOF_SNOW[1]);
+      if (k % 2 == j % 2)
+        arm(
+          half * 1.05,
+          0,
+          z - 0.055,
+          0.02,
+          0.02,
+          0.035,
+          ORNAMENTS[(j + k) % 4],
+        );
     }
   }
-  (on ? g : m)(0, 0, 1.0, 0.035, 0.012, 0.075, 0xffd54a);
-  (on ? g : m)(0, 0, 1.02, 0.012, 0.035, 0.035, 0xffd54a);
+  m(0, 0, 0.12 + TIERS * TIER_H, 0.03, 0.03, 0.08, PINE[0]);
+  // fényfüzér: alulról felfelé 4,5 fordulatban körbefutó izzósor
+  for (let i = 0; i < GARLAND; i++) {
+    const s = i / (GARLAND - 1),
+      z = 0.16 + s * (TIERS - 0.6) * TIER_H,
+      r = tierHalf(s * (TIERS - 1)) * 0.98 + 0.012,
+      a = s * 2 * Math.PI * 4.5,
+      bright = on && Math.sin(t * 3 - i * 0.45) > -0.35;
+    (bright ? g : m)(
+      Math.cos(a) * r,
+      Math.sin(a) * r,
+      z,
+      0.011,
+      0.011,
+      0.02,
+      BULBS[i % 4],
+    );
+  }
+}
+// A karácsonyfa csúcsán forgó „one” érme helye (télen), egyébként null.
+export function treeTopBadge() {
+  if (!winterOn() || !isNewTown()) return null;
+  const p = WINTER_PROPS.find((q) => q.type == "xmastree");
+  if (!p) return null;
+  return {
+    x: p.x,
+    y: p.y,
+    h: groundH(p.x, p.y) + TREE_TOP,
+    lift: 0.1,
+    s: 0.75,
+  };
 }
 // Faházas árus: pult dél felé (helyi −v), hátsó és oldalfal, havas tető,
 // piros–fehér csíkos előtető, felirat; forralt boros fazék gőzzel vagy
@@ -907,6 +947,63 @@ function stall(m, p) {
   if (G.me && G.project && Math.hypot(G.me.x - p.x, G.me.y - p.y) < STALL_LABEL)
     tag(p, groundH(p.x, p.y) + 0.62, STALL_TEXT[p.goods], "#8c2b2b", true);
 }
+// Téli szökőkút: víz helyett hóval teli medence, havas perem, égősor a
+// peremen, a felső medencén és az oszlop körül, a csúcson masnis fenyőcsokor.
+const STONE = 0xc9c2b4,
+  BOW = 0xc8202a;
+function winterFountain(m, p) {
+  const g = glowAt(p.x, p.y, p.a),
+    on = lit(),
+    t = (G.last || 0) / 1000,
+    bulb = (u, v, z, k) =>
+      (on && Math.sin(t * 1.6 + k * 1.3) > -0.7 ? g : m)(
+        u,
+        v,
+        z,
+        0.011,
+        0.011,
+        0.02,
+        BULBS[k % 4],
+      );
+  for (let k = 0; k < 8; k++) {
+    const seg = modelAt(p.x, p.y, (k * Math.PI) / 4);
+    seg(0.56, 0, 0, 0.05, 0.235, 0.14, STONE);
+    seg(0.56, 0, 0.14, 0.045, 0.23, 0.018, ROOF_SNOW[0]);
+  }
+  // hóval teli medence (a nyári víz helyén, kerek lap keskeny sávokból)
+  for (let yc = -0.535; yc < 0.56; yc += 0.05)
+    m(0, yc, 0.01, Math.sqrt(0.56 ** 2 - yc ** 2), 0.025, 0.075, ROOF_SNOW[0]);
+  m(0, 0, 0, 0.09, 0.09, 0.32, STONE);
+  for (const r of [0, Math.PI / 4]) {
+    modelAt(p.x, p.y, r)(0, 0, 0.3, 0.2, 0.2, 0.04, STONE);
+    modelAt(p.x, p.y, r)(0, 0, 0.34, 0.185, 0.185, 0.015, ROOF_SNOW[1]);
+  }
+  m(0, 0, 0.34, 0.05, 0.05, 0.12, STONE);
+  // égősor: a perem körül, a felső medence szélén, az oszlopon spirálban
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * 2 * Math.PI;
+    bulb(Math.cos(a) * 0.61, Math.sin(a) * 0.61, 0.13, k);
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * 2 * Math.PI + 0.2;
+    bulb(Math.cos(a) * 0.205, Math.sin(a) * 0.205, 0.31, k + 1);
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = k * 1.9;
+    bulb(Math.cos(a) * 0.095, Math.sin(a) * 0.095, 0.05 + k * 0.042, k + 2);
+  }
+  // fenyőcsokor a csúcson, elöl piros masni, két aranygömb
+  m(0, 0, 0.46, 0.075, 0.075, 0.05, PINE[0]);
+  m(0, 0, 0.5, 0.06, 0.06, 0.05, PINE[1]);
+  m(0, 0, 0.55, 0.035, 0.035, 0.05, PINE[0]);
+  m(0, 0, 0.6, 0.015, 0.015, 0.03, PINE[1]);
+  for (const s of [-1, 1]) {
+    m(s * 0.028, -0.078, 0.475, 0.022, 0.008, 0.02, BOW);
+    m(s * 0.016, -0.078, 0.43, 0.008, 0.008, 0.04, BOW);
+    m(s * 0.05, 0.03 * s, 0.5, 0.012, 0.012, 0.022, 0xe2b53c);
+  }
+  m(0, -0.08, 0.475, 0.01, 0.01, 0.02, BOW);
+}
 const models = {
   xmastree,
   stall,
@@ -971,6 +1068,7 @@ const models = {
     m(0, -0.78, 2.74, 0.06, 0.012, 0.014, gold);
   },
   fountain(m, p) {
+    if (winterOn()) return winterFountain(m, p);
     const stone = 0xc9c2b4;
     for (let k = 0; k < 8; k++)
       modelAt(p.x, p.y, (k * Math.PI) / 4)(

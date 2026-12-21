@@ -312,3 +312,92 @@ test("főtér: télen jóval több járókelő (vásárlók, sétálók a fenyő
   assert.ok(G.people.filter((o) => !o.kind).length <= P.MAX_HUMANS);
   G.theme = "off";
 });
+
+test("szökőkút: télen víz és csepp nélkül, havasan, égősorral és masnis fenyőcsokorral", async () => {
+  const town = await import("../src/town.js");
+  const { drawProps } = await import("../src/props.js");
+  const { glowHooks } = await import("../src/streetlights.js");
+  const { stepFountains, fountains } = await import("../src/ambient.js");
+  const { ROOF_SNOW } = await import("../src/winter.js");
+  const WATER = [0x5aaed0, 0xbfe6f5, 0xa9dbef];
+  town.fresh(8);
+  const f = fountains()[0];
+  G.me = { ...G.me, x: f.x + 1, y: f.y };
+  const onlyFountain = (x, y) => Math.hypot(x - f.x, y - f.y) < 0.8;
+  G.theme = "off";
+  let c = await colorsOf(() => drawProps(onlyFountain));
+  assert.ok(
+    WATER.every((w) => c.has(w)),
+    "nyáron víz",
+  );
+  G.theme = "on";
+  G.lamps = 1;
+  G.last = 0; // az égők villogása rögzített időpontban
+  const glows = [];
+  glowHooks.glow = (...a) => glows.push(a);
+  try {
+    c = await colorsOf(() => drawProps(onlyFountain));
+  } finally {
+    delete glowHooks.glow;
+  }
+  assert.ok(!WATER.some((w) => c.has(w)), "télen nincs víz");
+  assert.ok(c.has(ROOF_SNOW[0]), "havas medence");
+  assert.ok(c.has(0x2f6b3a) && c.has(0xc8202a), "fenyőcsokor, piros masni");
+  assert.ok(
+    glows.filter(([x, y]) => onlyFountain(x, y)).length >= 16,
+    "égősor este világít",
+  );
+  G.drops = [];
+  stepFountains(0.5);
+  assert.equal(G.drops.length, 0, "télen nincs csepp");
+  G.theme = "off";
+  stepFountains(0.5);
+  assert.ok(G.drops.length > 0);
+  G.drops = [];
+  G.lamps = 0;
+});
+
+test("karácsonyfa: részletes, gömbökkel, spirális fényfüzérrel, a csúcson a „one” érme", async () => {
+  const town = await import("../src/town.js");
+  const { drawProps, treeTopBadge } = await import("../src/props.js");
+  const { glowHooks } = await import("../src/streetlights.js");
+  const { testHooks } = await import("../src/renderer.js");
+  const { WINTER_PROPS } = await import("../src/layout.js");
+  const tree = WINTER_PROPS.find((p) => p.type == "xmastree");
+  town.fresh(8);
+  G.theme = "on";
+  G.lamps = 1;
+  G.last = 0; // az égők villogása rögzített időpontban
+  const near = (x, y) => Math.hypot(x - tree.x, y - tree.y) < 0.5;
+  const cubes = [],
+    glows = [];
+  testHooks.cube = (...a) => near(a[0], a[1]) && cubes.push(a);
+  glowHooks.glow = (...a) => near(a[0], a[1]) && glows.push(a);
+  try {
+    drawProps((x, y) => near(x, y));
+  } finally {
+    delete testHooks.cube;
+    delete glowHooks.glow;
+  }
+  assert.ok(
+    cubes.length + glows.length >= 120,
+    `${cubes.length}+${glows.length}`,
+  );
+  const colors = new Set(cubes.map((c) => c[6]));
+  assert.ok(colors.has(0xd8262f) && colors.has(0x3b6fd8), "gömbdíszek");
+  assert.ok(glows.length >= 30, "este világító fényfüzér");
+  // a fényfüzér spirálban körbefut: az izzók magassága és iránya is változik
+  const zs = glows.map((g) => g[2]);
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 0.7);
+  const top = Math.max(...cubes.map((c) => c[2] + c[5]));
+  assert.ok(
+    ![...cubes, ...glows].some((c) => c[6] == 0xffd54a && c[2] > top - 0.12),
+    "a csúcson nincs csillag",
+  );
+  const b = treeTopBadge();
+  assert.ok(b && Math.hypot(b.x - tree.x, b.y - tree.y) < 1e-9);
+  assert.ok(b.h >= top - 0.05 && b.h < top + 0.4 && b.s > 0.5);
+  G.theme = "off";
+  assert.equal(treeTopBadge(), null);
+  G.lamps = 0;
+});

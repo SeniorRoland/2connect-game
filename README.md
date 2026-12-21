@@ -41,6 +41,10 @@ python tools/model-pipeline/figures.py
 
 Ha a modellek nem töltődnek be, a játék a régi kockás figurákkal fut tovább.
 
+## Hangok
+
+A hangok többségét a játék WebAudio-val szintetizálja. Egyetlen kivétel a télapó „Hohohó”-ja: `public/sounds/hohoho.ogg`, a BigSoundBank „Santa Claus, Oh Oh Oh #4” felvétele (#2077, Joseph Sardin, https://bigsoundbank.com/santa-claus-oh-oh-oh-4-s2077.html). Licence CC0 1.0 (közkincs), forrásmegjelölés nélkül is terjeszthető.
+
 ## Publikálás (GitHub Pages)
 
 **Játszd online:** https://seniorroland.github.io/2connect-game/ (az első kiadás után). A Pages-oldal a böngészőben saját, a helyi 127.0.0.1:5173-tól független mentést használ.

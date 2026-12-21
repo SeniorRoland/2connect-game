@@ -56,6 +56,7 @@ import * as skyModule from "./sky.js";
 import * as qualityModule from "./quality.js";
 import * as helpModule from "./help.js";
 import { setupHelp } from "./help.js";
+import { setupLegend } from "./map.js";
 import * as toolbarModule from "./toolbar.js";
 import { setupSky } from "./sky.js";
 import * as occlusionModule from "./occlusion.js";
@@ -108,6 +109,7 @@ cv.onwheel = (e) => {
 setInterval(save, 2000);
 setupActions(ui);
 setupHelp();
+setupLegend();
 toolbarModule.setupToolbar(setupActions);
 setupAudio();
 setupKeyboard();

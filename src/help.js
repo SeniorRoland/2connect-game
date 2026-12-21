@@ -13,10 +13,6 @@ const STORE = "2connect-help";
 export function helpEntries(s) {
   if (s.view == "map")
     return [
-      ["Zöld", "van jel"],
-      ["Piros", "szakadás"],
-      ["Szürke", "nincs jel"],
-      ["Kék nyíl", "a szerelő"],
       ...(s.won ? [["R", "referenciaterv be / ki"]] : []),
       ["M", "vissza"],
       ["H", "súgó elrejtése"],
