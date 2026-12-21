@@ -1201,9 +1201,9 @@ try {
   await page.evaluate(() => document.exitPointerLock?.());
   assert.equal(await page.locator("#tip").count(), 0, "nincs infópanel");
   const tools = page.locator("#tools button.tool");
-  // ötödik ikon: teljes képernyő (K), csak ahol a böngésző engedi
+  // hatodik ikon: teljes képernyő (K), csak ahol a böngésző engedi (az U útmutatóval együtt)
   const fsOk = await page.evaluate(() => document.fullscreenEnabled);
-  assert.equal(await tools.count(), fsOk ? 5 : 4);
+  assert.equal(await tools.count(), fsOk ? 6 : 5);
   if (fsOk) {
     const fsBtn = page.locator('#tools [data-action="toggleFullscreen"]');
     assert.equal(await fsBtn.getAttribute("title"), "Teljes képernyő · K");
@@ -1298,7 +1298,7 @@ try {
   await themeButton(themeBefore == "off" ? "on" : "off").click();
   assert.equal(
     await pressedTheme(),
-    themeBefore == "off" ? "✓ Mindig karácsony" : "✓ Soha",
+    themeBefore == "off" ? "Mindig karácsony" : "Soha",
   );
   await themeButton(themeBefore).click(); // vissza az eredeti témára
   assert.equal(await page.evaluate(() => G.theme), themeBefore);
