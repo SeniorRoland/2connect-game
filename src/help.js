@@ -55,6 +55,10 @@ export function helpEntries(s) {
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
     out.push(["I", "inventori, más elem kézbe vétele"]);
+    out.push([
+      "E nyomva",
+      "gyorsmenü: kábel, doboz vagy a pont funkciói; WASD vagy egér, E vagy kattintás választ",
+    ]);
     if (iso && !s.hand)
       out.push(["Kattintás", "alapakció (az alsó sáv mutatja, mit csinál)"]);
   }

@@ -150,7 +150,7 @@ export function setupPointer() {
   });
   cv.addEventListener("click", capture);
   cv.onmousemove = (e) => {
-    if (G.view != "play" || G.ride || G.mode == 2) return;
+    if (G.view != "play" || G.ride || G.mode == 2 || G.radial) return;
     if (document.pointerLockElement !== cv) return;
     G.angle += e.movementX * 0.003;
     G.pitch = Math.max(-1.35, Math.min(1.35, G.pitch + e.movementY * 0.003));

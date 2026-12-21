@@ -73,7 +73,8 @@ test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljáná
   );
   assert.match(text({ near: { id: "H2", t: "H" } }), /E H2: vizsgálat/);
   assert.match(text({ nearRear: true }), /E hátsó ajtó, raktárképernyő/);
-  assert.doesNotMatch(text({}), /^E /m);
+  assert.doesNotMatch(text({}), /^E (?!nyomva)/m);
+  assert.match(text({}), /^E nyomva gyorsmenü/m);
 });
 test("a bal kattintás alapakció: izometrikusan mindig, FPS-ben rögzített egérnél", () => {
   assert.match(text({}), /^Kattintás alapakció/m);

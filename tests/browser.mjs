@@ -235,6 +235,86 @@ try {
       "Kábel 4×6",
       true,
     ]);
+    // radiális gyorsmenü: E nyomva tartva nyílik, WASD léptet, E választ
+    await startPage.evaluate(() => {
+      hide();
+      G.ride = false;
+      G.start = null;
+      G.mode = 2;
+      g.carried.cables = [2, 3, 0, 1];
+      g.carried.boxes = [1];
+      equip("none", 0);
+    });
+    const before = await startPage.evaluate(() => ({ ...G.me }));
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    const ring = await startPage.evaluate(() => ({
+      ids: G.radial.items.map((x) => x.id),
+      shown: !document.querySelector("#radial").hidden,
+      sectors: document.querySelectorAll("#radial .sector").length,
+    }));
+    assert.deepEqual(ring.ids.slice(0, 4), [
+      "cable0",
+      "cable1",
+      "cable3",
+      "box",
+    ]);
+    assert.equal(ring.shown, true);
+    assert.equal(ring.sectors, ring.ids.length);
+    await startPage.keyboard.press("w");
+    await startPage.keyboard.press("d");
+    await startPage.waitForTimeout(250);
+    assert.equal(await startPage.evaluate(() => G.radial.sel), 1);
+    assert.deepEqual(await startPage.evaluate(() => ({ ...G.me })), before);
+    await startPage.keyboard.up("e");
+    assert.ok(await startPage.evaluate(() => !!G.radial), "felengedve nyitva");
+    await startPage.keyboard.press("e");
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        hand,
+        G.radial,
+        document.querySelector("#radial").hidden,
+      ]),
+      ["Kábel 1×4", null, true],
+    );
+    // rövid E: nincs gyűrű
+    await startPage.keyboard.down("e");
+    await startPage.waitForTimeout(60);
+    await startPage.keyboard.up("e");
+    await startPage.waitForTimeout(450);
+    assert.equal(await startPage.evaluate(() => G.radial), null);
+    // Esc bezárja
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    await startPage.keyboard.up("e");
+    await startPage.keyboard.press("Escape");
+    assert.equal(await startPage.evaluate(() => G.radial), null);
+    // FPS: az egér elmozdulása választ (rögzített egérnél is), a nézet nem fordul
+    await startPage.evaluate(() => (G.mode = 1));
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    const angle0 = await startPage.evaluate(() => G.angle);
+    await startPage.evaluate(() =>
+      window.dispatchEvent(
+        new MouseEvent("mousemove", { movementX: 80, movementY: 0 }),
+      ),
+    );
+    const fpsSel = await startPage.evaluate(() => ({
+      sel: G.radial.sel,
+      n: G.radial.items.length,
+      angle: G.angle,
+    }));
+    assert.equal(fpsSel.sel, Math.round(fpsSel.n / 4) % fpsSel.n);
+    assert.equal(fpsSel.angle, angle0);
+    await startPage.keyboard.up("e");
+    await startPage.keyboard.press("Escape");
+    // autóban nincs gyűrű
+    await startPage.evaluate(() => (G.ride = true));
+    await startPage.keyboard.down("e");
+    await startPage.waitForTimeout(450);
+    await startPage.keyboard.up("e");
+    assert.equal(await startPage.evaluate(() => G.radial), null);
+    await startPage.evaluate(() => (G.ride = false));
     assert.deepEqual(startErrors, []);
     await startPage.close();
   }

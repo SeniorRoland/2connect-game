@@ -80,6 +80,18 @@ export const actions = {
   startGame,
   resumeGame,
   toStart,
+  // a gyorsmenü pontfunkciói (a közeli pontra)
+  openTray() {
+    if (!G.near) return;
+    G.sel = G.near.id;
+    G.chosen = "";
+    tray();
+  },
+  askUnboxNear() {
+    if (!G.near) return;
+    G.sel = G.near.id;
+    askUnbox();
+  },
   menu,
   showHint: hintPanel,
   showPlanMap() {

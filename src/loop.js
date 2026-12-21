@@ -15,6 +15,8 @@ import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene, skyScene } from "./renderer.js";
+import { addPlayTime } from "./start.js";
+import { cancelE, closeRadial, holdDue, openRadial } from "./radial.js";
 import { map } from "./map.js";
 import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
@@ -150,7 +152,13 @@ export function frame(time) {
     )
   )
     say("Egyszerűbb grafika – hogy gördülékenyebb legyen a játék.");
-  if (playingFPS()) {
+  // E nyomva tartva: a küszöbnél nyílik a gyorsmenü; panelnél vagy más
+  // nézetben az időzítés és a gyűrű megszűnik
+  if (G.view != "play" || !ui.hidden || G.ride) {
+    cancelE();
+    closeRadial();
+  } else if (holdDue(time)) openRadial();
+  if (playingFPS() && !G.radial) {
     G.angle +=
       dt * 2.35 * (Number(!!G.keys.arrowright) - Number(!!G.keys.arrowleft));
     G.pitch = Math.max(
@@ -179,7 +187,7 @@ export function frame(time) {
     return;
   }
   document.querySelector("header").hidden = false;
-  if (G.view == "play") G.g.playMs = (G.g.playMs || 0) + raw * 1000 * (raw < 1);
+  if (G.view == "play") addPlayTime(G.g, raw);
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
@@ -289,6 +297,7 @@ export function frame(time) {
       if (fpsPlay && !locked) items.push(["Kattintás", "Egér rögzítése"]);
       else if (click) items.push(["Kattintás", click]);
       if (e) items.push(["E", e]);
+      items.push(["E nyomva", "Gyorsmenü"]);
       if (G.near?.box && G.near.t != "H") items.push(["T", "Kötéstálca"]);
       if (G.start) items.push(["X", "Kábel megszakítása"]);
       if (nearRear() && !G.start)

@@ -13,6 +13,7 @@ import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
 import { vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
+import { cancelE, closeRadial, pressE, radialKey, releaseE } from "./radial.js";
 
 // A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
 // oldala, a hátulja vagy az eleje; null, ha egyik sem szabad. A pont a furgon
@@ -40,12 +41,35 @@ export function exitPoint() {
 }
 export function setupKeyboard() {
   window.onkeydown = onKeyDown;
-  window.onkeyup = (e) => delete G.keys[e.key.toLowerCase()];
-  window.onblur = () => (G.keys = {});
+  window.onkeyup = (e) => {
+    const k = e.key.toLowerCase();
+    delete G.keys[k];
+    // rövid E (a gyűrű küszöbe előtt felengedve): a szokásos E művelet
+    if (
+      k == "e" &&
+      releaseE(performance.now()) == "short" &&
+      G.view == "play" &&
+      ui.hidden
+    ) {
+      useKey();
+      save();
+    }
+  };
+  window.onblur = () => {
+    G.keys = {};
+    cancelE();
+    closeRadial();
+  };
 }
 function onKeyDown(e) {
   let k = e.key.toLowerCase();
   if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
+  // nyitott gyorsmenü: WASD léptet, E választ, Esc bezár; más nem hat
+  if (G.radial) {
+    if (!e.repeat) radialKey(k);
+    e.preventDefault();
+    return;
+  }
   if (e.ctrlKey && k == "z" && G.view == "tray") {
     e.preventDefault();
     trayUndo(node(G.sel));
@@ -85,7 +109,9 @@ function onKeyDown(e) {
   if (k == "n") toggleSound();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
-  if (k == "e") useKey();
+  // E: nyomva tartva gyorsmenü (radial.js), röviden a felengedéskor a
+  // szokásos művelet (onkeyup)
+  if (k == "e") pressE(performance.now());
   if (k == "t" && !G.ride && G.near?.box && G.near.t != "H") {
     G.sel = G.near.id;
     G.chosen = "";
