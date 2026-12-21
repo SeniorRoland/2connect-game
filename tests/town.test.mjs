@@ -294,10 +294,16 @@ test("régi (treeLayout 1) mentés: a régi fák megmaradnak, fajtát kapnak, ú
   town.applyGeometry();
   town.upgradeTrees();
   assert.equal(G.g.treeLayout, 2);
-  const kept = G.g.trees.slice(0, before.length);
-  before.forEach(([x, y, k], i) => {
-    assert.deepEqual(kept[i].slice(0, 3), [x, y, k]);
-    assert.equal(kept[i][3], i % 3 == 0 ? 2 : 0, "a régi rajz fajtája");
+  // a KP előtti fa kikerül (kpFront), a többi régi fa sorrendben megmarad
+  const [hx, hy] = LAYOUT.hub,
+    staying = before
+      .map((t, i) => [t, i])
+      .filter(([[x, y]]) => !town.kpFront(x - hx, y - hy));
+  assert.ok(staying.length >= before.length - 2);
+  const kept = G.g.trees.slice(0, staying.length);
+  staying.forEach(([[x, y, k]], j) => {
+    assert.deepEqual(kept[j].slice(0, 3), [x, y, k]);
+    assert.equal(kept[j][3], j % 3 == 0 ? 2 : 0, "a régi rajz fajtája");
   });
   assert.ok(G.g.trees.length > before.length + 40);
   assert.equal(G.g.trees.filter((t) => t[3] == 3).length, 1);
@@ -314,6 +320,9 @@ test("a KP előtt (az út felőli oldalán) nem áll fa, a régi mentésből is 
     [-0.6, -1.0],
     [-1.2, 0],
     [-0.9, 1.1],
+    // az alapkamera felőli (kisebb y) oldal is: a néző és a KP között
+    [-0.62, -2.0],
+    [0.22, -2.43],
   ])
     assert.equal(town.treeAllowed(hx + dx, hy + dy, []), false, `${dx};${dy}`);
   assert.ok(
