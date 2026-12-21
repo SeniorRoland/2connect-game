@@ -167,3 +167,21 @@ test("kezdőképernyő: szintkártyák, folytatás, eredménytábla, escape", as
   );
   G.view = "play";
 });
+
+test("eredmények: a nem objektum elemek kimaradnak, a kezdőképernyő nem áll le", () => {
+  const store = memory({ [start.RESULTS_KEY]: '[null, 5, "x", {"xp": 1}]' });
+  assert.deepEqual(start.readResults(store), [{ xp: 1 }]);
+  assert.doesNotThrow(() => start.startHtml(null, start.readResults(store)));
+});
+
+test("játékidő: csak az új (playMs-es) mentésnél nő, a régi „–” marad", () => {
+  const old = {};
+  start.addPlayTime(old, 0.5);
+  assert.equal(old.playMs, undefined);
+  const fresh = { playMs: 1000 };
+  start.addPlayTime(fresh, 0.5);
+  assert.equal(fresh.playMs, 1500);
+  // hosszú szünet (rejtett lap) nem számít
+  start.addPlayTime(fresh, 5);
+  assert.equal(fresh.playMs, 1500);
+});

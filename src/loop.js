@@ -15,6 +15,7 @@ import { isoHeading, slide, turnToward, walkTarget } from "./movement.js";
 import { vehicleStep } from "./vehicle-physics.js";
 import { cargoLabel, cargoTarget } from "./vehicle.js";
 import { scene, skyScene } from "./renderer.js";
+import { addPlayTime } from "./start.js";
 import { cancelE, closeRadial, holdDue, openRadial } from "./radial.js";
 import { map } from "./map.js";
 import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
@@ -186,7 +187,7 @@ export function frame(time) {
     return;
   }
   document.querySelector("header").hidden = false;
-  if (G.view == "play") G.g.playMs = (G.g.playMs || 0) + raw * 1000 * (raw < 1);
+  if (G.view == "play") addPlayTime(G.g, raw);
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg

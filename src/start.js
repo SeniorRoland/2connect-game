@@ -28,7 +28,10 @@ export function readResults(store) {
   try {
     store ??= globalThis.localStorage;
     const list = JSON.parse(store?.getItem(RESULTS_KEY) ?? "[]");
-    return Array.isArray(list) ? list : [];
+    // idegen vagy kézzel szerkesztett érték: csak az objektum elemek maradnak
+    return Array.isArray(list)
+      ? list.filter((r) => r && typeof r == "object" && !Array.isArray(r))
+      : [];
   } catch {
     return [];
   }
@@ -67,6 +70,12 @@ export function resumeInfo(saved, active = 0) {
   };
 }
 
+// Játékidő a képkocka idejéből (s): csak az új játéknál (startGame: 0-ról)
+// nő, a régi mentésé hiányzik („–”); 1 s-nál hosszabb szünet nem számít.
+export function addPlayTime(g, seconds) {
+  if (typeof g?.playMs == "number" && seconds >= 0 && seconds < 1)
+    g.playMs += seconds * 1000;
+}
 export function formatTime(ms) {
   if (typeof ms != "number" || !isFinite(ms)) return "–";
   const s = Math.floor(ms / 1000),
