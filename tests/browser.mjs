@@ -336,7 +336,7 @@ try {
   // a játék FPS nézetben indul; a tesztek izometrikusan folytatódnak
   assert.equal(await page.evaluate(() => mode), 1);
   // FPS-ben a panel miatt elengedett rögzítést kattintásos bezárás után a
-  // játék visszakéri, Esc után nem (a rögzítést itt álcázzuk).
+  // játék visszakéri, és az Esc-es bezárás után is (a rögzítést itt álcázzuk).
   await page.evaluate(() => {
     let fake = cv;
     window.__lock = { asked: 0, exit: document.exitPointerLock };
@@ -368,7 +368,7 @@ try {
   await page.waitForTimeout(200);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1300);
-  assert.equal(await page.evaluate(() => __lock.asked), 1, "Esc után nem");
+  assert.equal(await page.evaluate(() => __lock.asked), 2, "Esc után is");
   await page.evaluate(() => {
     delete document.pointerLockElement;
     document.exitPointerLock = __lock.exit;

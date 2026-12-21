@@ -41,15 +41,27 @@ export function clickIntent({ mode, playing, ride, locked, moved = 0 }) {
 export const playingFPS = () =>
   G.mode == 1 && !G.ride && G.view == "play" && ui.hidden;
 // Panel vagy térkép miatt elengedett rögzítés (FPS-ben gyalog): bezáráskor a
-// játék magától visszakéri, ha a bezárás felhasználói mozdulat (kattintás,
-// billentyű) volt. Az Esc a böngészőben nem ad ilyen jogot: utána az első
-// kattintás rögzít, mint eddig.
+// játék magától visszakéri, kattintásos és Esc-es bezárás után is. Az Esc nem
+// aktiváló mozdulat, de a böngésző aktiválás nélkül is engedi az
+// újrarögzítést, ha a legutóbbi feloldást maga az oldal végezte
+// (exitPointerLock); ezt jegyzi a G.scriptExit. Ha a felhasználó oldotta fel
+// (Esc rögzített egérnél), a visszakéréshez felhasználói mozdulat kell.
 G.relock = false;
+G.scriptExit = false;
+let exiting = false;
 export function release(resume = false) {
   G.relock = resume && (G.pending || document.pointerLockElement === cv);
   G.pending = false;
   cv.style.cursor = "default";
-  if (document.pointerLockElement === cv) document.exitPointerLock();
+  if (document.pointerLockElement === cv) {
+    exiting = true;
+    document.exitPointerLock();
+  }
+}
+// A rögzítés változása (pointerlockchange): feloldáskor megjegyzi, ki oldotta fel.
+export function lockChanged(locked) {
+  if (!locked) G.scriptExit = exiting;
+  exiting = false;
 }
 let retried = false;
 function request() {
@@ -84,8 +96,8 @@ function refused() {
       "A böngésző most nem engedte az egérrögzítést. Kattints újra, vagy nézelődj a nyilakkal.",
     );
 }
-export function shouldResume({ relock, playing, locked, active }) {
-  return !!relock && playing && !locked && active !== false;
+export function shouldResume({ relock, playing, locked, active, scriptExit }) {
+  return !!relock && playing && !locked && (active !== false || !!scriptExit);
 }
 export function resume() {
   const ok = shouldResume({
@@ -93,6 +105,7 @@ export function resume() {
     playing: playingFPS(),
     locked: document.pointerLockElement === cv,
     active: navigator.userActivation?.isActive,
+    scriptExit: G.scriptExit,
   });
   if (!ok || G.pending) return;
   G.relock = false;
@@ -127,6 +140,7 @@ export function setupPointer() {
     G.keys = {};
     G.pending = false;
     const locked = document.pointerLockElement === cv;
+    lockChanged(locked);
     if (!locked) G.lockExit = performance.now();
     cv.style.cursor = locked ? "none" : "default";
   });

@@ -75,9 +75,11 @@ function onKeyDown(e) {
     trayUndo(node(G.sel));
     return;
   }
+  // Esc: nyitott panelt vagy térképet bezár (FPS-ben a rögzítés magától
+  // visszaáll, mint a kattintásos bezárásnál); játék közben elengedi az egeret.
   if (k == "escape") {
-    release();
-    hide();
+    if (ui.hidden && G.view == "play") release();
+    else hide();
     return;
   }
   if (e.repeat || !ui.hidden) return;
