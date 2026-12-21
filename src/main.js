@@ -67,6 +67,8 @@ import * as ambientModule from "./ambient.js";
 import * as audioModule from "./audio.js";
 import * as carsModule from "./cars.js";
 import * as winterModule from "./winter.js";
+import * as printsModule from "./prints.js";
+import * as snowfallModule from "./snowfall.js";
 import { setupAudio } from "./audio.js";
 
 startRenderer();
@@ -140,6 +142,8 @@ window.__game = Object.assign(
   starsModule,
   ambientModule,
   winterModule,
+  printsModule,
+  snowfallModule,
   audioModule,
   carsModule,
   occlusionModule,
