@@ -5,6 +5,7 @@ import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { LAYOUT, LEVEL_H } from "./layout.js";
 import { cos, dist, sin } from "./runtime.js";
 import { modelAt } from "./scenery.js";
+import { rod } from "./renderer.js";
 import { onOtherRoad, pedGreen, untilGreen, zebraAt } from "./signals.js";
 import { dayLight, clockNow } from "./daytime.js";
 import { PROP_FOOTPRINT, WINTER_PROPS } from "./layout.js";
@@ -439,7 +440,7 @@ function areaStep(o, dt) {
 // Pórázon vezetett kutya a sétáló helyi koordinátáiban (u előre, v balra):
 // séta közben a gazdi előtt, a járda úttesttől távolabbi felén; a zebra
 // előtt (várakozáskor vagy ha az előtte lévő pont már úttest) a gazdi
-// mellé húzódik. A póráz kis belógással a kézből a nyakörvig.
+// mellé húzódik. A póráz egyetlen egyenes szakasz a kézből a nyakörvig.
 export const DOG_LEAD = 0.17,
   DOG_SIDE = 0.07,
   DOG_H = 0.06,
@@ -490,23 +491,24 @@ function leashDog(o, t, i) {
     s = DOG_SCALE;
   G.lift = groundH(d.x, d.y);
   animal(modelAt(d.x, d.y, d.a), DOG_H, step, t, fur, patch, s);
-  const m = modelAt(o.x, o.y, d.a),
-    from = [0.03, -0.075, 0.145],
-    to = [d.u + (DOG_H + 0.03) * s, d.v, (DOG_H + 0.07) * s];
-  G.lift = groundH(o.x, o.y);
-  for (let k = 0; k < 7; k++) {
-    const f = (k + 0.5) / 7,
-      p = from.map((v, j) => v + (to[j] - v) * f);
-    m(
-      p[0],
-      p[1],
-      p[2] - 0.03 * Math.sin(f * Math.PI),
-      0.012,
-      0.003,
-      0.004,
-      0x7a2e2e,
+  // a gazdi kezétől a kutya nyakörvéig egyetlen, egyenes szakasz (a két
+  // végpont a saját talajmagasságán: rámpán is összeér)
+  const ca = cos(d.a),
+    sa = sin(d.a),
+    at = (u, v, h, ground) => ({
+      x: o.x + u * ca - v * sa,
+      y: o.y + u * sa + v * ca,
+      h: ground + h,
+    }),
+    hand = at(0.03, -0.075, 0.145, groundH(o.x, o.y)),
+    collar = at(
+      d.u + (DOG_H + 0.03) * s,
+      d.v,
+      (DOG_H + 0.07) * s,
+      groundH(d.x, d.y),
     );
-  }
+  G.lift = 0;
+  rod(hand, collar, 0x7a2e2e, 0.004);
 }
 // Négylábú (macska, kutya): h a törzs magassága, k a bunda, light a has,
 // s a méretarány (a GLB-figurákhoz: kutya ~0,6 m, macska ~0,35 m magas).

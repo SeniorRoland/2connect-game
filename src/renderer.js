@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { VAN } from "./van.js";
+import { driverView } from "./vanpose.js";
 import { G } from "./state.js";
 import { renderer } from "./scene3d.js";
 import { c } from "./state.js";
@@ -137,6 +138,25 @@ export function cube(x, y, h, a, b, l, col, r = 0, tx = 0, ty = 0) {
 }
 
 export const cableRadius = 0.006;
+// Egyenes rúd `a`-tól `b`-ig ({x, y, h} világkoordinátában), r sugárral:
+// a póráz egyetlen, a két végpont irányába dőlő szakasza.
+export function rod(a, b, color, r = cableRadius) {
+  if (testHooks.rod) return testHooks.rod(...arguments);
+  const from = new THREE.Vector3(a.x, -a.y, a.h),
+    to = new THREE.Vector3(b.x, -b.y, b.h),
+    direction = to.clone().sub(from),
+    length = direction.length();
+  if (!length) return;
+  obj.position.copy(from.add(to).multiplyScalar(0.5));
+  obj.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 0, 1),
+    direction.normalize(),
+  );
+  obj.scale.set(r * 2, r * 2, length);
+  obj.updateMatrix();
+  mesh.setMatrixAt(G.cursor, obj.matrix);
+  mesh.setColorAt(G.cursor++, paint.setHex(color));
+}
 export function cableSegment(a, b, color) {
   if (testHooks.cableSegment) return testHooks.cableSegment(...arguments);
   let from = new THREE.Vector3(a.x, -a.y, a.h),
@@ -460,7 +480,9 @@ export function scene() {
     a = iso ? isoView(G.camTurn) : G.angle,
     u = cos(a),
     v = sin(a),
-    tilt = iso ? 0.66 : G.pitch,
+    // FPS-ben vezetve a szem és a nézet a bólintó karosszériával együtt mozog
+    ride = G.ride && !iso ? driverView(G.van, G.pitch, a) : null,
+    tilt = iso ? 0.66 : ride ? ride.tilt : G.pitch,
     t = sin(tilt),
     r = cos(tilt),
     back = iso ? 12 : 0,
@@ -476,24 +498,18 @@ export function scene() {
     });
   else cam.aspect = G.W / G.H;
   cam.up.set(0, 0, 1);
-  let driverX =
-      G.ride && !iso
-        ? G.me.x + VAN.driver[0] * cos(G.van.a) + VAN.driver[1] * sin(G.van.a)
-        : G.me.x,
-    driverY =
-      G.ride && !iso
-        ? G.me.y + VAN.driver[0] * sin(G.van.a) - VAN.driver[1] * cos(G.van.a)
-        : G.me.y;
+  let driverX = ride ? ride.x : G.me.x,
+    driverY = ride ? ride.y : G.me.y;
   G.eye = eye;
   if (iso && G.look) {
     driverX = G.look.x;
     driverY = G.look.y;
   }
-  if (G.ride && !iso) eye = VAN.eye;
-  // A szem a terep fölött: FPS-ben a vezető (szerelő) talpánál mért
-  // groundH, izometrikusan a követett pont csillapított talajmagassága
-  // (G.camH), hogy a támfalon átnézve ne ugorjon a kép.
-  eye += iso && G.camH != null ? G.camH : groundH(driverX, driverY);
+  // A szem a terep fölött: FPS-ben gyalog a szerelő talpánál mért groundH,
+  // vezetve a vezetőülés (driverView), izometrikusan a követett pont
+  // csillapított talajmagassága (G.camH), hogy a támfalon átnézve ne ugorjon.
+  if (ride) eye = ride.h;
+  else eye += iso && G.camH != null ? G.camH : groundH(driverX, driverY);
   cam.position.set(
     driverX - u * r * back,
     -driverY + v * r * back,

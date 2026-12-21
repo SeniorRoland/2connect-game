@@ -545,19 +545,42 @@ export function inspect(n) {
       "</span>",
   );
 }
-// Üres kézzel a ponton indítható kábelek és a felszerelhető doboz.
+// Üres kézzel a ponton indítható kábelek és a felszerelhető doboz: ikonos
+// slotok, mint az inventoriban (kattintásra kézbe veszi és használja).
+function useSlot(item, count, label, action, ...args) {
+  return withAttrs(
+    btn(
+      itemIcon(item) +
+        (slotLabel(item)
+          ? '<span class="code">' + slotLabel(item) + "</span>"
+          : "") +
+        '<span class="count">' +
+        count +
+        "</span>",
+      action,
+      ...args,
+    ),
+    'class="slot use-slot" title="' +
+      label +
+      " · " +
+      count +
+      ' db" aria-label="' +
+      label +
+      " · " +
+      count +
+      ' db"',
+  );
+}
 function usageHtml(n) {
   if (G.start || G.hand || n.t == "H") return "";
-  const buttons =
+  const slots =
     types
       .map((t, i) =>
         G.g.carried.cables[i]
-          ? btn(
-              "Kábel " +
-                t.join(" × ") +
-                " indítása (" +
-                G.g.carried.cables[i] +
-                ")",
+          ? useSlot(
+              { kind: "cable", i, code: t.join("×") },
+              G.g.carried.cables[i],
+              "Kábel " + t.join(" × ") + " indítása",
               "equipAndAct",
               "cable",
               i,
@@ -566,14 +589,20 @@ function usageHtml(n) {
       )
       .join("") +
     (!n.box && "OA".includes(n.t) && G.g.carried.boxes[0]
-      ? btn(
-          "Kötődoboz felszerelése (" + G.g.carried.boxes[0] + ")",
+      ? useSlot(
+          { kind: "box", i: 0 },
+          G.g.carried.boxes[0],
+          "Kötődoboz felszerelése",
           "equipAndAct",
           "box",
           0,
         )
       : "");
-  return buttons ? "<h3>Használat az inventoriból</h3>" + buttons : "";
+  return slots
+    ? '<h3>Használat az inventoriból</h3><div class="slots use-slots">' +
+        slots +
+        "</div>"
+    : "";
 }
 // Kötéstálca és törlés ikon (stroke: a gomb szövegszíne; állandó jelölés).
 const lineIcon = (body) =>
