@@ -8,6 +8,10 @@ const { G } = await import("../src/state.js");
 const S = await import("../src/sleigh.js");
 const town = await import("../src/town.js");
 const { testHooks } = await import("../src/renderer.js");
+const { groundH } = await import("../src/terrain.js");
+const { buildingHeight, sceneryLot } = await import("../src/props.js");
+const { LAYOUT } = await import("../src/layout.js");
+const { glowHooks } = await import("../src/streetlights.js");
 
 test("menetrend: ciklusonként egy átrepülés, kb. 4 percenként", () => {
   assert.equal(S.SLEIGH_PERIOD, 240);
@@ -37,8 +41,6 @@ const span = (cycle) => {
 
 test("útvonal: kívülről érkezik, kört tesz a házak között, majd magasan átrepül", async () => {
   town.fresh(8);
-  const { groundH } = await import("../src/terrain.js");
-  const { buildingHeight } = await import("../src/props.js");
   const houses = G.g.nodes.filter((n) => n.t == "H" && n.lot != null);
   for (let cycle = 0; cycle < 6; cycle++) {
     const [a, b] = span(cycle),
@@ -50,8 +52,7 @@ test("útvonal: kívülről érkezik, kört tesz a házak között, majd magasan
     // közben a szán a tetők fölött, de alacsonyan (3 alatt) jár
     let turned = 0,
       prev = null,
-      circling = 0,
-      low = 0;
+      circling = 0;
     for (let t = a; t <= b; t += 0.05) {
       const p = S.sleighAt(t);
       assert.ok(Number.isFinite(p.a) && Number.isFinite(p.h));
@@ -65,9 +66,19 @@ test("útvonal: kívülről érkezik, kört tesz a házak között, majd magasan
       prev = p;
       if (S.sleighPhase(t) == "circle") {
         circling++;
-        // a kör a tetők fölötti köríven jár (csak a hullámzás tér el)
-        assert.ok(p.h <= S.circleHeight(p.x, p.y) + 0.07, "a köríven");
-        if (p.h < S.CROSS_H - 0.3) low++;
+        // a kör a tetők fölött jár (a kisimított pálya sosem süllyed alá)
+        assert.ok(p.h >= S.circleHeight(p.x, p.y) - 0.07, "a tetők fölött");
+        // … de nem magasabban, mint amit a környező 2,4 másodperc megkíván
+        let roof = 0;
+        for (let d = -2.45; d < 2.5; d += 0.05) {
+          const q = S.sleighAt(t + d);
+          roof = Math.max(
+            roof,
+            S.circleHeight(q.x, q.y),
+            S.sleighPhase(t + d) == "circle" ? 0 : S.CROSS_H,
+          );
+        }
+        assert.ok(p.h <= roof + 0.07, `tetők fölött: ${p.h} ${roof} ${t - a}`);
         for (const n of houses)
           if (S.footprintDistance(n, p.x, p.y) < 0.1)
             assert.ok(
@@ -77,13 +88,121 @@ test("útvonal: kívülről érkezik, kört tesz a házak között, majd magasan
       }
     }
     assert.ok(circling > 100, "van kör szakasz");
-    // a kör nagy része az átrepülés magassága alatt, a házak között
-    assert.ok(low > circling * 0.7, `alacsonyan: ${low} / ${circling}`);
     assert.ok(Math.abs(turned) > 1.8 * Math.PI, "egy teljes kör: " + turned);
     // a kör után a végén magasan, a település fölött repül át
     assert.equal(S.sleighPhase(b), "cross");
     assert.ok(last.h >= 2.5, "átrepülés magasan");
     assert.equal(S.sleighPhase(a), "approach");
+  }
+});
+
+// A felhasználó hibája: a szán két ponton hirtelen pozíciót váltott. A teljes
+// pályát sűrűn mintavételezve két szomszédos minta között sem a hely, sem az
+// irány nem változhat a sebességből várhatónál többet.
+test("a pálya végig folytonos: hely, sebesség, irány és csóva sem ugrik", () => {
+  town.fresh(8);
+  const dt = 1 / 120,
+    turn = (d) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+  let walls = 0;
+  try {
+    for (const start of [1000.5, 2000.5, 3000.5, 4000.5])
+      for (const [x, y] of [
+        [0, 0],
+        [-2.5, 1.5], // a templomnál
+        [9, -6],
+        [-10, 8],
+        [13, 13],
+      ]) {
+        const at = `start ${start}, horgony ${x};${y}`;
+        G.sleighStart = start;
+        G.sleighAnchor = { start, x, y };
+        let p = null,
+          v = null;
+        for (let k = 0; k * dt < S.SLEIGH_FLIGHT - dt; k++) {
+          const q = S.sleighAt(start + k * dt),
+            when = `${at}, ${(k * dt).toFixed(2)} s`;
+          assert.ok(q, when);
+          if (p) {
+            const w = [q.x - p.x, q.y - p.y, q.h - p.h].map((d) => d / dt);
+            assert.ok(Math.hypot(w[0], w[1]) < 14, "vízszintes ugrás: " + when);
+            assert.ok(Math.abs(w[2]) < 3.5, `függőleges ${w[2]}: ${when}`);
+            assert.ok(turn(q.a - p.a) / dt < 0.6, "irányugrás: " + when);
+            // a szán arra néz, amerre halad
+            assert.ok(turn(Math.atan2(w[1], w[0]) - q.a) < 0.02, when);
+            // a sebesség sem változik hirtelen (a szakaszok csatlakozásánál)
+            if (v)
+              assert.ok(
+                Math.hypot(...w.map((c, i) => c - v[i])) < 0.2,
+                "sebességugrás: " + when,
+              );
+            v = w;
+            if (Math.abs(groundH(q.x, q.y) - groundH(p.x, p.y)) > 0.3) walls++;
+          }
+          p = q;
+        }
+        // a csóva a szántól indul, és szomszédos szikrái közel vannak
+        for (let s = 0.5; s < S.SLEIGH_FLIGHT; s += 0.05) {
+          let last = S.sleighAt(start + s);
+          for (const c of S.sleighTrail(start + s)) {
+            assert.ok(
+              Math.hypot(c.x - last.x, c.y - last.y, c.h - last.h) < 1.1,
+              "csóva törése: " + at,
+            );
+            last = c;
+          }
+        }
+        // a pályán kívül, a horgonytól távol tűnik fel és el
+        for (const s of [0.001, S.SLEIGH_FLIGHT - 0.001]) {
+          const e = S.sleighAt(start + s);
+          assert.ok(Math.max(Math.abs(e.x), Math.abs(e.y)) > town.mapHalf, at);
+          assert.ok(Math.hypot(e.x - x, e.y - y) > 20, "közel tűnik el: " + at);
+        }
+      }
+    assert.ok(walls > 20, "a próba támfalak fölött is járt: " + walls);
+  } finally {
+    delete G.sleighStart;
+    delete G.sleighAnchor;
+  }
+});
+test("nem repül át épületen: díszletház és templomtorony fölött is elmegy", () => {
+  town.fresh(8);
+  const free = LAYOUT.lots.findIndex(
+      (l, i) => l.kind == "panel" && !G.g.nodes.some((n) => n.lot == i),
+    ),
+    n = sceneryLot(free);
+  assert.ok(
+    S.circleHeight(n.x, n.y) >= groundH(n.x, n.y) + buildingHeight(n) + 0.3,
+  );
+  const c = LAYOUT.props.find((p) => p.type == "church");
+  assert.ok(S.circleHeight(c.x, c.y - 0.78) >= groundH(c.x, c.y) + 2.85 + 0.2);
+  const giant = G.g.trees.find((t) => t[3] == town.GIANT);
+  assert.ok(S.circleHeight(giant[0], giant[1]) >= 3.4);
+});
+test("repülés közben sem nézetváltás, sem a játékos mozgása nem mozdítja el", () => {
+  town.fresh(8);
+  testHooks.cube = () => {};
+  glowHooks.glow = () => {};
+  const mode = G.mode;
+  try {
+    G.theme = "on";
+    G.sleighStart = 1000.5;
+    G.mode = 1;
+    S.drawSleigh(1003);
+    const before = S.sleighAt(1012);
+    G.mode = 2;
+    G.me = { x: G.me.x + 5, y: G.me.y - 4 };
+    G.van = { ...G.van, x: 9, y: 9 };
+    G.ride = true;
+    S.drawSleigh(1005);
+    assert.deepEqual(S.sleighAt(1012), before);
+  } finally {
+    delete testHooks.cube;
+    delete glowHooks.glow;
+    delete G.sleighStart;
+    delete G.sleighAnchor;
+    G.theme = "off";
+    G.ride = false;
+    G.mode = mode;
   }
 });
 
@@ -132,7 +251,6 @@ test("fénycsóva: a szán mögötti korábbi helyek, a régebbi halványabb", (
   assert.deepEqual(S.sleighTrail(idle), []);
 });
 test("fénycsóva: télen izzó szikrák rajzolódnak a szán mögé, nyáron nem", async () => {
-  const { glowHooks } = await import("../src/streetlights.js");
   const glows = [];
   glowHooks.glow = (...a) => glows.push(a);
   try {
@@ -158,4 +276,34 @@ test("Hohohó: a hangfájl relatív úton; betöltési hiba esetén null, kivét
     Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve("bytes") });
   const ctx = { decodeAudioData: (b) => Promise.resolve("buf:" + b) };
   assert.equal(await A.loadSound(ctx, A.HOHOHO_URL, ok), "buf:bytes");
+});
+test("izometrikusan a kör kisebb, és a tényleges magassága szerint igazodik", async () => {
+  const { ortho } = await import("../src/runtime.js");
+  town.fresh(8);
+  testHooks.cube = () => {};
+  glowHooks.glow = () => {};
+  const saved = { mode: G.mode, me: G.me, camAt: G.camAt, ride: G.ride };
+  try {
+    Object.assign(G, { theme: "on", mode: 2, ride: false, camAt: null });
+    G.me = { x: 0, y: -1.54 };
+    ortho.position.set(G.me.x - 8, -(G.me.y + 8), 9);
+    G.sleighStart = 5000.5;
+    S.drawSleigh(5001);
+    const { x, y, r } = G.sleighAnchor,
+      { approach, circle } = S.SLEIGH_PHASES;
+    assert.ok(r < S.CIRCLE_R);
+    let h = 0;
+    for (let k = 0; k < 20; k++)
+      h += S.sleighAt(5000.5 + approach + ((k + 0.5) / 20) * circle).h / 20;
+    // a kör közepe a kamera és a szerelő közti egyenesen van
+    const f = (h - groundH(G.me.x, G.me.y)) / (9 - groundH(G.me.x, G.me.y));
+    assert.ok(Math.abs(x - (G.me.x - 8 * f)) < 0.25, `${x} ${f}`);
+    assert.ok(Math.abs(y - (G.me.y + 8 * f)) < 0.25, `${y} ${f}`);
+  } finally {
+    delete testHooks.cube;
+    delete glowHooks.glow;
+    delete G.sleighStart;
+    delete G.sleighAnchor;
+    Object.assign(G, saved, { theme: "off" });
+  }
 });
