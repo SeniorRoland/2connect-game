@@ -1,24 +1,74 @@
 # Játékos kézikönyv
 
-A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejléc az aktív házak számát mutatja. Az összes ház bekötése után folytatható a karbantartás. Nincs időkorlát vagy külön győzelmi képernyő.
+A cél minden H jelű igényhelyre eljuttatni a központ optikai jelét. A fejléc az aktív házak számát mutatja. Az összes ház bekötésekor megjelenik a győzelmi panel, utána tovább építhetsz. Nincs időkorlát.
 
 Az új játék háromszintes településen indul (lásd „Település és szintek”); a korábbi mentések a régi, sík településükön folytatódnak. Egyszintes családi házak és lapostetős, több szintes társasházak állnak. A társasházakban szintenként két lakás található: két-, három- vagy négyszintesek, így 4, 6 vagy 8 lakásosak. A ház azonosítója mellett zárójelben olvasható a lakásszám. A bekötőkábelnek legalább ugyanennyi szálat kell tartalmaznia. A ház bekötésekor automatikusan lakáselosztó doboz (P azonosítóval) kerül a házra, ebbe fut be a kábel; nem fogyaszt kötődobozt az inventoriból. A dobozban a kábel 1–N. szála (P1·Sz1, P1·Sz2 … sorrendben) az 1–N. lakásé, ezért a ház akkor lesz aktív (zöld), ha mind az N lakás szálán megérkezik a jel; ekkor a ház felirata fölött a „one” ikon érmeként lassan forog és ritmusosan fel-le lebeg (a régi, doboz nélküli aktív házaknál is); a kábel többi szálán érkező jel nem aktivál lakást. Az oszlop kötéstálcáján tehát a bekötőkábel első N szálára köss. A ház vizsgálatakor látható, hány lakás kap jelet, alatta a jelút a központtól: szakaszonként a kábel, az útvonal és hogy hány szálán van jel. Ha a ház nem aktív, a játék kiírja az elakadási pontot (például az oszlopot, ahol a továbbmenő kábelnek kevesebb szála kap jelet, mint a bejövőnek, vagy a szakadt kábelt), és hogy mit tegyél. A korábbi mentések doboz nélküli házai a régi szabállyal maradnak aktívak (bármely N különböző élő bekötőszál), amíg újra nem kötöd őket. Egy családi házhoz továbbra is egy szál elegendő. A korábbi mentések házainak lakásszáma megmarad.
 
+## Szabályok
+
+**Pontok és kábelek**
+
+- A jel a KP központból indul: a központ minden kimenő kábelének minden szálára jelet ad, ott kötni nem kell.
+- Kábelt csak a KP-ból vagy olyan oszlopból, aknából indíthatsz, amelybe már fut bejövő kábel. Házból nem indul kábel, a KP-ba nem érkezhet.
+- A KP-ból csak oszlophoz vagy aknához vezethet kábel, házhoz közvetlenül nem. Oszlopból és aknából másik oszlophoz, aknához vagy házhoz mehet.
+- Minden pontba legfeljebb egy kábel érkezhet, kimenő kábelből akárhány lehet. Két hálózatrész így nem köthető össze.
+- A légkábel hossza szintenként korlátos, a föld alatti (aknából vagy aknába menő) kábelé nem; lásd a „Nehézség, győzelem és tipp” részt.
+- A hossz csak a költséget növeli, a jel sem a távolságtól, sem az osztástól nem gyengül.
+
+| Kábeltípus (pászma × szál) | Szálak száma |
+| -------------------------- | ------------ |
+| 1×1                        | 1            |
+| 1×4                        | 4            |
+| 2×6                        | 12           |
+| 4×6                        | 24           |
+
+**Házak**
+
+- A bekötőkábelben legalább annyi szálnak kell lennie, ahány lakás van a házban; a kisebbet a játék nem engedi rögzíteni.
+- A kábel első N szála az N lakásé, sorrendben. A ház akkor aktív, ha mind az N szálon van jel; más szálon érkező jel nem számít.
+- A lakáselosztó doboz a bekötéssel együtt, ingyen kerül a házra.
+
+**Kötés**
+
+- A kábel lerakása önmagában nem viszi tovább a jelet: az oszlopra vagy aknába kötődoboz kell, és a kötéstálcán a szálakat össze kell kötni. Egy ponton egy kötődoboz lehet.
+- Kötni a bejövő (bal) és a kimenő (jobb) oldal között lehet, azonos oldalon nem. A pászma és a szál száma vagy színe eltérhet.
+- Minden szálvég és osztóport egyszer köthető. A foglaltat előbb bontani kell, a vágottként jelöltről előbb a jelölést levenni.
+
+**Osztók**
+
+- Osztó 1:2, 1:4 és 1:8 méretben van, PLC és FBT kivitelben; a kettő ugyanúgy működik.
+- Az osztó a bemenetére kötött szál jelét minden kimenetén kiadja. A kimeneteket egyenként kell a kimenő szálakra kötni.
+- Egy ponton legfeljebb két osztó követheti egymást, így egy szálból ott legfeljebb 64 lehet. A következő ponton újra osztható.
+- Egy kötődobozban az osztók számának nincs külön korlátja.
+
+**Anyag**
+
+- A kezdőkészlet véges, a raktér később nem töltődik fel. Leszereléskor viszont minden visszajön az inventoriba: a kábeldob, a kötődoboz és az osztó is, veszteség nélkül.
+- Beépíteni csak azt lehet, ami az inventoriban van. A raktér és az inventori között gyalog, a nyitott hátsó ajtó mögött állva pakolhatsz. Az inventori befogadóképessége nem korlátozott.
+- Bármelyik kábel törölhető, akkor is, ha továbbmenő kábel épül rá; a mögötte levő rész jel nélkül marad.
+- A kötéstálca műveletei visszavonhatók (pontonként legfeljebb 60 lépés). Ha a ponton kötött kábelt törölsz vagy a dobozt leszereled, az előzménye elvész.
+
+**Pontozás és győzelem**
+
+- XP egy házért egyszer jár, az első aktiváláskor.
+- Győzöl, ha minden ház egyszerre aktív. Időkorlát nincs, veszíteni nem lehet.
+- Az eredmény a győzelem pillanatában rögzül, a későbbi átépítés nem változtatja meg. A költség %-ában minden beépített kábel, kötődoboz és osztó számít, az is, amelyiken nincs jel; az XP-nél csak az, amelyik az adott ház jelét viszi.
+
 ## Tapasztalati pontok
 
-Egy ház első sikeres bekötésekor XP jár, és az eredmény a fejlécben látható. A hosszabb és nagyobb kapacitású kábel, a kötődoboz és az osztó növeli az útvonal költségét, így csökkenti a jutalmat. A ténylegesen jelet szállító közös eszközök költsége az adott pillanatban ezeket használó aktív házak között oszlik meg; társasháznál az összes élő bekötőszál útja számít. A jutalom `max(1, kerekítve(1000 / (1 + megosztott költség)))` XP; a kábel költsége a hossza szorozva az 1×1, 1×4, 2×6 és 4×6 típushoz rendelt 1, 1,3, 1,8 és 2,4 értékkel. Egy használt doboz költsége 0,8, az osztóé `0,6 + 0,2 × kimenetszám`.
+Egy ház első sikeres bekötésekor XP jár, és az eredmény a fejlécben látható. A hosszabb és nagyobb kapacitású kábel, a kötődoboz és az osztó növeli az útvonal költségét, így csökkenti a jutalmat. A ténylegesen jelet szállító közös eszközök költsége az adott pillanatban ezeket használó aktív házak között oszlik meg; társasháznál az összes élő bekötőszál útja számít. A jutalom `max(1, kerekítve(1000 / (1 + megosztott költség)))` XP; a kábel költsége a két pont közti távolság pályaegységben (egy egység kb. 5,5 m) szorozva az 1×1, 1×4, 2×6 és 4×6 típushoz rendelt 1, 1,3, 1,8 és 2,4 értékkel. Egy használt doboz költsége 0,8, az osztóé `0,6 + 0,2 × kimenetszám`.
 
 Az utcák enyhén kanyarognak és T-elágazásokat is tartalmaznak. A szélesebb járdák mentén sűrű fasor és gyalogosok is megjelennek; a szabad helyeken ligetek állnak. A fák között lombos fák, kis és közepes fenyők vannak, a főtér közelében egy igazán nagy, a házaknál is magasabb óriásfenyő áll. A fák részletesek (gyökérfős törzs, ágcsonkok, árnyalt, hézagos lomb, a fenyőknek lelógó ágszintjei vannak; télen hó ül az ágakon); távolabb egyszerűbb alakban rajzolódnak. A korábbi mentések fái megmaradnak, a szabad helyekre új fák kerülnek; az autó megáll a közvetlenül előtte álló szereplőnél, de a járdán álló mellett elhaladhat. A korábbi mentések utcái nem rendeződnek át.
 
 A házért csak egyszer jár jutalom: az ismételt jelterjedés, a bontás, illetve a hibajavítás nem ad újabb XP-t. A már kiosztott pont nem változik, ha később több ház osztozik a hálózaton. Korábbi mentés betöltésekor a már aktív házak jutalmazottnak számítanak, de nem kapnak visszamenőleg pontot.
 
-## Nehézség, győzelem és tipp
-
 ## Kezdőképernyő és eredmények
 
-Ha a böngészőben még nincs mentés, a játék kezdőképernyővel indul. A képernyőt egy kép tölti ki: télen (lásd a karácsonyi témát) a télapó szánja suhan a havas település fölött, egyébként ugyanez a táj látszik zölden, a GTMR furgonnal. Bal oldalt keskeny kártyán van a „GTMR” cím, a teljes név (Gigabites Türelmet Megkövetelő Rendszer), télen a „Gigabites Télapó-Megfigyelő Rendszer” alcím és egy évszakhoz illő szlogen, a három szint (a nehézséget jelző egy, két vagy három sárga házikó, a szint neve, egy sorban a házszám és a tartalék anyag, alatta egy humoros félmondat) és az eredménytábla. Álló telefonon a kép felül, a kártya alatta van; fekvő telefonon a kártya kéthasábos. Ha a kép nem tölt be, az éjszakai égbolt a háttér, és minden ugyanúgy működik. A szintkártya felirata rámutatáskor és billentyűvel kijelölve is jól olvasható: a kártya ilyenkor kicsit világosabb kék lesz, zöld kerettel. A település csak a szint kiválasztása után készül el. Ha van félbehagyott (még nem kész) játék, a szintek fölött a nagy, sárga „Folytatás” gomb látszik (település, szint, x / N ház, XP); új szint választásakor a játék megerősítést kér, mert az új játék felülírja a mentést. A már kész játék mentése kezdőképernyő nélkül tölt be, és tovább építhető. Az O menü „Új játék…” gombja és a győzelmi panel „Új játék” gombja is a kezdőképernyőre visz.
+Ha a böngészőben még nincs mentés, a játék kezdőképernyővel indul. A képernyőt egy kép tölti ki: télen (lásd a karácsonyi témát) a télapó szánja suhan a havas település fölött, egyébként ugyanez a táj látszik zölden, a GTMR furgonnal. Bal oldalt keskeny kártyán van a „GTMR” cím, a teljes név (Gigabites Türelmet Megkövetelő Rendszer), télen a „Gigabites Télapó-Megfigyelő Rendszer” alcím és egy évszakhoz illő szlogen, a három szint (a nehézséget jelző egy, két vagy három sárga házikó, a szint neve, egy sorban a házszám, a tartalék anyag és a légkábel korlátja, alatta egy humoros félmondat) és az eredménytábla. Álló telefonon a kép felül, a kártya alatta van; fekvő telefonon a kártya kéthasábos. Ha a kép nem tölt be, az éjszakai égbolt a háttér, és minden ugyanúgy működik. A szintkártya felirata rámutatáskor és billentyűvel kijelölve is jól olvasható: a kártya ilyenkor kicsit világosabb kék lesz, zöld kerettel. A település csak a szint kiválasztása után készül el. Ha van félbehagyott (még nem kész) játék, a szintek fölött a nagy, sárga „Folytatás” gomb látszik (település, szint, x / N ház, XP); új szint választásakor a játék megerősítést kér, mert az új játék felülírja a mentést. A már kész játék mentése kezdőképernyő nélkül tölt be, és tovább építhető. Az O menü „Új játék…” gombja és a győzelmi panel „Új játék” gombja is a kezdőképernyőre visz.
 
-Győzelemkor a játék egyszer elmenti az eredményt: dátum, szint, település, XP, költség a referenciaterv %-ában és a játékidő (csak a játékban töltött idő; régi mentésnél „–”). Az utolsó 10 eredmény a kezdőképernyőn látszik (kisebb képernyőn a lista a kártyán belül görgethető), szintenként a legjobb (legkisebb költség %) sárgával kiemelve. Az eredményeket a böngésző a mentéstől külön (2connect.eredmenyek) tárolja.
+Győzelemkor a játék egyszer elmenti az eredményt: dátum, szint, település, XP, költség a referenciaterv %-ában és a játékidő (csak a játékban töltött idő, nyitott panel és térkép alatt áll; régi mentésnél „–”). Az utolsó 10 eredmény a kezdőképernyőn látszik (kisebb képernyőn a lista a kártyán belül görgethető), szintenként a legjobb (legkisebb költség %) sárgával kiemelve. Az eredményeket a böngésző a mentéstől külön (2connect.eredmenyek) tárolja.
+
+## Nehézség, győzelem és tipp
 
 Új játékot a kezdőképernyőn három szinten indíthatsz.
 
@@ -32,7 +82,7 @@ A légkábel (központ–oszlop, oszlop–oszlop, oszlop–ház) egy szakasza le
 
 A játék a pálya generálásakor kiszámol egy referenciatervet: egy jó, de nem bizonyítottan optimális bekötést az összes házhoz. A költsége az XP-képlettel azonos (kábelhossz × típussúly, doboz, osztó). A raktér kezdőkészlete a terv anyaga a szint tartalékával, a terv minden tételéből legalább egy darab többlettel; a terv által nem használt kábeltípusból és az FBT osztóból Könnyűn 2, Normálon 1 darab is jár. A terv PLC osztókkal számol, de az FBT osztó ugyanúgy működik.
 
-Ha nehézségi pályán van még jel nélküli ház, és a meglévő hálózatod befejezéséhez (a terv szerinti útvonalon, a szabad szálak felhasználásával) valamelyik tételből kevesebb van a raktérben és az inventoriban, a fejlécben „Kevés az anyag – Tipp (J)” jelzés látszik. A J megnyitja a tippet: az anyagmérleget (terv / beépítve), egy mondatot a legnagyobb eltérésről és azt, mi hiányzik. A tipp nem nevez meg pontot vagy kábelt. A bontott kábel és osztó visszakerül a raktárba, ezért bontás után a jelzés el is tűnhet.
+Ha nehézségi pályán van még jel nélküli ház, és a meglévő hálózatod befejezéséhez (a terv szerinti útvonalon, a szabad szálak felhasználásával) valamelyik tételből kevesebb van a raktérben és az inventoriban, a fejlécben „Kevés az anyag – Tipp (J)” jelzés látszik. A J megnyitja a tippet: az anyagmérleget (terv / beépítve), egy mondatot a legnagyobb eltérésről és azt, mi hiányzik. A tipp nem nevez meg pontot vagy kábelt. A bontott kábel, kötődoboz és osztó visszakerül az inventoriba, ezért bontás után a jelzés el is tűnhet.
 
 Ha minden ház minden lakása jelet kap, egyszer megjelenik a győzelmi panel: a szint, az XP, a költséged a referenciaterv százalékában és az anyagmérleg. Innen a térképre léphetsz a referenciatervvel, új játékot kezdhetsz, vagy tovább építhetsz. A térképen (M) győzelem után az R ki- és bekapcsolja a terv rétegét: a terv kábelei szaggatott, típusszínű vonallal látszanak a sajátjaid mellett, a dobozos pontokon négyzet, az osztós pontokon az osztók mérete áll.
 
@@ -71,7 +121,7 @@ A korábbi mentések szabad játékként folytatódnak, a készletük változatl
 | R                              | Térképen, győzelem után: a referenciaterv rétegének ki- és bekapcsolása                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Esc vagy ×                     | Panel vagy térkép bezárása (a panel fejlécén a × görgetéskor is látszik); FPS-ben utána a rögzítés magától visszaáll. Panel nélkül, rögzített egérnél az egér felszabadítása; teljes képernyőn (K) Chrome-ban és Edge-ben ehhez az Esc-et nyomva kell tartani                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-Képernyő: bal felül a valós helyi idő (óó:pp, sárgával), a település, a bekötött házak, az XP és alatta a kézben levő eszköz (autóban „Autó”, elkezdett kábelnél a kezdőpont). Jobb felül négy ikon: nézetváltás (a célnézet ikonjával: kocka az izometrikus, szem a belső nézet), hang (áthúzva, ha némítva), súgó és térkép, és ahol a böngésző engedi, ötödikként a teljes képernyő (K); a bekapcsolt súgó, a némítás és a nyitott térkép ikonja kiemelt, a billentyű az ikon sarkában látszik. Nyitott panelnél és térképen a nézetváltás nem érhető el. Az FPS-ben rögzített egérnél az ikonok az Esc után kattinthatók. A játék üzenetei (hibák, figyelmeztetések, például hogy hol nem lehet kiszállni) felül középen, sárga keretes sávban jelennek meg pár másodpercre. A térkép jelmagyarázata jobb felül, az ikonsor alatt látszik.
+Képernyő: bal felül a valós helyi idő (óó:pp, sárgával), a település, a bekötött házak, az XP és alatta a kézben levő eszköz (autóban „Autó”, elkezdett kábelnél a kezdőpont, a távolság és a légkábel korlátja). Jobb felül öt ikon: nézetváltás (a célnézet ikonjával: kocka az izometrikus, szem a belső nézet), hang (áthúzva, ha némítva), útmutató (könyv), súgó és térkép, és ahol a böngésző engedi, hatodikként a teljes képernyő (K); a bekapcsolt súgó, a némítás és a nyitott térkép ikonja kiemelt, a billentyű az ikon sarkában látszik. Nyitott panelnél és térképen a nézetváltás nem érhető el. Az FPS-ben rögzített egérnél az ikonok az Esc után kattinthatók. A játék üzenetei (hibák, figyelmeztetések, például hogy hol nem lehet kiszállni) felül középen, sárga keretes sávban jelennek meg pár másodpercre. A térkép jelmagyarázata jobb felül, az ikonsor alatt látszik.
 
 A párbeszédablakok (panelek) kompaktak: a képernyő közepén, a tartalmukhoz igazodó méretben nyílnak meg (a hálózati pont, a megerősítések, a tipp és a győzelmi panel csak akkora, amekkora a szövegük; legfeljebb kb. 620 képpont szélesek, a megerősítések kb. 460). A raktárképernyő két oszlopa rögzített, a képernyőhöz szűkülő szélességű, a szálkötés panel továbbra is széles. Egyik panel sem nagyobb a képernyőnél: ha a tartalom nem fér el, a panel görgethető, a fejléce a × gombbal látszik. Keskeny (mobil) képernyőn a fejléc két sorba törik, a raktér és az inventori egymás alá kerül.
 
@@ -85,20 +135,20 @@ Hangok: madárcsicsergés a közeli fákon, a szökőkút csobogása, a szerelő
 
 A szerelőautó magas tetős, egyszintes fehér kisfurgon rövid, előre lejtő motorháztetővel, erősen döntött szélvédővel és ehhez igazodó, trapéz alakú első oldalablakkal, sötét kerékjárati ívekkel: oldalán alul a hátulja felé emelkedő kék ív, fekete oldalvédő léc, a raktér oldalán kék „GTMR” felirat, alatta a „türelmet kérünk” sor, acélfelnik; a tető méretéhez igazodó tetőcsomagtartón alumínium létra fekszik, amely előre a szélvédő fölé nyúlik; a szélvédő két széle nem villódzik. A szerelőautó kisebb lett: a tükreivel együtt is kényelmesen elfér az út egy sávjában; a beszállás, a kiszállás és a hátsó ajtó elérése is a kisebb méretéhez igazodik. A gyalogos szerelő nem megy át a parkoló furgonon: oldalról nekimenve megáll, ferdén a karosszéria mentén elcsúszik (mint az épületeknél), mellette szabadon elmegy; az ütközés mindig a furgon mostani helyével és irányával számol. A kiszállási pont a furgonon kívül esik, a hátsó ajtó az autó mögött továbbra is elérhető. A járókelők és az állatok eddig is elkerülték a furgont. A parkolóban álló és a közlekedő autók kombik (üvegezett utastér, tetősín, lámpák, kerek kerekek), a szerelőhöz igazítva valós méretűek (kb. 4,1 × 1,6 × 1,5 m), a lejtőn bólintanak; a parkolóhelyek is valós méretűek. A szökőkút vize kerek lapként tölti ki a medencét. A rámpák felső vége az út síkjába fut, a lejtőn is van szaggatott felezővonal, a rámpa melletti támfal nem villódzik. A házak és panelházak a falaik mentén járhatók körbe (a tetőpárkány, az erkély és az előtető alatt el lehet férni). Egy tárgy csak akkor válik áttetszővé, ha valóban eltakarja a szereplő testét: a csak a lábát takaró alacsony tárgy és a mellette (például a fala mentén) álló épület nem.
 
-Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételkor fokozatosan lassul. A/D-vel kormányoz, de csak mozgásban fordul. Tolatáskor a fordulás iránya megfordul. F-fel csak közel álló autóból lehet kiszállni. Az új településen az autó nem megy át a tárgyakon: épületen, templomon, szökőkúton, padon, parkoló autón, fán és oszlopon a teljes karosszériája (oldala és sarkai is) megáll; ferdén nekihajtva a fal vagy tárgy mentén lassan továbbcsúszik, szemből megáll. Ha valamiért (régi mentés) tárgyba lógva áll, csak kifelé mozdulhat.
+Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételkor fokozatosan lassul. A/D-vel kormányoz, de csak mozgásban fordul. Tolatáskor a fordulás iránya megfordul. F-fel az autó közelében szállhatsz be, kiszállni csak álló autóból lehet. Az új településen az autó nem megy át a tárgyakon: épületen, templomon, szökőkúton, padon, parkoló autón, fán és oszlopon a teljes karosszériája (oldala és sarkai is) megáll; ferdén nekihajtva a fal vagy tárgy mentén lassan továbbcsúszik, szemből megáll. Ha valamiért (régi mentés) tárgyba lógva áll, csak kifelé mozdulhat.
 
 ## Első bekötés
 
 1. Induláskor állj az autó hátsó ajtajához, nyomj B-t, és vegyél fel egy 2 × 6-os kábelt. Esc után I-vel válaszd ki. Ez két pászmát jelent, pászmánként hat szállal.
-2. Keresd meg a KP központot. Amikor az alsó sorban KP látszik, nyomj E-t. Sétálj az O2 oszlophoz, majd újra E. A központ minden induló szálra jelet ad.
-3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. O2-nél E-vel szereld fel.
-4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. O2-nél E, majd egy H jelű háznál E. A fizikai út kész, a ház még inaktív.
-5. O2-nél T. A bal oldalon kattints a K1·P1·Sz1 szálra, majd a jobb oldalon a K2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
+2. A térképen (M) válassz egy családi házat (a felirata csak H és szám, lakásszám nélkül) és a hozzá legközelebbi aknát (A). A KP központnál, amikor az alsó sorban KP látszik, nyomj E-t, sétálj az aknához, majd újra E. A föld alatti kábel bármilyen hosszú lehet, és a központ minden induló szálra jelet ad.
+3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. Az aknánál E-vel szereld fel.
+4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. Az aknánál E, majd a kiválasztott háznál E. A fizikai út kész, a ház még inaktív.
+5. Az aknánál T. A bal oldalon kattints a K1·P1·Sz1 szálra, majd a jobb oldalon a K2·P1·Sz1 szálra. Balról jobbra húzással is köthetsz. A sorszámok új, üres pályára vonatkoznak.
 6. Esc, majd M. Ellenőrizd, hogy a ház zöld lett. A kötés a kötéstálcán magára a kötés vonalára kattintva, vagy a táblázatban bontható.
 
 ## Két ház ellátása egy szálról
 
-Építs második leágazást O2-ről egy másik házhoz, például K3 kábellel. B-vel az autóból vegyél fel egy PLC vagy FBT 1:2 osztót. O2-nél T, majd a szabad szál melletti megfelelő osztógomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója S1. A PLC és az FBT jelenleg azonos optikai szabályok szerint működik.
+Építs második leágazást ugyanabból az aknából egy másik családi házhoz, például K3 kábellel. B-vel az autóból vegyél fel egy PLC vagy FBT 1:2 osztót. Az aknánál T, majd a szabad szál melletti megfelelő osztógomb. Ha szükséges, bontsd a korábbi közvetlen kötést. Az első osztó azonosítója S1. A PLC és az FBT jelenleg azonos optikai szabályok szerint működik.
 
 | Bal oldal | Jobb oldal |
 | --------- | ---------- |
@@ -134,7 +184,7 @@ Az új játék települése kézzel tervezett, három szintű terepen áll, 30 �
 
 A panelházak 4–10 szintesek, 8–20 lakásosak (a társasházszabály ugyanaz: szintenként két lakás). Nem minden telek előfizető: a nem bekötendő házak és panelházak díszletként állnak, takarnak, de nem vizsgálhatók. Kevés előfizetőnél (1–5) egy panelház sem bekötendő, mégis megáll a helyén.
 
-Az autóba csak azon a szinten lehet beszállni, ahol áll (rámpán a kocsi mellől is); másik szintről, támfalon át a játék üzenetet ír. A támfal fölötti házat alulról nem lehet elérni. Az autó a támfal mellett csak addig fordul, amíg az eleje, a hátulja vagy valamelyik sarka nem kerülne át a falon. FPS-ben az új településen csak a közeli (12 egységen belüli) pontoknak van felirata. A szerelő a kormány oldalán (menetirány szerint balra) száll ki; ha ott fal, ház, tárgy vagy másik autó van, akkor a túloldalon, hátul vagy elöl. Kiszállni szabad helyre lehet, különben szintén üzenet jelzi, hogy miért nem. Az autó a rámpán felmegy, a lépcsőn és a támfalon nem. FPS-ben vezetve a kamera a rámpán a furgonnal együtt emelkedik és bólint (a vezetőülésből néz, a fülke a nézethez képest nem csúszik el), így fel- és lefelé menet is a lejtő irányába látsz. A kábelek a terepet követik: a föld alatti kábel a talaj alatt halad, támfalnál védőcsőben vált szintet, a légkábel a talaj fölött marad. A kábelnek nincs új hosszkorlátja vagy szabálya. A térkép (M) a szinteket árnyalattal, a támfalakat vonallal, a rámpákat nyíllal jelzi. Az M és a többi vezérlés változatlan.
+Az autóba csak azon a szinten lehet beszállni, ahol áll (rámpán a kocsi mellől is); másik szintről, támfalon át a játék üzenetet ír. A támfal fölötti házat alulról nem lehet elérni. Az autó a támfal mellett csak addig fordul, amíg az eleje, a hátulja vagy valamelyik sarka nem kerülne át a falon. FPS-ben az új településen csak a közeli (12 egységen belüli) pontoknak van felirata. A szerelő a kormány oldalán (menetirány szerint balra) száll ki; ha ott fal, ház, tárgy vagy másik autó van, akkor a túloldalon, hátul vagy elöl. Kiszállni szabad helyre lehet, különben szintén üzenet jelzi, hogy miért nem. Az autó a rámpán felmegy, a lépcsőn és a támfalon nem. FPS-ben vezetve a kamera a rámpán a furgonnal együtt emelkedik és bólint (a vezetőülésből néz, a fülke a nézethez képest nem csúszik el), így fel- és lefelé menet is a lejtő irányába látsz. A kábelek a terepet követik: a föld alatti kábel a talaj alatt halad, támfalnál védőcsőben vált szintet, a légkábel a talaj fölött marad. A szintkülönbség a kábel hosszába nem számít bele. A térkép (M) a szinteket árnyalattal, a támfalakat vonallal, a rámpákat nyíllal jelzi. Az M és a többi vezérlés változatlan.
 
 ## Karácsonyi téma
 
@@ -144,13 +194,13 @@ A téma a Menüben (O) a hangerő alatt, három opciógombbal állítható: _Aut
 
 ## Térkép, javítás és kábeltörlés
 
-Hálózati pont képernyő: nyomj E-t a pontnál (kézben levő eszközzel is), vagy üres kézzel vizsgáld a pontot. A fejlécben a pont neve, jól látható állapotjelző (● Van jel / ○ Nincs jel), és ha a ponton kötődoboz van, a kötéstálca ikonja (T is nyitja) és a doboz leszerelésének ikonja. Alatta a doboz, háznál a lakások és a jelút az elakadási ponttal. Üres kézzel a „Használat az inventoriból” rész ikonos slotokként mutatja az itt használható elemeket, ugyanúgy, mint az inventori (kábeldob a típusfelirattal és darabszámmal, kötődoboz); a slotra kattintva kézbe veszed és használod (kábel indítása, doboz felszerelése), a teljes név a buboréksúgóban látszik. Végül a Kábelek lista: minden, a ponton levő kábel egy sor a kábeltípus raktári ikonjával, a nevével (K2 · 1×12), az irányával (honnan → hova, például „központ → O1” vagy „O1 → O3”, bejövő vagy kimenő) és a kuka ikonnal. A szakadt kábelnél a Szakadás javítása gomb is megjelenik.
+Hálózati pont képernyő: nyomj E-t a pontnál (kézben levő eszközzel is), vagy üres kézzel vizsgáld a pontot. A fejlécben a pont neve, jól látható állapotjelző (● Van jel / ○ Nincs jel), és ha a ponton kötődoboz van, a kötéstálca ikonja (T is nyitja) és a doboz leszerelésének ikonja. Alatta a doboz, háznál a lakások és a jelút az elakadási ponttal. Üres kézzel a „Használat az inventoriból” rész ikonos slotokként mutatja az itt használható elemeket, ugyanúgy, mint az inventori (kábeldob a típusfelirattal és darabszámmal, kötődoboz); a slotra kattintva kézbe veszed és használod (kábel indítása, doboz felszerelése), a teljes név a buboréksúgóban látszik. Végül a Kábelek lista: minden, a ponton levő kábel egy sor a kábeltípus raktári ikonjával, a nevével (K2 · 1×4), az irányával (honnan → hova, például „központ → O1” vagy „O1 → O3”, bejövő vagy kimenő) és a kuka ikonnal. A szakadt kábelnél a Szakadás javítása gomb is megjelenik.
 
 Kábel törlése: a kuka ikon a játék saját paneljén megerősítést kér (a kábel neve és két vége). Mégse esetén semmi nem változik. Törléskor a kábeldob az inventoriba kerül (nem a raktárba), a kábel mindkét végén megszűnnek a szálkötései (a rá illesztett osztók visszakerülnek az inventoriba), és a jel újraszámolódik: a kábelen át ellátott házak elveszítik a jelet. Továbbmenő kábellel rendelkező kábel is törölhető; a ráépülő szakasz jel nélkül marad, amíg újra nem kötöd.
 
 Kötődoboz leszerelése: az oszlopon vagy aknán levő kötődobozt a pontképernyő fejlécének leszerelés ikonjával szedheted le; a játék előbb megerősítést kér. Leszereléskor a dobozban levő szálkötések megszűnnek, az osztók és a doboz visszakerülnek az inventoriba, a kábelek a ponton maradnak, és a jel újraszámolódik. A ház lakáselosztó doboza nem szerelhető le.
 
-A jelölések magyarázata a térkép jobb felső sarkában áll. KP a központ, O az oszlop, A az akna, H a ház, a barna „Autó” a szerelőautó. A kék nyíl a játékos. Zöld ponton van jel, sötétkék ponton nincs, a piros pont hibás bekötés. A zöld kábel jelet visz, a narancs jel nélküli, a piros szakasz szakadt. Győzelem után a referenciaterv kábeltípusai is benne vannak. Az alsó sávon csak az M (vissza) és győzelem után az R látszik. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak szürkék.
+A jelölések magyarázata a térkép jobb felső sarkában áll. KP a központ, O az oszlop, A az akna, H a ház, a barna „Autó” a szerelőautó. A kék nyíl a játékos. Zöld ponton van jel, sötétkék ponton nincs, a piros pont hibás bekötés. A zöld kábel jelet visz, a narancs jel nélküli, a piros szakasz szakadt. Kábelhúzás közben a szaggatott kör a légkábel hatóköre, a légkábellel el nem érhető pontok szürkék. Győzelem után a referenciaterv kábeltípusai is benne vannak. Az alsó sávon csak az M (vissza) és győzelem után az R látszik. A közvetlenül érintett fogadó pont piros lehet, az utána lévő házak jel nélküliek (sötétkékek).
 
 Azonosítók: a kábel K-val kezdődik (K1, K2…; szálai K1·P1·Sz1 alakúak: kábel, pászma, szál), a passzív berendezés (kötődoboz) P-vel (P1, P2…), az osztó S-sel (S1, kimenetei S1·1, S1·2…). A korábbi mentések C-s kábelei, D-s osztói és K központja betöltéskor automatikusan az új jelölésre váltanak.
 
@@ -162,9 +212,9 @@ Aknából házba vezetett bekötésnél a kábel a föld alatt fut a ház akna f
 Üres kézzel kattintva vagy E-t nyomva a központnál vagy betáplált pontnál az inventori nyílik: a kábelt a slotjára duplán kattintva veszed kézbe, majd a következő kattintás rögzíti az első véget. Az inventoriból a pont vizsgálata is elérhető. A kábel lerakása után azonos kábel marad a kezedben, amíg van az inventoriban. A szálak összekötéséhez továbbra is kötődoboz szükséges.
 Az aknába telepített kötődoboz a fedélen látható türkiz keresztet kap, maga a berendezés nem áll ki az aknából.
 
-Szakadt (piros) kábel csak korábbi mentésben fordulhat elő, a hibaszimuláció megszűnt. Javításához menj üres kézzel a piros szakasz egyik végéhez, nyomj E-t (ha az inventori nyílik meg, válaszd a Pont vizsgálata gombot), majd Szakadás javítása. Ha a ház ezután is szürke, kövesd visszafelé a kötéseket és az osztó betápját.
+Szakadt (piros) kábel csak korábbi mentésben fordulhat elő, a hibaszimuláció megszűnt. Javításához menj üres kézzel a piros szakasz egyik végéhez, nyomj E-t (ha az inventori nyílik meg, válaszd a Pont vizsgálata gombot), majd Szakadás javítása. Ha a ház ezután sem aktív, kövesd visszafelé a kötéseket és az osztó betápját.
 
-Kábelt levélponttól kezdve bonthatsz. A szakasz kábeldobja az inventoriba kerül, a hozzá tartozó szálkötések törlődnek. Az új játék felülírja az aktuális állást.
+Az új játék felülírja az aktuális állást.
 
 ## Grafika
 

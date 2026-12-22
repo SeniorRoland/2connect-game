@@ -734,7 +734,7 @@ export function askCut(id) {
       e.a +
       ", " +
       e.b +
-      ") megszűnnek a szálkötései, a ráépülő osztók visszakerülnek az inventoriba. A kábeldob a raktárba kerül.</p>" +
+      ") megszűnnek a szálkötései, a ráépülő osztók visszakerülnek az inventoriba. A kábeldob is az inventoriba kerül.</p>" +
       withAttrs(btn("Törlés", "cut", e.id), 'class="danger"') +
       btn("Mégse", "inspectSel"),
   );
