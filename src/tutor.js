@@ -8,7 +8,7 @@ import { apartmentCount, fib, incoming, node, signalPath } from "./network.js";
 import { btn, dist, save } from "./runtime.js";
 import { isoView } from "./movement.js";
 import { metres } from "./span.js";
-import { mapLeft } from "./map.js";
+import { sideWidth } from "./map.js";
 import { nearRear } from "./equipment.js";
 import { keyIcon } from "./keyicons.js";
 
@@ -293,10 +293,7 @@ export function renderTutor(dt) {
         document.querySelector("header").getBoundingClientRect().bottom + 10,
       ) + "px";
   // a térképen a bal oldali szabad sávba fér, hogy pontot ne takarjon
-  card.style.width =
-    G.view == "map" && !head
-      ? Math.max(200, Math.min(340, Math.floor(mapLeft()) - 26)) + "px"
-      : "";
+  card.style.width = G.view == "map" && !head ? sideWidth(340) + "px" : "";
   const p = step.at == "van" ? G.van : step.at && node(step.at),
     way = card.querySelector(".tutor-way"),
     far = p && G.view == "play" && !isNear(step.at);

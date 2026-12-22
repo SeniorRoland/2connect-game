@@ -158,6 +158,9 @@ export const mapScale = () =>
     : Math.min(G.W / 12, (G.H - 160) / 11);
 // A pálya bal széle a képernyőn.
 export const mapLeft = () => G.W / 2 - mapHalf * mapScale();
+// A térképtől balra levő szabad sávba férő panel szélessége (képpont).
+export const sideWidth = (max) =>
+  Math.max(200, Math.min(max, Math.floor(mapLeft()) - 26));
 // Az új településen rövid házfelirat: "H6" vagy "H6 · 20" (a lakásszám a házpanelen).
 const shortLabel = (n) =>
   n.t == "H" && n.apartments > 1 ? n.id + " · " + n.apartments : n.id;

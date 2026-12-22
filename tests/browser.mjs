@@ -4415,11 +4415,16 @@ try {
       await page.setViewportSize({ width, height });
       await page.keyboard.press("m");
       await page.waitForTimeout(250);
-      const [right, left] = await page.evaluate(() => [
+      // ahogy a tervező panel sem
+      await page.keyboard.press("p");
+      await page.waitForTimeout(150);
+      const [card, panel, left] = await page.evaluate(() => [
         document.querySelector("#tutor").getBoundingClientRect().right,
+        document.querySelector("#draft").getBoundingClientRect().right,
         window.__game.mapLeft(),
       ]);
-      assert.ok(right < left, `${width}×${height}: ${right} / ${left}`);
+      assert.ok(card < left, `${width}×${height}: ${card} / ${left}`);
+      assert.ok(panel < left, `${width}×${height}: ${panel} / ${left}`);
       await shot("kartya" + width);
       await page.keyboard.press("m");
     }
