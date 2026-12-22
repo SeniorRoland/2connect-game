@@ -59,19 +59,21 @@ export const { sin, cos, hypot } = Math,
       .replaceAll("&", "&amp;")
       .replaceAll("'", "&#39;")
       .replaceAll("<", "&lt;");
+// A mentés tartalma (field3, savefile.js).
+export const saveData = () => ({
+  g: G.g,
+  me: G.me,
+  van: G.van,
+  angle: G.angle,
+  hand: G.hand,
+  start: G.start,
+  mode: G.mode,
+});
 export function save() {
   // kezdőképernyő: még nincs játék; bevezető: a furgon még úton van
   if (!G.g || G.view == "intro") return;
   try {
-    localStorage.field3 = JSON.stringify({
-      g: G.g,
-      me: G.me,
-      van: G.van,
-      angle: G.angle,
-      hand: G.hand,
-      start: G.start,
-      mode: G.mode,
-    });
+    localStorage.field3 = JSON.stringify(saveData());
   } catch {}
 }
 export function init() {

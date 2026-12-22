@@ -67,7 +67,7 @@ export function guideSections() {
           keys: [
             ["H", "helyzethez illő súgó"],
             ["U", "ez az útmutató"],
-            ["O", "menü: hang, téma, hibajegy, új játék"],
+            ["O", "menü: hang, téma, hibajegy, mentés fájlba, új játék"],
             ["N", "némítás"],
             [
               "K",
