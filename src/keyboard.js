@@ -13,32 +13,44 @@ import { guide } from "./guide.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
 import { ESC_TIP, escAction, toggleFullscreen } from "./fullscreen.js";
-import { vanDistance, WALK_VAN_CLEAR } from "./collide.js";
+import { trafficBlocks } from "./ambient.js";
+import { roundObstacles, vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
 import { cancelE, closeRadial, pressE, radialKey, releaseE } from "./radial.js";
 
-// A kiszállás helye: a kocsi bal oldala (mint ma), ha az nem jó, a jobb
-// oldala, a hátulja vagy az eleje; null, ha egyik sem szabad. A pont a furgon
-// ütközőtéglalapján (és ráhagyásán) kívül esik, így a szerelő nem ragad bele.
+// A kiszállás helye: a kocsi kormány felőli (menetirány szerinti bal) oldala,
+// ha az nem jó, a túloldala, a hátulja vagy az eleje; null, ha egyik sem
+// szabad. A pont a furgon ütközőtéglalapján (és ráhagyásán) kívül esik, így a
+// szerelő nem ragad bele. Fába, oszlopba és közlekedő autóba csak akkor száll
+// ki, ha máshol nincs hely (gyalog ezek közül kijöhet).
 export function exitPoint() {
   const a = G.angle,
-    from = { x: G.me.x, y: G.me.y };
-  return (
-    [
-      [-sin(a) * VAN.exitSide, cos(a) * VAN.exitSide],
+    from = { x: G.me.x, y: G.me.y },
+    // a világ y tengelye lefelé mutat: a menetirány bal oldala (sin a, −cos a)
+    free = [
       [sin(a) * VAN.exitSide, -cos(a) * VAN.exitSide],
+      [-sin(a) * VAN.exitSide, cos(a) * VAN.exitSide],
       [-cos(a) * VAN.exitEnd, -sin(a) * VAN.exitEnd],
       [cos(a) * VAN.exitEnd, sin(a) * VAN.exitEnd],
     ]
       .map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy }))
-      .find(
+      .filter(
         (p) =>
           (!isNewTown() ||
             (Math.abs(p.x) < mapHalf && Math.abs(p.y) < mapHalf)) &&
           canMove(from, p) &&
           solidDistance(p.x, p.y) > 0.1 &&
           vanDistance(p.x, p.y) > WALK_VAN_CLEAR,
-      ) ?? null
+      ),
+    round = roundObstacles();
+  return (
+    free.find(
+      (p) =>
+        !trafficBlocks(p, 0.1) &&
+        round.every(([x, y, r]) => dist(p, { x, y }) > r + 0.04),
+    ) ??
+    free[0] ??
+    null
   );
 }
 export function setupKeyboard() {
@@ -142,7 +154,7 @@ function onKeyDown(e) {
       return;
     }
     // Az új település terepén a kocsiba csak azonos szintről (rámpán a kocsi
-    // mellől) lehet beszállni, kiszállni pedig a bal, a jobb oldalon, hátul
+    // mellől) lehet beszállni, kiszállni pedig a kormány oldalán, a túloldalon, hátul
     // vagy elöl, ahol a hely ugyanazon a szinten szabad (épületen kívül, a
     // pályán belül).
     let exit;

@@ -6,9 +6,10 @@ import { G } from "./state.js";
 import { cube } from "./renderer.js";
 import { ortho } from "./runtime.js";
 import { groundH } from "./terrain.js";
-import { lotFacing, mapHalf } from "./town.js";
+import { GIANT, lotFacing, mapHalf } from "./town.js";
 import { BUILDING_FOOTPRINT, LAYOUT } from "./layout.js";
-import { buildingHeight } from "./props.js";
+import { buildingHeight, sceneryLot } from "./props.js";
+import { treeHeight } from "./scenery.js";
 import { winterOn } from "./winter.js";
 import { glow } from "./streetlights.js";
 
@@ -19,6 +20,9 @@ export const SLEIGH_PERIOD = 240,
     SLEIGH_PHASES.approach + SLEIGH_PHASES.circle + SLEIGH_PHASES.cross,
   // a kör alapmagassága a talaj fölött, a magas ház fölött ráhagyás
   CIRCLE_H = 1.5,
+  // a kör sugara a szerelő körül; izometrikusan kisebb, hogy a képen maradjon
+  CIRCLE_R = 2.2,
+  CIRCLE_R_ISO = 1.8,
   ROOF_CLEAR = 0.45,
   CROSS_H = 3.3,
   SANTA_RED = 0xc8202a,
@@ -59,85 +63,181 @@ export function sleighPhase(t) {
       : "cross";
 }
 const ease = (f) => f * f * (3 - 2 * f);
-// A pont távolsága a ház (elforgatott) alapterületétől; belül 0.
-export function footprintDistance(n, x, y) {
-  const lot = LAYOUT.lots[n.lot],
-    [hu, hv] = BUILDING_FOOTPRINT[lot.kind],
-    a = lotFacing(n.lot),
-    dx = x - n.x,
-    dy = y - n.y,
+// Távolság egy [x, y, a, hu, hv] elforgatott téglalaptól; belül 0.
+const boxGap = ([bx, by, a, hu, hv], x, y) => {
+  const dx = x - bx,
+    dy = y - by,
     u = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - hu,
     v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) - hv;
   return Math.hypot(Math.max(0, u), Math.max(0, v));
+};
+// A pont távolsága a ház (elforgatott) alapterületétől; belül 0.
+export const footprintDistance = (n, x, y) =>
+  boxGap(
+    [
+      n.x,
+      n.y,
+      lotFacing(n.lot),
+      ...BUILDING_FOOTPRINT[LAYOUT.lots[n.lot].kind],
+    ],
+    x,
+    y,
+  );
+// Ami a kör alapmagasságába belenyúlik: minden telek épülete (a díszletházak
+// is), a templom hajója és tornya, az óriásfenyő: [téglalap, a teteje].
+function tallThings() {
+  const homes = new Map(
+      (G.g?.nodes || [])
+        .filter((n) => n.t == "H" && n.lot != null)
+        .map((n) => [n.lot, n]),
+    ),
+    out = LAYOUT.lots.map((lot, i) => [
+      [lot.x, lot.y, lotFacing(i), ...BUILDING_FOOTPRINT[lot.kind]],
+      groundH(lot.x, lot.y) + buildingHeight(homes.get(i) || sceneryLot(i)),
+    ]);
+  for (const p of LAYOUT.props) {
+    if (p.type != "church") continue;
+    const h = groundH(p.x, p.y),
+      v = -0.78; // a torony a hajó végén (props.js church)
+    out.push([[p.x, p.y + 0.15, p.a, 0.56, 0.85], h + 1.33]);
+    out.push([
+      [p.x - v * Math.sin(p.a), p.y + v * Math.cos(p.a), p.a, 0.27, 0.27],
+      h + 2.82,
+    ]);
+  }
+  for (const [x, y, k, kind] of G.g?.trees || [])
+    if (kind == GIANT)
+      out.push([[x, y, 0, 0.4, 0.4], groundH(x, y) + treeHeight(k, kind)]);
+  return out;
 }
-// A kör magassága (x, y) fölött: a talaj fölött CIRCLE_H, a házak fölött és
-// közelében a tetőnél ROOF_CLEAR-rel magasabb (simán átmenve, ugrás nélkül).
-export function circleHeight(x, y) {
-  let h = groundH(x, y) + CIRCLE_H;
-  const base = h;
-  for (const n of G.g?.nodes || []) {
-    if (n.t != "H" || n.lot == null || !LAYOUT.lots[n.lot]) continue;
-    if (Math.abs(x - n.x) > 3.5 || Math.abs(y - n.y) > 3.5) continue;
-    const d = footprintDistance(n, x, y);
-    if (d >= 1.1) continue;
-    const w = ease(1 - d / 1.1),
-      top = groundH(n.x, n.y) + buildingHeight(n) + ROOF_CLEAR;
-    h = Math.max(h, base + (top - base) * w);
+// A kör legkisebb magassága (x, y) fölött: a talaj fölött CIRCLE_H, az
+// épületek fölött és közelében a tetőnél ROOF_CLEAR-rel magasabb. A támfalnál
+// a talajjal együtt lépcsősen ugrik: a szán a kisimított pályán (flightPath)
+// repül, amely sehol sem megy ez alá.
+export function circleHeight(x, y, tall = tallThings()) {
+  const base = groundH(x, y) + CIRCLE_H;
+  let h = base;
+  for (const [box, top] of tall) {
+    if (top + ROOF_CLEAR <= h) continue;
+    const d = boxGap(box, x, y);
+    if (d < 1.1)
+      h = Math.max(h, base + (top + ROOF_CLEAR - base) * ease(1 - d / 1.1));
   }
   return h;
 }
-// A szán helyzete t másodpercnél, vagy null, ha épp nem repül.
-// {x, y, h, a}: a a haladási irány (radián). A kör középpontja a horgony
-// (anchor); alapból a pálya közepe. Az érkezés a kör érintőjén fut be, a kör
-// az óramutatóval ellentétes, a végén ugyanazon az érintőn repül tovább.
-export function sleighAt(t, anchor = G.sleighAnchor) {
-  const f0 = flight(t);
-  if (!f0) return null;
-  const { c, start } = f0,
-    o0 = anchor && anchor.start == start ? anchor : null,
-    o = o0 || { x: 0, y: 0 },
+// A (px, py) ponttól (dx, dy) irányban ennyire van a pálya széle és még 4.
+function wayOut(px, py, dx, dy) {
+  const edge = mapHalf + 4,
+    to = (p, d) =>
+      Math.abs(d) < 1e-6 ? Infinity : (edge * Math.sign(d) - p) / d;
+  return Math.max(0, Math.min(to(px, dx), to(py, dy)));
+}
+// Egy repülés teljes pályája. A vízszintes út: érkezés a kör érintőjén, kör az
+// óramutatóval ellentétesen, majd ugyanazon az érintőn tovább. Az egyenes
+// szakaszokon a szán egyenletesen lassul a kör sebességére, illetve gyorsul
+// onnan, így a csatlakozásnál a sebessége sem ugrik; mindkét vége a pályán
+// kívül, a kör középpontjától távol van, tehát nem a levegőben tűnik fel vagy
+// el. A magasság STEP másodpercenként előre kiszámolt, kisimított sor.
+const STEP = 0.05,
+  SMOOTH = 24; // minta: legfeljebb ennyivel előbb kezd emelkedni (1,2 s)
+function flightPath({ c, start }, anchor) {
+  const { approach, circle, cross } = SLEIGH_PHASES,
+    o = anchor || { x: 0, y: 0 },
     a = rand(c, 1) * Math.PI * 2,
-    R = o0 ? 2.2 : mapHalf / 3,
-    // horgony nélkül a pályán kívülről indul; a nézethez igazítva rövidebb út
-    L = mapHalf * (o0 ? 0.5 : 1.5) + 2,
+    R = anchor ? (anchor.r ?? CIRCLE_R) : mapHalf / 3,
+    speed = (2 * Math.PI * R) / circle,
     ca = Math.cos(a),
     sa = Math.sin(a),
     // a kör belépési pontja: itt a kör érintője az a irány
     px = o.x + R * Math.cos(a - Math.PI / 2),
     py = o.y + R * Math.sin(a - Math.PI / 2),
-    { approach, circle, cross } = SLEIGH_PHASES,
-    s = t - start,
-    bob = (k) => 0.06 * Math.sin(k * Math.PI * 4);
-  if (s < approach) {
-    const f = s / approach,
-      x = px - ca * L * (1 - f),
-      y = py - sa * L * (1 - f);
-    return {
-      x,
-      y,
-      h: CROSS_H + (circleHeight(x, y) - CROSS_H) * ease(f) + bob(f),
-      a,
-    };
-  }
-  if (s < approach + circle) {
-    const f = (s - approach) / circle,
-      th = a - Math.PI / 2 + f * 2 * Math.PI,
-      x = o.x + R * Math.cos(th),
-      y = o.y + R * Math.sin(th);
-    return { x, y, h: circleHeight(x, y) + bob(f), a: th + Math.PI / 2 };
-  }
-  const f = (s - approach - circle) / cross,
-    x = px + ca * L * f,
-    y = py + sa * L * f;
-  return {
-    x,
-    y,
-    h:
-      circleHeight(x, y) +
-      (CROSS_H - circleHeight(x, y)) * ease(Math.min(1, f * 1.6)) +
-      bob(f),
-    a: a + 2 * Math.PI,
+    far = mapHalf * 1.5 + 2,
+    inLen = Math.max(far, wayOut(px, py, -ca, -sa)),
+    outLen = Math.max(far, wayOut(px, py, ca, sa)),
+    // a belépési ponttól mért út: a körhöz közel a kör sebességével
+    run = (len, T, s) => speed * s + (len - speed * T) * (s / T) ** 2,
+    at = (s) => {
+      if (s < approach) {
+        const d = run(inLen, approach, approach - s);
+        return { x: px - ca * d, y: py - sa * d, a };
+      }
+      if (s < approach + circle) {
+        const turn = ((s - approach) / circle) * 2 * Math.PI,
+          th = a - Math.PI / 2 + turn;
+        return {
+          x: o.x + R * Math.cos(th),
+          y: o.y + R * Math.sin(th),
+          a: a + turn,
+        };
+      }
+      const d = run(outLen, cross, s - approach - circle);
+      return { x: px + ca * d, y: py + sa * d, a: a + 2 * Math.PI };
+    },
+    // 0: a kör magasságán, 1: az átrepülés magasságán
+    high = (s) =>
+      s < approach
+        ? 1 - ease(s / approach)
+        : ease(Math.min(1, Math.max(0, (s - approach - circle) / cross) * 1.6)),
+    tall = tallThings(),
+    n = Math.ceil(SLEIGH_FLIGHT / STEP) + 1,
+    need = Array.from({ length: n }, (_, k) => {
+      const s = k * STEP,
+        p = at(s),
+        low = circleHeight(p.x, p.y, tall);
+      return Math.max(low, low + (CROSS_H - low) * high(s));
+    }),
+    clamp = (k) => Math.min(n - 1, Math.max(0, k)),
+    around = (list, r, pick) =>
+      list.map((_, k) =>
+        pick(
+          Array.from({ length: 2 * r + 1 }, (_, i) => list[clamp(k + i - r)]),
+        ),
+      ),
+    mean = (l) => l.reduce((sum, v) => sum + v, 0) / l.length;
+  // a környék legnagyobb szükséges magassága, majd két mozgóátlag: folytonos
+  // emelkedés, amely sehol sem kerül a szükséges magasság alá
+  const heights = around(
+    around(
+      around(need, SMOOTH, (l) => Math.max(...l)),
+      SMOOTH / 2,
+      mean,
+    ),
+    SMOOTH / 2,
+    mean,
+  );
+  return (s) => {
+    const k = Math.min(n - 2, Math.floor(s / STEP)),
+      f = s / STEP - k,
+      p = at(s);
+    p.h = heights[k] * (1 - f) + heights[k + 1] * f + 0.06 * Math.sin(s * 1.5);
+    return p;
   };
+}
+// Az épp repülő szán pályája; repülésenként és horgonyonként egyszer készül.
+let path = null;
+// A szán helyzete t másodpercnél, vagy null, ha épp nem repül.
+// {x, y, h, a}: a a haladási irány (radián). A kör középpontja a horgony
+// (anchor); alapból a pálya közepe.
+export function sleighAt(t, anchor = G.sleighAnchor) {
+  const f = flight(t);
+  if (!f) return null;
+  const o = anchor?.start == f.start ? anchor : null;
+  if (
+    path?.start !== f.start ||
+    path.x !== o?.x ||
+    path.y !== o?.y ||
+    path.r !== o?.r ||
+    path.g !== G.g
+  )
+    path = {
+      start: f.start,
+      x: o?.x,
+      y: o?.y,
+      r: o?.r,
+      g: G.g,
+      at: flightPath(f, o),
+    };
+  return path.at(t - f.start);
 }
 // Repülésenként egyszer: a kör középpontja FPS-ben a szerelő, izometrikusan
 // az a kamera felé eső talajpont, amely fölött a kör magassága a kép közepére
@@ -154,12 +254,26 @@ function anchorFor(start) {
     H = Math.hypot(dx, dy),
     V = ortho.position.z - groundH(target.x, target.y);
   if (!H || V <= 0) return at;
-  const shift = (CIRCLE_H * H) / V;
-  return {
-    start,
-    x: target.x - (dx / H) * shift,
-    y: target.y - (dy / H) * shift,
-  };
+  const ground = groundH(target.x, target.y),
+    shifted = (h) => ({
+      start,
+      r: CIRCLE_R_ISO,
+      x: target.x - (dx * h) / V,
+      y: target.y - (dy * h) / V,
+    });
+  // magas házak között a kör is magasabb: a tényleges átlagához igazodik
+  let spot = shifted(CIRCLE_H);
+  for (let k = 0; k < 2; k++) spot = shifted(circleMean(start, spot) - ground);
+  return spot;
+}
+// A kör átlagos magassága a start-kor induló repülésen, az adott horgonnyal.
+function circleMean(start, anchor) {
+  const { approach, circle } = SLEIGH_PHASES,
+    n = 28;
+  let sum = 0;
+  for (let k = 0; k < n; k++)
+    sum += sleighAt(start + approach + ((k + 0.5) / n) * circle, anchor).h;
+  return sum / n;
 }
 // Fénycsóva: a szán korábbi helyei (step másodpercenként visszafelé), f a
 // kora 0 (friss) … 1 (kihunyó) között. Repülésen kívül üres.
