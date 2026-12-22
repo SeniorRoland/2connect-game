@@ -40,7 +40,10 @@ export function guideSections() {
           name: "Munka",
           keys: [
             ["E", "a közeli pont vagy tároló kezelése"],
-            ["E nyomva", "gyorsmenü: kábel, doboz, a pont funkciói"],
+            [
+              "E nyomva",
+              "gyorsmenü: jelölj ki egy elemet, kívül a funkciói nyílnak; elengedésre választ",
+            ],
             ["Kattintás", "a kézben levő eszköz használata"],
             ["I", "inventori (kattintásra kézbe veszed)"],
             ["T", "kötéstálca"],

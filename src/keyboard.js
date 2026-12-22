@@ -17,7 +17,14 @@ import { ESC_TIP, escAction, toggleFullscreen } from "./fullscreen.js";
 import { trafficBlocks } from "./ambient.js";
 import { roundObstacles, vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
-import { cancelE, closeRadial, pressE, radialKey, releaseE } from "./radial.js";
+import {
+  cancelE,
+  closeRadial,
+  pressE,
+  radialKey,
+  releaseE,
+  releaseRadial,
+} from "./radial.js";
 
 // A kiszállás helye: a kocsi kormány felőli (menetirány szerinti bal) oldala,
 // ha az nem jó, a túloldala, a hátulja vagy az eleje; null, ha egyik sem
@@ -59,13 +66,11 @@ export function setupKeyboard() {
   window.onkeyup = (e) => {
     const k = e.key.toLowerCase();
     delete G.keys[k];
-    // rövid E (a gyűrű küszöbe előtt felengedve): a szokásos E művelet
-    if (
-      k == "e" &&
-      releaseE(performance.now()) == "short" &&
-      G.view == "play" &&
-      ui.hidden
-    ) {
+    // a gyűrűt nyitó E felengedése a kijelölt elemet választja; rövid E (a
+    // gyűrű küszöbe előtt felengedve): a szokásos E művelet
+    const how = k == "e" ? releaseE(performance.now()) : null;
+    if (how == "ring") releaseRadial();
+    if (how == "short" && G.view == "play" && ui.hidden) {
       useKey();
       save();
     }
@@ -80,7 +85,7 @@ function onKeyDown(e) {
   let k = e.key.toLowerCase();
   if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
   if (G.view == "intro") return introKey(e); // bevezető: csak a kihagyás
-  // nyitott gyorsmenü: WASD léptet, E választ, Esc bezár; más nem hat
+  // nyitott gyorsmenü: A/D körbe, W kifelé, S befelé, E választ, Esc bezár
   if (G.radial) {
     if (!e.repeat) radialKey(k);
     e.preventDefault();

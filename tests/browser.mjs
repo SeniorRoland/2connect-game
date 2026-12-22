@@ -463,7 +463,8 @@ try {
       "Kábel 4×6",
       true,
     ]);
-    // radiális gyorsmenü: E nyomva tartva nyílik, WASD léptet, E választ
+    // kétszintű gyorsmenü: E nyomva tartva nyílik, WASD léptet, az E
+    // elengedése választ
     await startPage.evaluate(() => {
       hide();
       G.ride = false;
@@ -481,22 +482,29 @@ try {
       shown: !document.querySelector("#radial").hidden,
       sectors: document.querySelectorAll("#radial .sector").length,
     }));
-    assert.deepEqual(ring.ids.slice(0, 4), [
-      "cable0",
-      "cable1",
-      "cable3",
-      "box",
-    ]);
+    assert.deepEqual(ring.ids, ["cable", "box", "empty", "inspect", "tray"]);
     assert.equal(ring.shown, true);
     assert.equal(ring.sectors, ring.ids.length);
-    await startPage.keyboard.press("w");
-    await startPage.keyboard.press("d");
-    await startPage.waitForTimeout(250);
-    assert.equal(await startPage.evaluate(() => G.radial.sel), 1);
-    assert.deepEqual(await startPage.evaluate(() => ({ ...G.me })), before);
+    // kijelölés nélkül az elengedés nyitva hagyja
     await startPage.keyboard.up("e");
     assert.ok(await startPage.evaluate(() => !!G.radial), "felengedve nyitva");
-    await startPage.keyboard.press("e");
+    await startPage.keyboard.press("Escape");
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    // W: Kábel, W: kifelé az első típusra, D: a következő
+    for (const k of ["w", "w", "d"]) await startPage.keyboard.press(k);
+    await startPage.waitForTimeout(250);
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        G.radial.sel,
+        G.radial.sub,
+        document.querySelectorAll("#radial .fan").length,
+        document.querySelector("#radial .fan.selected").dataset.id,
+      ]),
+      [0, 1, 4, "cable1"],
+    );
+    assert.deepEqual(await startPage.evaluate(() => ({ ...G.me })), before);
+    await startPage.keyboard.up("e");
     assert.deepEqual(
       await startPage.evaluate(() => [
         hand,
@@ -534,8 +542,38 @@ try {
     }));
     assert.equal(fpsSel.sel, Math.round(fpsSel.n / 4) % fpsSel.n);
     assert.equal(fpsSel.angle, angle0);
+    // fel, ki a legyezőre: a harmadik kábeltípus (0 db) nem választható
+    const move = (x, y) =>
+      startPage.evaluate(
+        ([movementX, movementY]) =>
+          window.dispatchEvent(
+            new MouseEvent("mousemove", { movementX, movementY }),
+          ),
+        [x, y],
+      );
+    await move(-80, -100);
+    await move(45, -80);
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        G.radial.sel,
+        G.radial.sub,
+        document
+          .querySelector("#radial .fan.selected")
+          .classList.contains("off"),
+      ]),
+      [0, 2, true],
+    );
     await startPage.keyboard.up("e");
-    await startPage.keyboard.press("Escape");
+    assert.ok(await startPage.evaluate(() => !!G.radial), "tiltottnál nyitva");
+    // egy cikkel balra: 1×4, E-re kézbe (a kéz előtte üres)
+    await startPage.evaluate(() => equip("none", 0));
+    await move(-90, 0);
+    await startPage.keyboard.press("e");
+    assert.deepEqual(await startPage.evaluate(() => [hand, G.radial]), [
+      "Kábel 1×4",
+      null,
+    ]);
+    await startPage.evaluate(() => equip("none", 0));
     // autóban nincs gyűrű
     await startPage.evaluate(() => (G.ride = true));
     await startPage.keyboard.down("e");

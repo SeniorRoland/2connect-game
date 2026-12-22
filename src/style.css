@@ -1659,15 +1659,41 @@ aside.compact > button {
   pointer-events: none;
   background: radial-gradient(circle at 50% 50%, #0b182c66, #0b182c00 340px);
 }
+/* nyitott gyűrűnél a súgó ne üssön át a külső körcikken */
+body:has(#radial:not([hidden])) #help {
+  visibility: hidden;
+}
 #radial[hidden] {
   display: none;
 }
-#radial .sector path {
+#radial .sector path,
+#radial .fan path {
   fill: #102338e0;
   stroke: #65efc555;
   stroke-width: 1.5;
 }
-#radial .sector.selected path {
+#radial .sector.open path {
+  stroke: #ffd84a;
+}
+#radial .off {
+  opacity: 0.45;
+}
+#radial .off.selected {
+  opacity: 0.8;
+}
+#radial .fan .label {
+  font-size: 12px;
+}
+#radial .center-sub.why {
+  fill: #ffb4a8;
+}
+#radial .dot {
+  fill: #ffd84a;
+  stroke: #102338;
+  stroke-width: 1.5;
+}
+#radial .sector.selected path,
+#radial .fan.selected path {
   fill: #ffd84a40;
   stroke: #ffd84a;
   stroke-width: 2.5;
@@ -1681,7 +1707,8 @@ aside.compact > button {
   font-size: 24px;
   dominant-baseline: middle;
 }
-#radial .sector.selected .label {
+#radial .sector.selected .label,
+#radial .fan.selected .label {
   fill: #ffd84a;
   font-weight: bold;
 }
