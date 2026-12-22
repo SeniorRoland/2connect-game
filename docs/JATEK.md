@@ -139,7 +139,7 @@ Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételk
 
 ## Első bekötés
 
-1. Induláskor állj az autó hátsó ajtajához, nyomj B-t, és vegyél fel egy 2 × 6-os kábelt. Esc után I-vel válaszd ki. Ez két pászmát jelent, pászmánként hat szállal.
+1. Új játéknál a szerelőautó a KP központ előtt, az úton kívül parkol, te a hátsó ajtaja mögött állsz. Nyomj B-t, és vegyél fel egy 2 × 6-os kábelt. Esc után I-vel válaszd ki. Ez két pászmát jelent, pászmánként hat szállal.
 2. A térképen (M) válassz egy családi házat (a felirata csak H és szám, lakásszám nélkül) és a hozzá legközelebbi aknát (A). A KP központnál, amikor az alsó sorban KP látszik, nyomj E-t, sétálj az aknához, majd újra E. A föld alatti kábel bármilyen hosszú lehet, és a központ minden induló szálra jelet ad.
 3. Menj az autóhoz. B-vel vegyél fel kötődobozt, I-vel válaszd ki. Az aknánál E-vel szereld fel.
 4. B-vel vegyél fel, I-vel válassz 1 × 1-es kábelt. Az aknánál E, majd a kiválasztott háznál E. A fizikai út kész, a ház még inaktív.
