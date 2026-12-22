@@ -119,7 +119,13 @@ test("játszótér: a gyerekek használják az eszközöket, a hinta leng", () =
   setup(NOON);
   const used = new Set(),
     swings = [];
-  for (let i = 0; i < 90 * 20; i++) {
+  // az eszközt véletlenül választják: 90 s-on túl addig megy (legfeljebb
+  // 10 percig), amíg a hinta és a csúszda is sorra kerül
+  for (
+    let i = 0;
+    i < 90 * 20 || (i < 600 * 20 && !(used.has("swing") && used.has("slide")));
+    i++
+  ) {
     G.signalT += 1 / 20;
     P.walk(1 / 20);
     for (const o of G.people)

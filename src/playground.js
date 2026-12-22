@@ -248,7 +248,7 @@ export function kidRoute(from, to, avoid = []) {
 const others = (o) =>
   G.people.filter((q) => q !== o && q.area == "playground" && !q.hidden);
 // Más szereplő van-e közvetlenül a gyerek előtt. Két úton levő gyerek közül a
-// későbbi sorszámú enged; `all`: mindenki számít.
+// későbbi sorszámú enged, de egészen közel az elsőbbséget kapó is megáll.
 function kidBlocked(o, x, y) {
   const close = (q, r) => {
       const d = Math.hypot(q.x - x, q.y - y);
@@ -261,7 +261,7 @@ function kidBlocked(o, x, y) {
       (q) =>
         !q.playing &&
         close(q, 0.1) &&
-        !(q.child && q.moving && rank(o) < rank(q)),
+        !(q.child && q.moving && rank(o) < rank(q) && !close(q, 0.06)),
     )
   );
 }
@@ -318,6 +318,12 @@ function approach(o, st, dt) {
   }
   return false;
 }
+// Leszálláskor ne lépjen közvetlenül egy másik, úton levő gyerek mellé: az
+// úton levők az eszközön játszókat nem kerülik.
+const crowded = (o) =>
+  others(o).some(
+    (q) => q.child && !q.playing && Math.hypot(q.x - o.x, q.y - o.y) < 0.1,
+  );
 function place(o, u, v, heading) {
   const p = playgroundProp();
   Object.assign(o, toWorld(u, v, p));
@@ -377,7 +383,7 @@ export function playKid(o, dt, leave = false) {
     case "slide":
       slide(o, dt);
       // a csúszdát a lecsúszás végén engedi el (a létrán nem fordul vissza)
-      if (o.phase == "done") {
+      if (o.phase == "done" && (leave || !crowded(o))) {
         if (--o.runs > 0 && !leave) {
           o.playing = false;
           o.phase = null;
@@ -387,7 +393,7 @@ export function playKid(o, dt, leave = false) {
       }
       return;
   }
-  if (o.timer <= 0 || leave) {
+  if (leave || (o.timer <= 0 && !crowded(o))) {
     release(o);
     o.pause = 0.5 + Math.random();
   }
