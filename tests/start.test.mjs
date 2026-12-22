@@ -195,10 +195,10 @@ test("kezdőképernyő: a szintkártyán a nehézséget 1–3 házikó-ikon jelz
     assert.ok(icon, "ikon a " + (i + 1) + ". kártyán");
     assert.match(icon[0], /aria-hidden="true"/);
     assert.equal(icon[0].match(/class="hz"/g).length, i + 1, "házak száma");
-    // a ház- és tartalékadat egyetlen tömör sorban
+    // a házszám, a tartalék és a légkábel korlátja tömören
     assert.match(
       card,
-      /<small>\d+ ház · (\+\d+% tartalék|pontos készlet)<\/small>/,
+      /<small>\d+ ház · (\+\d+% tartalék|pontos készlet) · légkábel \d+ m<\/small>/,
     );
   });
 });

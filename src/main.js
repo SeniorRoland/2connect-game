@@ -52,6 +52,7 @@ import { setupCharacters } from "./characters.js";
 import * as rigModule from "./rig.js";
 import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
+import * as spanModule from "./span.js";
 import * as propsModule from "./props.js";
 import * as playgroundModule from "./playground.js";
 import * as kidsModule from "./kids.js";
@@ -187,6 +188,7 @@ window.__game = Object.assign(
   nameModule,
   radialModule,
   cheatModule,
+  spanModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

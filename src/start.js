@@ -13,6 +13,7 @@ import {
   upgradeTown,
 } from "./town.js";
 import { trace } from "./network.js";
+import { metres } from "./span.js";
 import { btn, hide, save } from "./runtime.js";
 import { ensureInventory } from "./equipment.js";
 import { ensurePlan } from "./planner.js";
@@ -250,6 +251,9 @@ const levelCard = (key, L, i, quip) =>
       (L.reserve
         ? "+" + Math.round(L.reserve * 100) + "% tartalék"
         : "pontos készlet") +
+      " · légkábel " +
+      metres(L.span) +
+      " m" +
       '</small><span class="quip">' +
       quip +
       "</span>",

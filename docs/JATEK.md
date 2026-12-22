@@ -22,11 +22,13 @@ Győzelemkor a játék egyszer elmenti az eredményt: dátum, szint, település
 
 Új játékot a kezdőképernyőn három szinten indíthatsz.
 
-| Szint  | Előfizetők                                                   | Tartalék a referenciaterven felül |
-| ------ | ------------------------------------------------------------ | --------------------------------- |
-| Könnyű | 6: öt családi ház és egy társasház, a központhoz legközelebb | +30%                              |
-| Normál | 12, véletlen telkeken                                        | +15%                              |
-| Nehéz  | 20, négy panelházzal, minden szinten                         | +5%                               |
+| Szint  | Előfizetők                                                   | Tartalék a referenciaterven felül | Légkábel legfeljebb |
+| ------ | ------------------------------------------------------------ | --------------------------------- | ------------------- |
+| Könnyű | 6: öt családi ház és egy társasház, a központhoz legközelebb | +30%                              | 44 m                |
+| Normál | 12, véletlen telkeken                                        | +15%                              | 33 m                |
+| Nehéz  | 20, négy panelházzal, minden szinten                         | +5%                               | 22 m                |
+
+A légkábel (központ–oszlop, oszlop–oszlop, oszlop–ház) egy szakasza legfeljebb a szintnél megadott hosszú lehet, a két pont közti egyenes távolsággal számolva. A föld alatti kábelnek (legalább az egyik vége akna) nincs korlátja. Kábelhúzás közben a fejléc mutatja a kezdőponttól mért távolságot és a korlátot; a lehetséges végpontok feliratán a távolságuk áll, a légkábellel el nem érhetőké szürke; a húzott kábel a korláton túl piros. A térképen (M) szaggatott kör jelzi a hatókört. A túl hosszú kábelt a játék nem rögzíti, a húzás más ponton folytatható. A referenciaterv és a kezdőkészlet is a korláttal számol. A korlát bevezetése előtt mentett játékokban nincs korlát.
 
 A játék a pálya generálásakor kiszámol egy referenciatervet: egy jó, de nem bizonyítottan optimális bekötést az összes házhoz. A költsége az XP-képlettel azonos (kábelhossz × típussúly, doboz, osztó). A raktér kezdőkészlete a terv anyaga a szint tartalékával, a terv minden tételéből legalább egy darab többlettel; a terv által nem használt kábeltípusból és az FBT osztóból Könnyűn 2, Normálon 1 darab is jár. A terv PLC osztókkal számol, de az FBT osztó ugyanúgy működik.
 

@@ -3941,6 +3941,34 @@ try {
     assert.equal(await page.evaluate(() => g.difficulty), "normal");
     await page.evaluate(() => actions.newGame("easy"));
     assert.equal(await page.evaluate(() => g.difficulty), "easy");
+    // légkábel-korlát: a távoli oszlop elutasítva, a fejléc a hosszt mutatja
+    const span = await page.evaluate(() => {
+      const hub = node("KP"),
+        far = g.nodes
+          .filter((n) => n.t == "O")
+          .sort((a, b) => dist(b, hub) - dist(a, hub))[0];
+      g.carried.cables[1] = 1;
+      equip("cable", 1);
+      near = hub;
+      act();
+      near = far;
+      const label = actLabel(far);
+      act();
+      return { label, edges: g.edges.length, start: G.start };
+    });
+    assert.match(span.label, /^Túl messze \(\d+ \/ 44 m\)$/);
+    assert.deepEqual([span.edges, span.start], [0, "KP"]);
+    await page.waitForFunction(() =>
+      /KP → \? · \d+ \/ 44 m/.test(
+        document.querySelector("header").textContent,
+      ),
+    );
+    await page.evaluate(() => {
+      G.start = null;
+      G.hand = "";
+      near = null;
+      g.carried.cables[1] = 0;
+    });
     // hiány: elvont készlet mellett a J a tipp panelt nyitja
     await page.evaluate(() => {
       g.stock = [0, 0, 0, 0];

@@ -623,7 +623,8 @@ export function fresh(count, opts = {}) {
 }
 
 // Nehézségi szintek: előfizetők, összetétel, tartalék a referenciaterven
-// felül, és a terv által nem használt típusokból adott darabszám.
+// felül, a terv által nem használt típusokból adott darabszám, és a légkábel
+// leghosszabb szakasza pályaegységben (span.js).
 export const LEVELS = {
   easy: {
     name: "Könnyű",
@@ -631,14 +632,23 @@ export const LEVELS = {
     want: { houses: 5, flats: 1, panels: 0 },
     reserve: 0.3,
     spare: 2,
+    span: 8,
   },
-  normal: { name: "Normál", count: 12, want: mix(12), reserve: 0.15, spare: 1 },
+  normal: {
+    name: "Normál",
+    count: 12,
+    want: mix(12),
+    reserve: 0.15,
+    spare: 1,
+    span: 6,
+  },
   hard: {
     name: "Nehéz",
     count: 20,
     want: { houses: 11, flats: 5, panels: 4 },
     reserve: 0.05,
     spare: 0,
+    span: 4,
   },
 };
 // Kezdőkészlet a terv összesítőjéből: ceil(terv × (1 + tartalék)), de
@@ -659,6 +669,7 @@ export function stockFromPlan(totals, level) {
 export function freshLevel(level) {
   const L = LEVELS[level];
   fresh(L.count, { want: L.want, nearest: level == "easy" });
+  G.g.span = L.span;
   G.g.plan = planReference(G.g);
   Object.assign(G.g, stockFromPlan(G.g.plan.totals, level), {
     difficulty: level,
