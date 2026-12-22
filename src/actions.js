@@ -58,6 +58,12 @@ import {
   toggleMap,
   toggleSound,
 } from "./toolbar.js";
+import {
+  cancelImport,
+  confirmImport,
+  downloadSave,
+  pickSave,
+} from "./savefile.js";
 import { toggleFullscreen } from "./fullscreen.js";
 
 export const actions = {
@@ -108,6 +114,10 @@ export const actions = {
   guide: () => (G.view == "guide" ? hide() : guide()),
   showHint: hintPanel,
   requestTicket,
+  downloadSave,
+  pickSave,
+  confirmImport,
+  cancelImport,
   showPlanMap() {
     hide();
     G.planLayer = true;

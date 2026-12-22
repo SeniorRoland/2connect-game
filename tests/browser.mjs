@@ -4310,6 +4310,81 @@ try {
     await page.close();
   }
   console.log("Hibajegy OK");
+  // Mentés fájlba, majd vissza másik (üres) böngészőprofilban; hibás fájl.
+  {
+    const page = await newPage({ viewport: { width: 1000, height: 700 } }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    await page.evaluate(() => actions.newGame("easy"));
+    const content = () => JSON.stringify([G.g.town, G.g.edges, G.g.trees]);
+    const want = await page.evaluate(content);
+    await page.keyboard.press("o");
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/mentes.png" });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click('aside [data-action="downloadSave"]'),
+    ]);
+    assert.match(download.suggestedFilename(), /^gtmr-.+\.json$/);
+    const file = readFileSync(await download.path());
+    await page.close();
+
+    const other = await browser.newPage({
+      viewport: { width: 1000, height: 700 },
+    });
+    other.on("pageerror", (e) => errors.push(e.message));
+    await other.goto(server.url + "?quality=low");
+    await other.waitForSelector('#start [data-action="pickSave"]');
+    const choose = async (from, buffer) => {
+      const [chooser] = await Promise.all([
+        other.waitForEvent("filechooser"),
+        other.click(from + ' [data-action="pickSave"]'),
+      ]);
+      await chooser.setFiles({
+        name: "mentes.json",
+        mimeType: "application/json",
+        buffer,
+      });
+    };
+    await choose("#start", Buffer.from("nem mentés"));
+    await other.waitForFunction(() =>
+      document.querySelector("#start").textContent.includes("nem sikerült"),
+    );
+    await other.click('#start [data-action="cancelImport"]');
+    if (process.env.SHOTS)
+      await other.screenshot({ path: process.env.SHOTS + "/kezdo.png" });
+    await choose("#start", file);
+    await other.waitForSelector('#start [data-action="confirmImport"]');
+    if (process.env.SHOTS)
+      await other.screenshot({ path: process.env.SHOTS + "/betoltes.png" });
+    await other.click('#start [data-action="confirmImport"]');
+    await other.waitForFunction(
+      () => window.__game.G.view == "play" && window.__game.G.cursor > 0,
+    );
+    const loaded = () => {
+      const { G } = window.__game;
+      return JSON.stringify([G.g.town, G.g.edges, G.g.trees]);
+    };
+    assert.equal(await other.evaluate(loaded), want);
+    // a mostani állás a tárban is az új: újratöltés után folytatható
+    await other.reload();
+    await other.click('#start [data-action="resumeGame"]');
+    assert.equal(await other.evaluate(loaded), want);
+    // játék közben, az O menüből hibás fájl: a játék marad
+    await other.keyboard.press("o");
+    await choose("aside", Buffer.from("{}"));
+    await other.waitForFunction(() =>
+      document.querySelector("aside").textContent.includes("nem sikerült"),
+    );
+    assert.equal(await other.evaluate(loaded), want);
+    assert.deepEqual(errors, []);
+    await other.close();
+  }
+  console.log("Mentésfájl OK");
 } finally {
   await browser.close();
   await server.close();
