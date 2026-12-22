@@ -54,6 +54,7 @@ import {
 import { life } from "./population.js";
 import { drawAmbient, drawSignals } from "./ambient.js";
 import { drawPrints } from "./prints.js";
+import { drawKids } from "./kids.js";
 import { drawSnowfall } from "./snowfall.js";
 import { drawSleigh } from "./sleigh.js";
 import { beginGlow, drawStreetLamps, endGlow, glow } from "./streetlights.js";
@@ -626,6 +627,7 @@ export function scene() {
     drawProps(near, blocksBox);
   }
   life(G.last / 1000);
+  drawKids(near, blocksBox);
   drawPrints(near);
   drawAmbient(near, G.last / 1000);
   drawSnowfall(near);

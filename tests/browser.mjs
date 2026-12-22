@@ -2964,14 +2964,17 @@ try {
     ride = false;
     await wait(150);
     const holder = figures.worker.root.parent,
-      humans = people.filter((p) => !p.kind);
+      humans = people.filter((p) => !p.kind),
+      // a kamerától távoli figura nem rajzolódik (characters.js)
+      seen = (p) =>
+        !p.hidden && (!isNewTown() || window.__game.near(p.x, p.y, 0.8, 20));
     out.place = {
       visible: holder.visible,
       at: [holder.position.x - me.x, -holder.position.y - me.y],
       ...height(),
       // minden látható emberi szereplő a saját (o.fig) figuráján
       people: humans
-        .filter((p) => !p.hidden)
+        .filter(seen)
         .map((p) =>
           Math.hypot(
             figures.people[p.fig].root.parent.position.x - p.x,
@@ -2980,7 +2983,7 @@ try {
         ),
       shown: figures.people.map((r) => r.root.parent.visible),
       want: figures.people.map((r, i) =>
-        humans.some((p) => p.fig === i && !p.hidden),
+        humans.some((p) => p.fig === i && seen(p)),
       ),
     };
     out.cubeVest = colorsInScene().has(0xff8126);
@@ -3299,7 +3302,9 @@ try {
     walk(0);
     updateCharacters(0.016);
     out.people = people
-      .filter((p) => !p.kind && !p.hidden)
+      .filter(
+        (p) => !p.kind && !p.hidden && window.__game.near(p.x, p.y, 0.8, 20),
+      )
       .map(
         (p) =>
           figures.people[p.fig].root.parent.position.z -

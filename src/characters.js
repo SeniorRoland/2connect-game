@@ -6,7 +6,9 @@ import { G } from "./state.js";
 import { damp } from "./camera.js";
 import { turnToward } from "./movement.js";
 import { world3 } from "./runtime.js";
-import { groundH } from "./terrain.js";
+import { groundH, isNewTown } from "./terrain.js";
+import { near } from "./renderer.js";
+import { pedal } from "./kids.js";
 import { MAX_HUMANS } from "./population.js";
 import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
 import { winterOn } from "./winter.js";
@@ -95,6 +97,36 @@ export function poseSit(r, seatH, straight = false) {
   r.inner.position.y = hy - r.hipH;
   r.inner.position.z = -0.05;
 }
+// Biciklizés: az ülés magassága és a pedálok helye (kids.js) szerint mindkét
+// láb csípő–térd–boka szöge kiszámolva, a kezek a kormányon.
+export function poseBike(r, seatH, phase, unit) {
+  if (!r.hip[0]) return;
+  poseSit(r, seatH);
+  const hy = r.inner.position.y + r.hipH,
+    thigh = r.hipH - r.kneeH,
+    shin = r.kneeH - r.ankleH;
+  for (let i = 0; i < 2; i++) {
+    const [u, h] = pedal(phase, i),
+      dz = u / unit - r.inner.position.z - 0.03,
+      dy = hy - (h / unit + r.ankleH),
+      d = Math.min(Math.hypot(dz, dy), (thigh + shin) * 0.995),
+      flex =
+        Math.atan2(dz, dy) +
+        Math.acos(
+          clampCos((thigh ** 2 + d ** 2 - shin ** 2) / (2 * thigh * d)),
+        ),
+      knee =
+        Math.PI -
+        Math.acos(
+          clampCos((thigh ** 2 + shin ** 2 - d ** 2) / (2 * thigh * shin)),
+        );
+    r.hip[i].rotation.x = -flex;
+    r.knee[i].rotation.x = knee;
+    if (r.foot) r.foot[i].rotation.x = flex - knee;
+    r.sh[i].rotation.x = -1.15;
+  }
+}
+const clampCos = (v) => Math.max(-1, Math.min(1, v));
 // a pad ülőlapjának teteje (props.js bench) a modell egységeiben
 const BENCH_SEAT = 0.095 / METER;
 
@@ -119,7 +151,10 @@ G.figures = null;
 G.figuresFailed = false;
 G.workUntil = 0;
 G.walkSpeed = 0;
-const motion = new WeakMap();
+const motion = new WeakMap(),
+  hand = new THREE.Vector3(),
+  // FPS-ben ennél távolabbi figura nem látszik (≈ 110 m)
+  FIGURE_FAR = 20;
 
 // A GLB-k betöltése; betöltés közben nincs szereplő, hibánál a kockás figurák rajzolódnak.
 export async function setupCharacters() {
@@ -168,7 +203,18 @@ export async function setupCharacters() {
 
 // séta (amt: 0…1, phase: lépésfázis), állás közben enyhe karlengés
 // sit: az ülőlap magassága a modell egységeiben (vagy false); straight: kinyújtott láb
-function pose(r, s, dt, speed, crouch = 0, sit = false, straight = false) {
+// extra: { bike, unit, arms } – pedálfázis, a modell mérete a világban, és a
+// két kar (jobb, bal) előírt szöge (null: a járásé marad)
+function pose(
+  r,
+  s,
+  dt,
+  speed,
+  crouch = 0,
+  sit = false,
+  straight = false,
+  extra = {},
+) {
   s.amt = damp(s.amt, speed > 0.05 ? 1 : 0, 9, dt);
   s.phase += dt * stepRate(speed);
   resetPose(r);
@@ -181,6 +227,10 @@ function pose(r, s, dt, speed, crouch = 0, sit = false, straight = false) {
   }
   poseCrouch(r, crouch);
   if (sit) poseSit(r, sit === true ? BENCH_SEAT : sit, straight);
+  if (extra.bike != null) poseBike(r, sit, extra.bike, extra.unit);
+  extra.arms?.forEach((a, i) => {
+    if (a != null) r.sh[i].rotation.set(a, 0, 0);
+  });
   r.apply();
 }
 
@@ -207,11 +257,13 @@ export function updateCharacters(dt) {
     pose(F.worker, F, dt, G.walkSpeed, F.crouch);
   }
   const byFig = [];
-  for (const o of G.people) if (!o.kind && o.fig != null) byFig[o.fig] = o;
+  for (const o of G.people)
+    if (!o.kind && !o.hidden && o.fig != null) byFig[o.fig] = o;
   F.people.forEach((r, i) => {
     const o = byFig[i],
       holder = r.root.parent;
-    holder.visible = !!o && !o.hidden;
+    // a kamerától távoli vagy a szem mögötti figura nem mozog és nem rajzolódik
+    holder.visible = !!o && (!isNewTown() || near(o.x, o.y, 0.8, FIGURE_FAR));
     if (!holder.visible) return;
     if (r.winter) r.winter.visible = winterOn();
     const want = (o.heading || 0) + (o.dir < 0 ? Math.PI : 0),
@@ -219,18 +271,26 @@ export function updateCharacters(dt) {
     let s = motion.get(o);
     if (!s) motion.set(o, (s = { heading: want, amt: 0, phase: i * 1.7 }));
     // a játszótéren (hinta, körhinta) gyorsabban fordul, hogy kövesse az eszközt
-    s.heading = turnToward(s.heading, want, dt, o.playing ? 30 : 9);
+    s.heading = turnToward(s.heading, want, dt, o.playing || o.play ? 30 : 9);
     placeFigure(holder, o.x, o.y, s.heading, groundH(o.x, o.y) + (o.z || 0));
     holder.scale.setScalar(METER * scale);
+    if (o.pitch) holder.rotateX(o.pitch); // előredőlés a szánkódombon
     const sit = o.sit || (o.sitH ? o.sitH / (METER * scale) : false);
     pose(
       r,
       s,
       dt,
-      o.moving && G.view == "play" ? o.speed : 0,
+      o.moving && G.view == "play" ? (o.v ?? o.speed) : 0,
       o.crouch || 0,
       sit,
       o.legsOut,
+      { bike: o.bike, unit: METER * scale, arms: o.arms },
     );
+    // a szánkó kötele a kézből indul (kids.js)
+    if (o.grip) {
+      holder.updateMatrixWorld(true);
+      r.handBones[0].getWorldPosition(hand);
+      o.hand = { x: hand.x, y: -hand.y, h: hand.z };
+    }
   });
 }

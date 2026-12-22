@@ -267,3 +267,32 @@ test("varjak: a közeledő szerelő elől felrebbennek, másik havas helyre szá
   assert.ok(Math.hypot(c.x - from.x, c.y - from.y) > 1);
   G.theme = "off";
 });
+
+test("varjak károgása: csak télen, ritkán, a szerelő közelében levő varjútól", async () => {
+  const { CROW_HEAR } = await import("../src/ambient.js");
+  const run = (theme) => {
+    town.fresh(8);
+    G.theme = theme;
+    G.view = "play";
+    G.ride = false;
+    G.me = { x: -5.2, y: 0.4 };
+    G.van = { x: 13, y: 13, a: 0 };
+    G.soundEvents = [];
+    const caws = [];
+    for (let i = 0; i < 180 * 20; i++) {
+      A.stepAmbient(1 / 20);
+      for (const e of G.soundEvents)
+        if (e.type == "caw") caws.push({ ...e, t: i / 20 });
+      G.soundEvents = [];
+    }
+    return caws;
+  };
+  assert.equal(run("off").length, 0, "nyáron nincs varjú");
+  const caws = run("on");
+  G.theme = "off";
+  assert.ok(caws.length >= 6 && caws.length <= 30, "3 perc: " + caws.length);
+  for (const [i, e] of caws.entries()) {
+    assert.ok(Math.hypot(e.x - G.me.x, e.y - G.me.y) <= CROW_HEAR + 0.5);
+    if (i) assert.ok(e.t - caws[i - 1].t > 3, "egymás után sűrűn");
+  }
+});

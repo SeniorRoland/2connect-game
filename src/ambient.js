@@ -196,7 +196,9 @@ function resetAmbient() {
 // havas helyre szállnak. A téma váltásakor jönnek vagy mennek.
 export const CROWS = 14,
   CROW_REACH = 0.8,
-  CROW_RIDE_REACH = 1.3;
+  CROW_RIDE_REACH = 1.3,
+  // a szerelőtől legfeljebb ekkora távolságban ülő varjú károg
+  CROW_HEAR = 6;
 // Véletlen havas hely a középpont körül: nem szilárd tárgyon, nem fán vagy
 // hálózati ponton, és (ha van) a fenyegetéstől legalább 2-re.
 export function crowSpot(center, radius, away) {
@@ -245,6 +247,25 @@ function syncCrows() {
       vz: 0,
     });
   }
+}
+// Károgás: CAW_MIN–CAW_MAX mp-enként a közeli varjak egyike szól (audio.js);
+// a felrebbenő varjú is megszólalhat, de a károgások közt mindig szünet van.
+const CAW_MIN = 8,
+  CAW_MAX = 20;
+let cawClock = 4,
+  sinceCaw = 0;
+function caw(b) {
+  G.soundEvents.push({ type: "caw", x: b.x, y: b.y });
+  cawClock = CAW_MIN + Math.random() * (CAW_MAX - CAW_MIN);
+  sinceCaw = 0;
+}
+function stepCaws(dt) {
+  sinceCaw += dt;
+  if (!winterOn() || (cawClock -= dt) > 0) return;
+  const here = G.ride ? G.van : G.me,
+    near = G.birds.filter((b) => b.kind == "crow" && dist(b, here) < CROW_HEAR);
+  if (near.length) caw(near[Math.floor(Math.random() * near.length)]);
+  else cawClock = 2;
 }
 export const fountains = () =>
   isNewTown() ? LAYOUT.props.filter((p) => p.type == "fountain") : [];
@@ -365,6 +386,8 @@ export function stepBirds(dt) {
           b.vx *= 1.2;
           b.vy *= 1.2;
           b.vz = 0.8;
+          // ijedtében is károg, ha az előző óta eltelt egy kis idő
+          if (sinceCaw > 5 && Math.random() < 0.6) caw(b);
         }
         G.soundEvents.push({ type: "flap", x: b.x, y: b.y });
       }
@@ -440,6 +463,7 @@ export function stepAmbient(dt) {
   stepSignals(dt);
   stepTraffic(dt);
   stepBirds(dt);
+  stepCaws(dt);
   stepFountains(dt);
 }
 // Rajz a renderer képkockájában (a díszletekhez hasonlóan dobozokból).

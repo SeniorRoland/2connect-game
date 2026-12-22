@@ -2,6 +2,7 @@
 // mentéstől külön kulcsban élnek; a tiszta függvények Node-ból tesztelhetők.
 import { G, ui } from "./state.js";
 import { VAN } from "./van.js";
+import { settle } from "./collide.js";
 import {
   LEVELS,
   applyGeometry,
@@ -167,6 +168,8 @@ export function loadSaved(json) {
           }
       }
     }
+    // tárgyban (pl. játszótéri eszközben, dombban) senki nem indul
+    settle();
     ensureInventory();
     for (let n of G.g.nodes || []) {
       n.links ||= [];

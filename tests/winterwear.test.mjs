@@ -124,8 +124,14 @@ test("csak télen látszik; nyáron a figura a régi", async () => {
   for (const r of [rig, worker]) new THREE.Group().add(r.root);
   rig.winter = W.dressWinter(rig.root, 0);
   assert.deepEqual(bodyOf(rig).geometry.attributes.position.array, before);
-  const saved = { figures: G.figures, people: G.people, theme: G.theme };
+  const saved = {
+    figures: G.figures,
+    people: G.people,
+    theme: G.theme,
+    me: G.me,
+  };
   try {
+    G.me = { x: 0.5, y: 0 }; // a kamerától távoli figura nem rajzolódik
     G.figures = { worker, people: [rig], amt: 0, phase: 0, crouch: 0 };
     G.people = [{ x: 0, y: 0, fig: 0, heading: 0, dir: 1, speed: 0.2 }];
     for (const [theme, on] of [

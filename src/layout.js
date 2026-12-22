@@ -58,6 +58,40 @@ export const WINTER_PROPS = [
   { type: "stall", x: -8.1, y: 0.95, a: 0, goods: "wine" },
   { type: "stall", x: -7.15, y: 0.95, a: 0, goods: "kurtos" },
 ];
+// A játszótér szilárd tárgyai a díszlet helyi koordinátáiban [u, v, hu, hv]:
+// hinta, csúszdatorony a létrával, csúszólap, mérleghinta, homokozó, körhinta,
+// két bokor (a rajzuk és a helyük a playground.js-ben).
+export const EQUIPMENT = [
+  [0.6, -0.35, 0.4, 0.15],
+  [-0.735, 0.3, 0.18, 0.145],
+  [-0.325, 0.3, 0.24, 0.08],
+  [0.4, 0.5, 0.33, 0.055],
+  [-0.75, -0.52, 0.27, 0.2],
+  [-0.08, -0.36, 0.125, 0.125],
+  [1.13, 0.83, 0.08, 0.08],
+  [-1.13, 0.83, 0.08, 0.08],
+];
+// A játszó gyerekek helye (kids.js). MEADOW: a KP melletti rét, a szélén
+// körbefutó, lekerekített (r sugarú) ösvénnyel – télen szánkót húzó szülők,
+// nyáron biciklisek –, a közepén télen szánkódomb, nyáron labdázók. GARDEN: a
+// főtér mögötti fű, télen hógolyózók, nyáron labdázók. Fa egyikre sem kerül
+// (town.js treeAllowed).
+export const MEADOW = { x: 9.6, y: 12.1, hu: 3.4, hv: 1.8, r: 1.1 },
+  // a pont távolsága a rét körösvényének középvonalától
+  loopDistance = (px, py) => {
+    const u = Math.abs(px - MEADOW.x) - (MEADOW.hu - MEADOW.r),
+      v = Math.abs(py - MEADOW.y) - (MEADOW.hv - MEADOW.r);
+    return Math.abs(
+      Math.hypot(Math.max(u, 0), Math.max(v, 0)) +
+        Math.min(Math.max(u, v), 0) -
+        MEADOW.r,
+    );
+  },
+  PATH_HALF = 0.11,
+  GARDEN = { x: -4.7, y: 3.05, hu: 0.95, hv: 0.5 },
+  // A hódomb (csak télen, szilárd): `x`, `y` az alapterület közepe; a csúcsa a
+  // nyugati végén van, kelet felé lejt.
+  SLED_HILL = { x: 8.9, y: 12.1, a: 0, hu: 1.2, hv: 0.58, h: 0.42 };
 export const lotSize = (lot) => lot.size ?? LOT_FOOTPRINT[lot.kind];
 
 // Egy vonallánc sűrítése legfeljebb `step` hosszú szakaszokra.

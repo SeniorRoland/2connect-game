@@ -5,8 +5,8 @@
 // a fák törzse és lombja, az oszlopok, a közlekedési és az utcai lámpák.
 import { G } from "./state.js";
 import { VAN } from "./van.js";
-import { solidBoxes } from "./town.js";
-import { isNewTown } from "./terrain.js";
+import { mapHalf, solidBoxes, solidDistance } from "./town.js";
+import { groundH, isNewTown } from "./terrain.js";
 import { signalPoles } from "./signals.js";
 import { streetLamps } from "./streetlights.js";
 
@@ -124,4 +124,52 @@ export function vanDistance(x, y) {
 export function walkVanAllows(from, to) {
   const d = vanDistance(to.x, to.y);
   return !(d < WALK_VAN_CLEAR && d < vanDistance(from.x, from.y));
+}
+// Kiszabadítás: betöltéskor és témaváltáskor (a szánkódomb, a fenyő, a bódék
+// megjelenésekor) a tárgyban álló szerelőt és furgont a legközelebbi szabad,
+// azonos magasságú helyre teszi. Aki szabad helyen áll, nem mozdul.
+export const WALK_CLEAR = 0.1;
+const inMap = (q) => Math.abs(q.x) < mapHalf && Math.abs(q.y) < mapHalf;
+function nearestFree(p, ok) {
+  const h = groundH(p.x, p.y);
+  for (let r = 0.05; r <= 4; r += 0.05)
+    for (let i = 0; i < 32; i++) {
+      const a = (i * Math.PI) / 16,
+        q = { x: p.x + r * Math.cos(a), y: p.y + r * Math.sin(a) };
+      if (inMap(q) && Math.abs(groundH(q.x, q.y) - h) < 0.1 && ok(q)) return q;
+    }
+  return null;
+}
+export function settle() {
+  if (!isNewTown() || !G.me || !G.van) return;
+  const a = G.van.a ?? 0,
+    // valódi átfedés egy szilárd tárggyal (a VAN_PAD ráhagyás nélkül)
+    stuck = solidBoxes().some((s) => boxPenetration(vanBox(G.van, a), s) > 0),
+    flat = (q) =>
+      vanCorners(q, a).every(
+        (k) => Math.abs(groundH(k.x, k.y) - groundH(q.x, q.y)) < 0.1,
+      );
+  if (stuck) {
+    const q = nearestFree(G.van, (p) => vanPenetration(p, a) <= 0 && flat(p));
+    if (q) Object.assign(G.van, q);
+  }
+  if (G.ride) {
+    G.me = { x: G.van.x, y: G.van.y };
+    return;
+  }
+  if (
+    solidDistance(G.me.x, G.me.y) >= WALK_CLEAR - 1e-6 &&
+    vanDistance(G.me.x, G.me.y) >= 0
+  )
+    return;
+  const q = nearestFree(
+    G.me,
+    (p) =>
+      solidDistance(p.x, p.y) > WALK_CLEAR + 0.01 &&
+      vanDistance(p.x, p.y) > WALK_VAN_CLEAR &&
+      !G.g.nodes.some(
+        (n) => "HK".includes(n.t) && Math.hypot(n.x - p.x, n.y - p.y) < 0.42,
+      ),
+  );
+  if (q) Object.assign(G.me, q);
 }
