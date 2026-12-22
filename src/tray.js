@@ -3,6 +3,7 @@ import { G } from "./state.js";
 import { isFiber, isSplitter } from "./ids.js";
 import { $, sizes, splitterTypes, types, ui } from "./state.js";
 import {
+  apartmentCount,
   fib,
   incoming,
   linkType,
@@ -650,6 +651,22 @@ export function trayMenu(n) {
     level = 1;
   } else if (free && /^S\d+·/.test(f) && splitterDepth(n, f.split("·")[0]) == 1)
     level = 2;
+  // osztókimenet: az osztó összes szabad kimenete egyszerre
+  if (free && /^S\d+·/.test(f)) {
+    const d = f.split("·")[0],
+      count = fanoutPairs(n, d).length;
+    if (count)
+      items += menuItem(
+        ICON.oneToOne +
+          "Szabad kimenetek sorban → K" +
+          trayState(n).right +
+          " <small>" +
+          count +
+          " szál</small>",
+        "trayFanout",
+        d,
+      );
+  }
   let splits = level
     ? splitterTypes
         .flatMap((tech, t) =>
@@ -713,9 +730,14 @@ function placeTrayMenu(box, pointOf, outward = false, targets = []) {
     px = p.x - b.left,
     py = p.y - b.top,
     side = G.trayChosenSide;
+  // a konténer alja a görgethető panelből kilóghat: csak a látható rész jó
+  const seen = Math.min(
+    b.height,
+    ui.getBoundingClientRect().bottom - b.top - 4,
+  );
   const clamp = ([x, y]) => [
     Math.max(4, Math.min(x, b.width - w - 4)),
-    Math.max(4, Math.min(y, Math.max(4, b.height - h - 4))),
+    Math.max(4, Math.min(y, Math.max(4, seen - h - 4))),
   ];
   const right = [px + 14, py - 10],
     left = [(p.left ?? p.x) - b.left - w - 14, py - 10],
@@ -1192,6 +1214,35 @@ export function trayOneToOne() {
   trace();
   save();
   tray();
+}
+// Az osztó (d: "S1") szabad kimenetei sorban a jobb oldali kábel szabad
+// szálaival párba állítva; háznál csak a lakások szálai számítanak.
+function fanoutPairs(n, d) {
+  const e = G.g.edges.find((x) => x.id == trayState(n).right),
+    size = n.sp[+d.slice(1) - 1];
+  if (!e || !size) return [];
+  const to = node(e.b),
+    busy = new Set(n.links.flatMap((l) => [l[0], l[1]])),
+    outputs = Array.from({ length: size }, (_, i) => d + "·" + (i + 1)).filter(
+      (o) => !busy.has(o),
+    );
+  return fib(e)
+    .slice(0, to.t == "H" ? apartmentCount(to) : undefined)
+    .filter((f) => !busy.has(f))
+    .slice(0, outputs.length)
+    .map((f, i) => [outputs[i], f, "Csatlakozó"]);
+}
+export function trayFanout(d) {
+  const n = node(G.sel),
+    pairs = fanoutPairs(n, d);
+  if (!pairs.length) return say("Nincs szabad kimenet vagy szál.");
+  traySnapshot(n);
+  n.links.push(...pairs);
+  G.chosen = G.trayChosenSide = "";
+  trace();
+  save();
+  tray();
+  say(pairs.length + " szál összekötve");
 }
 // 3D húzásos kötés két végpont között (a kijelöléstől függetlenül)
 export function trayLink(a, aSide, b, bSide) {
