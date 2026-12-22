@@ -3,6 +3,7 @@
 import { G, ui } from "./state.js";
 import { VAN } from "./van.js";
 import { settle } from "./collide.js";
+import { startIntro } from "./intro.js";
 import {
   LEVELS,
   applyGeometry,
@@ -391,6 +392,7 @@ export function startGame(level, confirmed = false) {
   if (root) root.hidden = true;
   hide();
   save();
+  startIntro();
 }
 export function resumeGame() {
   if (!G.g) return startScreen();

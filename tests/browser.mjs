@@ -76,7 +76,10 @@ const autoStartScript = () => {
     clearInterval(timer);
     if (game.G.view != "start") return;
     if (game.G.g && !game.G.g.won) game.resumeGame();
-    else game.startGame("normal", true);
+    else {
+      game.startGame("normal", true);
+      game.endIntro();
+    }
   }, 5);
 };
 const newPage = async ({ manualStart = false, ...options } = {}) => {
@@ -315,7 +318,26 @@ try {
     const focusContrast = await contrastOf();
     assert.ok(focusContrast >= 4.5, "szintgomb kijelölve: " + focusContrast);
     await startPage.click("#start [data-args='[\"normal\"]']");
+    // új játék előtt a bevezető fut, a felület nélkül; a Szóköz kihagyja
+    await startPage.waitForFunction(() => view == "intro" && cursor > 0);
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        ride,
+        getComputedStyle(document.querySelector("header")).display,
+        JSON.parse(localStorage.field3).van,
+      ]),
+      [true, "none", await startPage.evaluate(() => LAYOUT.spawn.van)],
+    );
+    await startPage.keyboard.press("Space");
     await startPage.waitForFunction(() => view == "play" && cursor > 0);
+    assert.deepEqual(
+      await startPage.evaluate(() => [me, van, ride]),
+      await startPage.evaluate(() => [
+        LAYOUT.spawn.me,
+        LAYOUT.spawn.van,
+        false,
+      ]),
+    );
     const started = await startPage.evaluate(() => ({
       level: g.difficulty,
       hidden: document.querySelector("#start").hidden,
@@ -4074,7 +4096,43 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log("Rejtett kód OK");
+  // Dezső: valódi leütésekkel tíz másodpercig a terv, a játék nem változik.
+  {
+    const page = await newPage({ viewport: { width: 1000, height: 700 } }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    const content = () =>
+      page.evaluate(() => JSON.stringify([g.nodes, g.edges, g.stock, hand]));
+    const before = await content();
+    await page.keyboard.type("dezso", { delay: 40 });
+    await page.waitForFunction(
+      () => view == "map" && !document.querySelector("#dezso").hidden,
+    );
+    assert.equal(await page.evaluate(() => ui.hidden), true);
+    const first = await page.textContent("#dezso p");
+    assert.match(first, /elnézést/i);
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/dezso.png" });
+    await page.waitForFunction(
+      (t) => document.querySelector("#dezso p").textContent != t,
+      first,
+    );
+    await page.waitForFunction(() => view == "play", undefined, {
+      timeout: 15000,
+    });
+    assert.equal(
+      await page.evaluate(() => document.querySelector("#dezso").hidden),
+      true,
+    );
+    assert.equal(await content(), before);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Rejtett kódok OK");
 } finally {
   await browser.close();
   await server.close();

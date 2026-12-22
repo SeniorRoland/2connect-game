@@ -1,5 +1,6 @@
 import { turnBy, zoomReset, zoomStep } from "./camera.js";
 import { VAN } from "./van.js";
+import { introKey } from "./intro.js";
 import { G } from "./state.js";
 import { ui } from "./state.js";
 import { node } from "./network.js";
@@ -78,6 +79,7 @@ export function setupKeyboard() {
 function onKeyDown(e) {
   let k = e.key.toLowerCase();
   if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
+  if (G.view == "intro") return introKey(e); // bevezető: csak a kihagyás
   // nyitott gyorsmenü: WASD léptet, E választ, Esc bezár; más nem hat
   if (G.radial) {
     if (!e.repeat) radialKey(k);

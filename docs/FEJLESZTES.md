@@ -75,9 +75,13 @@ A kezdőképernyő feliratait, képválasztását és gombjait a tests/start.tes
 - Eltűnt jel esetén vizsgáld a konzolban a `__game.node('O2')`, `__game.incoming(__game.node('O2'))`, `__game.G.g.edges`, `__game.G.live` és `__game.G.active` értékeit. A dist fájl szerkesztése helyett javítsd a megfelelő src fájlt.
 - Teljesítményproblémánál mérd a frame és scene futását a böngésző Performance lapján. A terep és a HUD jelenleg minden képkockában újraépül.
 
-## Rejtett kód
+## Rejtett kódok
 
 A `GTMR2026` begépelése (kis- vagy nagybetűvel) a referenciaterv szerint megépíti a teljes pályát (`src/cheat.js`). Szándékosan nem szerepel a H súgóban, az Útmutatóban, az O menüben és a JATEK.md-ben; ezt teszt is őrzi.
+
+A `DEZSO` (vagy `DEZSŐ`) kód tíz másodpercre megmutatja a térképen a referenciatervet, közben Dezső a hálózat állapotához illő sorokkal szabadkozik (`src/dezso.js`). M vagy Esc előbb bezárja. A játék nem változik: a kód E betűje felengedéskor játékműveletet végezne, ezért a `cheat.js` a D utáni E lenyomásakor másolatot készít, és eltérésnél azt állítja vissza. Az eredménytáblát nem érinti.
+
+A `GTMR2026` működése:
 
 - Külön `keydown` figyelő, a keyboard.js után fut. A betűk közben a szokásos gyorsbillentyűk is lefutnak, a kód végén minden panel, térkép, gyorsmenü és félbehagyott kábel lezárul. Szövegmezőben, a kezdőképernyőn és nyomva tartás ismétlésénél nem figyel; Esc, nyíl vagy Ctrl/Alt/Meta kombináció újrakezdi a sorozatot.
 - A meglévő hálózat lebomlik, az anyaga a raktérbe kerül, és a `planner.js` `applyPlan` függvénye helyben megépíti a tervet a raktér, majd az inventori anyagából. Régi mentésnél, ha nincs elég anyag, a készlet nulláig fogy.
