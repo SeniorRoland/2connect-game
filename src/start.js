@@ -50,6 +50,13 @@ export function writeResults(list, store) {
 export const addResult = (list, result) =>
   [result, ...list].slice(0, MAX_RESULTS);
 
+// Két eredménylista egyesítése (mentésfájl): dátum szerint a legújabbak,
+// ismétlés nélkül.
+export const mergeResults = (a, b) =>
+  [...new Map([...b, ...a].map((r) => [r.date, r])).values()]
+    .sort((x, y) => String(y.date).localeCompare(String(x.date)))
+    .slice(0, MAX_RESULTS);
+
 // Szintenként a legkisebb költség-% indexe; holtversenyben a régebbi (a lista
 // a legújabbal kezdődik, így a nagyobb index nyer).
 export function bestByLevel(list) {
@@ -350,6 +357,8 @@ export function startHtml(
     Object.entries(LEVELS)
       .map(([key, L], i) => levelCard(key, L, i, joke[key]))
       .join("") +
+    '</div><div class="from-file">' +
+    btn("Mentés betöltése fájlból…", "pickSave") +
     '</div></div><div class="start-results"><h2>Eredmények</h2><div class="results" tabindex="0" role="region" aria-label="Eredmények">' +
     resultsHtml(results) +
     "</div></div></div>"
@@ -376,6 +385,9 @@ let root = null,
 function showImage() {
   const src = startImage(winterOn());
   if (image.getAttribute("src") != src || image.hidden) image.src = src;
+}
+export function showCard(html) {
+  showStart(html);
 }
 function showStart(html) {
   G.view = "start";

@@ -90,11 +90,11 @@ A `GTMR2026` működése:
 
 ## Elvégzendő javítások
 
-- [ ] Időnként elbukó szökőkút-teszt: a `tests/winter.test.mjs` „szökőkút: télen víz és csepp nélkül…” tesztje véletlenszerű vízcseppekre épül, ezért változatlan kódon is elbukik néha (egy mérésben 12 futásból 2-szer). Legyen determinisztikus, például rögzített véletlennel. Addig egy ilyen bukásnál futtasd újra a tesztet, mielőtt a kódban keresnéd a hibát.
+Jelenleg nincs nyitott tétel.
 
 ## Javasolt sorrend a további fejlesztéshez
 
-1. Verziózott mentés, export és import. A régi field3 érték betöltését és hibás bemenetnél az eredeti állás megőrzését teszteld.
+1. A mentés exportja és importja elkészült (`src/savefile.js`, `format` verziószámmal). A field3 szerkezetének változásakor a `checkSave` ellenőrzését és szükség esetén a `FORMAT` számot is frissítsd.
 2. Az ES-modulokra váltás megtörtént (Vite, `G` állapot, `data-action` gombok). Következő lépés a petike-a-parkban kamera- és szereplőkezelésének átvétele, majd a település újratervezése.
 3. Állandó terep külön renderelése, ütközésvizsgálat, útvonalak és változatosabb utcahálózat. A teljesítményt ugyanazon a mentésen hasonlítsd össze.
 4. Opcionális szakmai bővítésként valós hossz- és csillapításmodell. A paramétereket külön specifikáció alapján add meg.

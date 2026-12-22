@@ -38,6 +38,10 @@ export function menu() {
       "</div></div>" +
       `<p class="note">${G.theme == "auto" ? "Decemberben karácsonyi a település." : G.theme == "on" ? "Mindig karácsonyi a település." : "Nincs karácsonyi díszítés."}${winterOn() ? " Most havas." : ""}</p>` +
       ticketRow() +
+      '<div class="row"><span>Mentés</span><div class="opts">' +
+      btn("Fájlba", "downloadSave") +
+      btn("Betöltés fájlból…", "pickSave") +
+      "</div></div>" +
       '<div class="menu-actions">' +
       btn("Új játék…", "toStart") +
       btn("Bezárás", "hide") +
