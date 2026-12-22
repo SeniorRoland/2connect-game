@@ -16,6 +16,8 @@ import {
 import { pitMarks, wallPoint } from "./drop.js";
 import {
   apartmentCount,
+  cableReach,
+  cableRun,
   houseFloors,
   houseLabel,
   incoming,
@@ -62,7 +64,8 @@ import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
-import { color } from "./map.js";
+import { color, FAR_AWAY } from "./map.js";
+import { metresUp } from "./span.js";
 import { updateSky } from "./sky.js";
 import { SHADOW_LAYER } from "./layers.js";
 import { drawBadges, hasBadge } from "./badge.js";
@@ -704,6 +707,9 @@ export function scene() {
         }[t];
     // a minden lakásában jelet kapó ház fölött forgó „one” jelvény
     if (show && hasBadge(n)) badges.push({ x, y, h: labelH });
+    // kábelhúzás közben a lehetséges célok felirata a távolságot is mutatja,
+    // a légkábellel el nem érhetőké szürke
+    const reach = cableReach(n);
     if (
       newTown && G.mode != 2
         ? show && hypot(x - G.me.x, y - G.me.y) <= LABEL_FPS
@@ -712,8 +718,8 @@ export function scene() {
       tag(
         n,
         labelH,
-        houseLabel(n),
-        color(n),
+        houseLabel(n) + (reach ? " · " + metresUp(reach.distance) + " m" : ""),
+        reach && !reach.ok ? FAR_AWAY : color(n),
         t == "H" && apartmentCount(n) > 1,
       );
     G.fading = false;
@@ -765,6 +771,8 @@ export function scene() {
     m(0.01, 0, 0.305, 0.059, 0.055, 0.035, 0xffcc34);
     G.lift = 0;
   }
+  // a húzott kábel narancs, a légkábel korlátján túl piros
+  const reel = cableRun()?.over ? 0xff2929 : 0xffbc28;
   for (let e of [
     ...G.g.edges,
     ...(G.start ? [{ a: G.start, temp: true }] : []),
@@ -772,7 +780,7 @@ export function scene() {
     let A = node(e.a),
       B = e.temp ? G.me : node(e.b);
     if (newTown && !e.temp && !cableNear(A, B)) continue;
-    drawCable(A, B, e.bad ? 0xff2929 : e.temp ? 0xffbc28 : 0x142334, !!e.temp);
+    drawCable(A, B, e.bad ? 0xff2929 : e.temp ? reel : 0x142334, !!e.temp);
     const bulbs = !e.temp && bulbsFor(A, B, cableLit(e));
     if (bulbs) drawBulbs(A, B, bulbs == 2);
   }

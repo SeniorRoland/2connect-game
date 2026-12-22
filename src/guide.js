@@ -19,7 +19,7 @@ export function guideSections() {
       title: "Így működik",
       steps: [
         "A szerelőautó nyitott rakteréből vegyél fel kábelt, kötődobozt és osztót.",
-        "Kábelt a KP-tól oszlopig vagy aknáig húzol: E az egyik, E a másik végnél.",
+        "Kábelt a KP-tól oszlopig vagy aknáig húzol: E az egyik, E a másik végnél. A légkábel hossza szintenként korlátos (44, 33 vagy 22 m), aknából vagy aknába bármilyen hosszú lehet.",
         "Az oszlopra vagy aknára kötődobozt szerelsz, a kötéstálcában (T) összekötöd a szálakat, osztót is tehetsz.",
         "A házhoz vezetett kábel 1–N. szála az 1–N. lakásé: a ház csak a megfelelő szálon érkező jellel él.",
         "Az M térkép mutatja, hol van jel, hol szakadás; a jelöléseit a jobb felső jelmagyarázat magyarázza.",

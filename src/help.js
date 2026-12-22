@@ -81,7 +81,7 @@ export function helpEntries(s) {
     );
   if (s.shortage) out.push(["J", "tipp: kevés az anyag a befejezéshez"]);
   out.push(
-    ["M", "térkép"],
+    ["M", s.start ? "térkép, a légkábel hatókörével" : "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],
     ["U", "útmutató"],
     ["O", "menü: hang, téma, új játék"],
