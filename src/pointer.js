@@ -38,6 +38,12 @@ export function clickIntent({ mode, playing, ride, locked, moved = 0 }) {
   if (mode == 2) return moved < CLICK_SLOP ? "act" : null;
   return locked ? "act" : "lock";
 }
+// Az inventoriból kézbe vétel utáni pillanatban (equipment.js: CLICK_GUARD) a
+// kattintás még a bezárt panelnek szólt, nem alapakció.
+export function clickAction() {
+  if (performance.now() < (G.clickGuard || 0)) return;
+  primaryAction();
+}
 export const playingFPS = () =>
   G.mode == 1 && !G.ride && G.view == "play" && ui.hidden;
 // Panel vagy térkép miatt elengedett rögzítés (FPS-ben gyalog): bezáráskor a
@@ -179,7 +185,7 @@ export function setupPointer() {
         locked: document.pointerLockElement === cv,
       }) == "act"
     )
-      return primaryAction();
+      return clickAction();
     capture(e);
   });
   cv.addEventListener("click", capture);
@@ -223,7 +229,7 @@ export function setupPointer() {
       ride: G.ride,
       moved: was.moved,
     });
-    if (G.mode == 2 && intent == "act") primaryAction();
+    if (G.mode == 2 && intent == "act") clickAction();
   });
   window.addEventListener("blur", () => (drag = null));
 }

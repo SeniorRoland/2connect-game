@@ -60,10 +60,10 @@ test("térképen visszalépés; a színek a jelmagyarázatban vannak", () => {
   assert.doesNotMatch(t, /Zöld/);
   assert.match(t, /M vissza/);
 });
-test("helyzetfüggő E: üres kézzel kézbe vétel, ajtó az autó hátuljánál", () => {
+test("helyzetfüggő E: üres kézzel a pont kezelése, ajtó az autó hátuljánál", () => {
   assert.match(
     text({ near: { id: "KP", t: "K" } }),
-    /E KP: kézbe vétel az inventoriból/,
+    /E KP: kezelés \(kábel indítása, doboz/,
   );
   assert.match(
     text({ near: { id: "O2", t: "O" }, hand: "Doboz" }),
