@@ -9,6 +9,8 @@ import { world3 } from "./runtime.js";
 import { groundH } from "./terrain.js";
 import { MAX_HUMANS } from "./population.js";
 import { animWalk, resetPose, rigFromSkinned } from "./rig.js";
+import { winterOn } from "./winter.js";
+import { dressWinter } from "./winterwear.js";
 
 // a modell méterben készül; ennyi világegység egy méter. A régi kockás figurák mérete: az autóhoz, oszlopokhoz, állatokhoz
 // illik (a házak ehhez képest kicsik; a település újratervezése hozza egységes léptékre a világot)
@@ -146,6 +148,8 @@ export async function setupCharacters() {
       world3.add(holder);
       return r;
     });
+    // a járókelők téli ruhája (winterwear.js); nyáron rejtve marad
+    rigs.slice(1).forEach((r, i) => (r.winter = dressWinter(r.root, i)));
     G.figures = {
       worker: rigs[0],
       people: rigs.slice(1),
@@ -209,6 +213,7 @@ export function updateCharacters(dt) {
       holder = r.root.parent;
     holder.visible = !!o && !o.hidden;
     if (!holder.visible) return;
+    if (r.winter) r.winter.visible = winterOn();
     const want = (o.heading || 0) + (o.dir < 0 ? Math.PI : 0),
       scale = o.child ? CHILD : 1;
     let s = motion.get(o);
