@@ -1,3 +1,4 @@
+import { renderTutor } from "./tutor.js";
 import { addTicketTime, signalHidden } from "./ticket.js";
 import { stepIntro } from "./intro.js";
 import { stepDezso } from "./dezso.js";
@@ -366,6 +367,7 @@ export function frame(time) {
     !!run?.limit,
     signalHidden(),
   );
+  renderTutor(raw);
   renderHelp(
     {
       view: G.view,

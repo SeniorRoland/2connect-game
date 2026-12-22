@@ -12,6 +12,7 @@ export function guideSections() {
       title: "A cél",
       text: [
         "Terepszerelőként optikai hálózatot építesz a településen: a központtól (KP) oszlopokon és aknákon át juttatod el a jelet minden házhoz.",
+        "Az első könnyű játékban egy kártya lépésről lépésre végigvezet az első ház bekötésén; később az O menüben kérheted.",
         "Minden ház bekötése után a költséged a referenciatervhez mérődik: minél kevesebb anyag, annál jobb.",
       ],
     },

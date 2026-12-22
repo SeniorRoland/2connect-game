@@ -589,6 +589,8 @@ export function tray() {
     head,
   );
   ui.classList?.add("wide");
+  // előbb a rajz: az osztók a vonalaikhoz igazodnak, a menü a végleges helyhez
+  drawTrayLines(n);
   let tray2d = ui.querySelector(".tray");
   if (tray2d) {
     tray2d.insertAdjacentHTML("beforeend", trayMenu(n));
@@ -597,7 +599,6 @@ export function tray() {
       return r && { x: r.right, y: r.top, left: r.left };
     });
   }
-  drawTrayLines(n);
 }
 // A 3D kirendezés bemenete a tálca állapotából; a „Csak kötött” szűrő itt is
 // csak a kötésben (vagy vágottként) szereplő szálakat mutatja.
@@ -720,37 +721,62 @@ function placeTrayMenu(box, pointOf, outward = false, targets = []) {
     below = [px - w / 2, py + 16],
     above = [px - w / 2, py - h - 16];
   let pos;
-  if (!outward) pos = side == 1 || right[0] + w > b.width ? left : right;
-  else {
-    // végül a vászon sarkai, ha a végpont mellett minden hely takarna
-    const corners = [
-      [b.width - w - 4, b.height - h - 4],
-      [4, b.height - h - 4],
-      [b.width - w - 4, 4],
-      [4, 4],
-    ];
-    const order = (
-      side == 0
-        ? [left, below, above, right]
-        : side == 1
-          ? [right, below, above, left]
-          : [below, above, left, right]
-    ).concat(corners);
-    const pts = targets
-      .filter((id) => id != G.chosen)
-      .map(pointOf)
-      .filter(Boolean)
-      .map((q) => [q.x - b.left, q.y - b.top]);
-    const covers = ([x, y]) =>
-      pts.filter(
-        ([qx, qy]) =>
-          qx > x - 8 && qx < x + w + 8 && qy > y - 8 && qy < y + h + 8,
-      ).length;
-    // a legkevesebbet takaró; egyenlőségnél a sorrendben korábbi
-    pos = order
-      .map(clamp)
-      .reduce((best, c) => (covers(c) < covers(best) ? c : best));
+  if (!outward) {
+    // 2D: a megszokott oldalon nyílik; ha ott a pár másik végét takarná, a
+    // túloldalon vagy a tálca alatt, ha az a panelben még látszik
+    const usual = side == 1 || right[0] + w > b.width ? left : right,
+      under = [
+        Math.max(4, Math.min(px - w / 2, b.width - w - 4)),
+        b.height + 4,
+      ],
+      rects = [...box.querySelectorAll(".fiber, .split-output, .split-input")]
+        .filter((el) => el.id != G.chosen)
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width),
+      covers = ([x, y]) =>
+        rects.filter(
+          (r) =>
+            r.right - b.left > x &&
+            r.left - b.left < x + w &&
+            r.bottom - b.top > y &&
+            r.top - b.top < y + h,
+        ).length,
+      list = [clamp(usual), clamp(usual == left ? right : left)];
+    if (b.top + under[1] + h < ui.getBoundingClientRect().bottom)
+      list.push(under);
+    pos = list.reduce((best, c) => (covers(c) < covers(best) ? c : best));
+    menu.style.left = pos[0] + "px";
+    menu.style.top = pos[1] + "px";
+    return;
   }
+  // végül a vászon sarkai, ha a végpont mellett minden hely takarna
+  const corners = [
+    [b.width - w - 4, b.height - h - 4],
+    [4, b.height - h - 4],
+    [b.width - w - 4, 4],
+    [4, 4],
+  ];
+  const order = (
+    side == 0
+      ? [left, below, above, right]
+      : side == 1
+        ? [right, below, above, left]
+        : [below, above, left, right]
+  ).concat(corners);
+  const pts = targets
+    .filter((id) => id != G.chosen)
+    .map(pointOf)
+    .filter(Boolean)
+    .map((q) => [q.x - b.left, q.y - b.top]);
+  const covers = ([x, y]) =>
+    pts.filter(
+      ([qx, qy]) =>
+        qx > x - 8 && qx < x + w + 8 && qy > y - 8 && qy < y + h + 8,
+    ).length;
+  // a legkevesebbet takaró; egyenlőségnél a sorrendben korábbi
+  pos = order
+    .map(clamp)
+    .reduce((best, c) => (covers(c) < covers(best) ? c : best));
   pos = clamp(pos);
   menu.style.left = pos[0] + "px";
   menu.style.top = pos[1] + "px";

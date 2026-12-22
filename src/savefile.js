@@ -175,6 +175,7 @@ export function checkSave(data) {
       (v) => optional(v, number),
     ) &&
     optional(g.plan, (v) => isPlan(v, ids)) &&
+    optional(g.tutor, (v) => ids.has(v)) &&
     optional(g.ticket, (v) => isTicket(v, ids)) &&
     optional(
       g.tickets,

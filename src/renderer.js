@@ -64,7 +64,7 @@ import { updateStars } from "./stars.js";
 import { updateCars } from "./cars.js";
 import { isoView } from "./movement.js";
 import { updateVehicle } from "./vehicle.js";
-import { color, FAR_AWAY } from "./map.js";
+import { color, FAR_AWAY, TARGET } from "./map.js";
 import { metresUp } from "./span.js";
 import { updateSky } from "./sky.js";
 import { SHADOW_LAYER } from "./layers.js";
@@ -720,7 +720,7 @@ export function scene() {
         n,
         labelH,
         houseLabel(n) + (reach ? " · " + metresUp(reach.distance) + " m" : ""),
-        reach && !reach.ok ? FAR_AWAY : color(n),
+        n.id == G.tutorAt ? TARGET : reach && !reach.ok ? FAR_AWAY : color(n),
         t == "H" && apartmentCount(n) > 1,
       );
     G.fading = false;
