@@ -4,6 +4,7 @@ import { types } from "./state.js";
 import { say } from "./runtime.js";
 import { shortage } from "./planner.js";
 import { distance, fits } from "./span.js";
+import { checkTicket } from "./ticket.js";
 
 export const node = (id) => G.g.nodes.find((n) => n.id == id),
   incoming = (n) => G.g.edges.filter((e) => e.b == n.id),
@@ -216,6 +217,7 @@ export function trace() {
       G.active.add(n.id);
   awardConnections(previous);
   checkWin();
+  checkTicket();
   G.shortage = shortage(G.g);
 }
 // Győzelem: minden ház aktív. Egyszer jelez (G.g.won megmarad bontás után

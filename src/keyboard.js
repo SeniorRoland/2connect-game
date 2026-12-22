@@ -16,7 +16,7 @@ import {
   useKey,
 } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
-import { hintPanel, menu } from "./menu.js";
+import { hintPanel, menu, ticketTip } from "./menu.js";
 import { guide } from "./guide.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
@@ -153,7 +153,8 @@ function onKeyDown(e) {
   if (k == "o") menu();
   if (k == "u") guide();
   if (k == "j") {
-    if (G.shortage) hintPanel();
+    if (G.g.ticket) ticketTip();
+    else if (G.shortage) hintPanel();
     else say("Most elég az anyag a befejezéshez.");
   }
   if (k == "n") toggleSound();

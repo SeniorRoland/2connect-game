@@ -4228,6 +4228,88 @@ try {
     await page.close();
   }
   console.log("Rejtett kódok OK");
+  // Hibajegy: kérés az O menüből, tipp, térkép, javítás gombbal, lezárás.
+  {
+    const page = await newPage({ viewport: { width: 1000, height: 700 } }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    await page.evaluate(() => {
+      actions.newGame("normal");
+      G.g = buildPlan(G.g, G.g.plan);
+      trace();
+    });
+    await page.waitForSelector('aside [data-action="requestTicket"]');
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("o");
+    // szakadt kábelt kér: a hibafajta véletlene rögzített
+    await page.evaluate(() => {
+      const old = Math.random;
+      Math.random = () => 0.7;
+      document.querySelector('aside [data-action="requestTicket"]').click();
+      Math.random = old;
+    });
+    const bad = await page.evaluate(() => {
+      const e = G.g.edges.find((e) => e.bad);
+      return { id: e.id, a: e.a, house: G.g.ticket.house };
+    });
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/jegy.png" });
+    await page.click('aside [data-action="hide"]:not(.panel-head *)');
+    await page.waitForFunction(
+      (h) =>
+        document.querySelector("header").textContent.includes("Hibajegy: " + h),
+      bad.house,
+    );
+    await page.keyboard.press("j");
+    assert.match(await page.textContent("aside"), /pont között van/);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("m");
+    await page.waitForFunction(
+      () =>
+        view == "map" &&
+        document
+          .querySelector("#legend")
+          .textContent.includes("még nem vizsgáltad meg"),
+    );
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/jegyterkep.png" });
+    await page.keyboard.press("m");
+    // újratöltés után a jegy nyitva marad
+    await page.evaluate(() => save());
+    await page.reload();
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    assert.equal(
+      await page.evaluate(() => G.g.ticket?.house),
+      bad.house,
+      "a jegy a mentésben",
+    );
+    await page.evaluate((id) => inspect(node(id)), bad.a);
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/jegypont.png" });
+    await page.click('aside [data-action="repair"]');
+    await page.waitForFunction(() =>
+      document.querySelector("aside").textContent.includes("hibajegy megoldva"),
+    );
+    if (process.env.SHOTS)
+      await page.screenshot({ path: process.env.SHOTS + "/jegykesz.png" });
+    assert.deepEqual(
+      await page.evaluate(() => [
+        G.g.ticket ?? null,
+        G.g.tickets.done,
+        G.g.edges.some((e) => e.bad),
+      ]),
+      [null, 1, false],
+    );
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Hibajegy OK");
 } finally {
   await browser.close();
   await server.close();

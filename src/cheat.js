@@ -86,6 +86,7 @@ function finish() {
   if (homesLit()) return say("Itt már minden ház világít. A főnök is.");
   ensureInventory();
   G.hand = "";
+  delete G.g.ticket; // a kóddal megoldott hibajegy nem számít
   rebuild(G.g);
   // a kóddal befejezett játék nem kerül az eredménytáblába (start.js)
   G.g.recorded = true;

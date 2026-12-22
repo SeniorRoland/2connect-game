@@ -2089,3 +2089,8 @@ body:has(#dezso:not([hidden])) :is(footer, #toast, #help) {
     text-align: center;
   }
 }
+
+/* nyitott hibajegy: a mért jel a hiba előttinél kevesebb */
+.cable-row .drop {
+  color: #ffd23f;
+}

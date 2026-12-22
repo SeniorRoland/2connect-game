@@ -1,3 +1,4 @@
+import { badShown, cableLook } from "./ticket.js";
 import * as THREE from "three";
 import { VAN } from "./van.js";
 import { driverView } from "./vanpose.js";
@@ -23,7 +24,6 @@ import {
   incoming,
   node,
   out,
-  cableLit,
 } from "./network.js";
 import {
   cos,
@@ -781,8 +781,11 @@ export function scene() {
     let A = node(e.a),
       B = e.temp ? G.me : node(e.b);
     if (newTown && !e.temp && !cableNear(A, B)) continue;
-    drawCable(A, B, e.bad ? 0xff2929 : e.temp ? reel : 0x142334, !!e.temp);
-    const bulbs = !e.temp && bulbsFor(A, B, cableLit(e));
+    const color = e.temp ? reel : badShown(e) ? 0xff2929 : 0x142334;
+    drawCable(A, B, color, !!e.temp);
+    // amit a játékos még nem vizsgált meg, arról a füzér sem árulkodik
+    const lit = !e.temp && ["live", "unknown"].includes(cableLook(e)),
+      bulbs = !e.temp && bulbsFor(A, B, lit);
     if (bulbs) drawBulbs(A, B, bulbs == 2);
   }
   mask.count = ghost.count = G.ghostCount;
