@@ -18,6 +18,7 @@ import { ensurePlan } from "./planner.js";
 import { migrateIds } from "./ids.js";
 import { costPercent } from "./menu.js";
 import { release } from "./pointer.js";
+import { winterOn } from "./winter.js";
 
 export const RESULTS_KEY = "2connect.eredmenyek";
 export const MAX_RESULTS = 10;
@@ -210,7 +211,30 @@ function levelIcon(n) {
     "</svg>"
   );
 }
-const levelCard = (key, L, i) =>
+// Humoros sorok: szlogen a cím alatt és egy félmondat szintenként. A játék
+// adatai (név, házszám, tartalék) mellettük mindig kiírva maradnak.
+const JOKES = {
+  winter: {
+    slogan: "A Télapó már gigabites. És a te utcád?",
+    easy: "Bemelegítés, forró teával",
+    normal: "Rendes munkanap, rendes létrával",
+    hard: "A főnök szerint „csak egy délután”",
+  },
+  summer: {
+    slogan: "Süt a nap. A szálban is fény megy, csak kösd be!",
+    easy: "Bemelegítés, hideg limonádéval",
+    normal: "Rendes munkanap, rendes létrával",
+    hard: "A főnök szerint „csak egy délután”",
+  },
+};
+const jokes = (winter) => (winter ? JOKES.winter : JOKES.summer);
+// A háttérkép relatív címe az évszak szerint (tools/start-image készíti).
+export const startImage = (winter) =>
+  (import.meta.env?.BASE_URL ?? "./") +
+  "images/start-" +
+  (winter ? "winter" : "summer") +
+  ".webp";
+const levelCard = (key, L, i, quip) =>
   '<div class="level-card">' +
   btn(
     levelIcon(i + 1) +
@@ -222,7 +246,9 @@ const levelCard = (key, L, i) =>
       (L.reserve
         ? "+" + Math.round(L.reserve * 100) + "% tartalék"
         : "pontos készlet") +
-      "</small>",
+      '</small><span class="quip">' +
+      quip +
+      "</span>",
     "startGame",
     key,
   ) +
@@ -262,30 +288,36 @@ function resultsHtml(list) {
 }
 
 // A kezdőképernyő tartalma: cím, folytatás (ha van), szintek, eredmények.
-export function startHtml(resume, results) {
+export function startHtml(resume, results, winter = winterOn()) {
+  const joke = jokes(winter);
   return (
-    '<div class="start-card"><h1>2Connect</h1><p class="sub">Optikai hálózatépítő terepszolgálat</p><div class="fiber" aria-hidden="true"></div>' +
+    '<div class="start-card"><div class="start-main"><h1>2Connect</h1><p class="sub">Optikai hálózatépítő terepszolgálat</p><p class="joke">' +
+    joke.slogan +
+    '</p><div class="fiber" aria-hidden="true"></div>' +
     (resume
-      ? '<section class="resume"><h2>Félbehagyott játék</h2><p>' +
-        escapeHtml(resume.town) +
-        (LEVELS[resume.level] ? " · " + LEVELS[resume.level].name : "") +
-        " · " +
-        resume.active +
-        " / " +
-        resume.total +
-        " ház · " +
-        resume.xp +
-        " XP</p>" +
-        btn("Folytatás", "resumeGame") +
-        "</section>"
+      ? '<div class="resume">' +
+        btn(
+          "<b>Folytatás</b><span>" +
+            escapeHtml(resume.town) +
+            (LEVELS[resume.level] ? " · " + LEVELS[resume.level].name : "") +
+            " · " +
+            resume.active +
+            " / " +
+            resume.total +
+            " ház · " +
+            resume.xp +
+            " XP</span>",
+          "resumeGame",
+        ) +
+        "</div>"
       : "") +
     '<h2>Új játék</h2><div class="levels">' +
     Object.entries(LEVELS)
-      .map(([key, L], i) => levelCard(key, L, i))
+      .map(([key, L], i) => levelCard(key, L, i, joke[key]))
       .join("") +
-    '</div><h2>Eredmények</h2><div class="results">' +
+    '</div></div><div class="start-results"><h2>Eredmények</h2><div class="results" tabindex="0" role="region" aria-label="Eredmények">' +
     resultsHtml(results) +
-    "</div></div>"
+    "</div></div></div>"
   );
 }
 export function confirmHtml(level, resume) {
@@ -301,14 +333,23 @@ export function confirmHtml(level, resume) {
   );
 }
 
-let root = null;
+let root = null,
+  image = null,
+  panel = null;
+// Az évszak képe; csak az éppen kellő tölt le. Hiba esetén rejtve marad, és
+// az éjszakai égbolt a háttér.
+function showImage() {
+  const src = startImage(winterOn());
+  if (image.getAttribute("src") != src || image.hidden) image.src = src;
+}
 function showStart(html) {
   G.view = "start";
   ui.hidden = true;
   G.keys = {};
   release();
   if (!root) return;
-  root.innerHTML = html;
+  showImage();
+  panel.innerHTML = html;
   root.hidden = false;
 }
 export function startScreen() {
@@ -336,6 +377,14 @@ export function setupStart(setupActions) {
   root = document.createElement("section");
   root.id = "start";
   root.hidden = true;
+  image = document.createElement("img");
+  image.className = "start-image";
+  image.alt = ""; // díszítés
+  image.onload = () => (image.hidden = false);
+  image.onerror = () => (image.hidden = true);
+  panel = document.createElement("div");
+  panel.className = "start-panel";
+  root.append(image, panel);
   document.body.append(root);
   setupActions(root);
 }

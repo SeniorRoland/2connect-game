@@ -24,6 +24,7 @@ Windowson a `start.bat` ugyanezt teszi (első indításkor telepít is). Nyisd m
 | npm start vagy npm run dev | Vite fejlesztői szerver a http://127.0.0.1:5173 címen |
 | npm test | Hálózati, inventori- és panellogikai tesztek a Node beépített tesztfuttatójával (`tests/*.test.mjs`) |
 | npm run test:browser | Vite-build, helyi kiszolgáló és fej nélküli Chrome-próba |
+| npm run start-image | A kezdőképernyő két képének újrarajzolása (tools/start-image) |
 | npm run build | Többfájlos build a dist/ mappába, a korábbi kimenet felülíródik |
 | npm run preview | A build kiszolgálása a http://127.0.0.1:4173 címen |
 | npm run format | Prettier átírja a forrást, a teszteket, a package.json-t, az index.html-t és a vite.config.js-t |
@@ -37,6 +38,12 @@ A szerelő és a négy járókelő kódból generált, kockás (4 cm-es voxel), 
 ```powershell
 pip install -r tools/model-pipeline/requirements.txt
 python tools/model-pipeline/figures.py
+```
+
+A kezdőképernyő téli és nyári képét (public/images/start-winter.webp, start-summer.webp) a játék saját motorja rajzolja, külső képanyag nincs bennük. Ha a szán, az épületek vagy a téli téma kinézete változik, készítsd el újra. A szkript lefuttatja a buildet, és telepített Chrome-ot (vagy CHROME_PATH-ot) használ. A kamera, az időpont, a fény és a furgon helye a tools/start-image/render.mjs elején állítható.
+
+```powershell
+npm run start-image
 ```
 
 Ha a modellek nem töltődnek be, a játék a régi kockás figurákkal fut tovább.

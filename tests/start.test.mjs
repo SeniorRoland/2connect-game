@@ -202,3 +202,32 @@ test("kezdőképernyő: a szintkártyán a nehézséget 1–3 házikó-ikon jelz
     );
   });
 });
+
+test("kezdőképernyő: a Folytatás egyetlen gomb a játék adataival, a település neve escape-elve", () => {
+  const html = start.startHtml(
+      { town: "<i>Alsó</i>", level: "normal", active: 3, total: 12, xp: 40 },
+      [],
+    ),
+    button = html.match(/<button data-action="resumeGame"[^]*?<\/button>/)[0];
+  assert.match(button, /Folytatás/);
+  assert.match(
+    button,
+    /&lt;i&gt;Alsó&lt;\/i&gt; · Normál · 3 \/ 12 ház · 40 XP/,
+  );
+});
+
+test("kezdőképernyő: évszakhoz illő szlogen, minden szinten egy félmondat", () => {
+  const winter = start.startHtml(null, [], true),
+    summer = start.startHtml(null, [], false),
+    slogan = (html) => html.match(/<p class="joke">([^<]+)<\/p>/)[1];
+  assert.match(slogan(winter), /Télapó/);
+  assert.doesNotMatch(summer, /Télapó/);
+  assert.notEqual(slogan(winter), slogan(summer));
+  for (const html of [winter, summer])
+    assert.equal(html.match(/<span class="quip">[^<]+<\/span>/g).length, 3);
+});
+
+test("kezdőképernyő: a kép az évszakhoz igazodik, relatív címmel", () => {
+  assert.equal(start.startImage(true), "./images/start-winter.webp");
+  assert.equal(start.startImage(false), "./images/start-summer.webp");
+});

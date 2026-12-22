@@ -51,3 +51,17 @@ test("hang: a télapó Hohohó-ja helyben (BigSoundBank #2077, CC0), Ogg, kicsi"
   assert.ok(ogg.length < 100 * 1024);
   assert.match(read("README.md"), /hohoho\.ogg[\s\S]{0,300}CC0/);
 });
+
+test("kezdőképernyő képei: WebP, 1920×1080, legfeljebb 400 KB", () => {
+  for (const name of ["start-winter", "start-summer"]) {
+    const webp = readFileSync(
+      new URL("../public/images/" + name + ".webp", import.meta.url),
+    );
+    // bővített WebP (a Chrome színprofilt is ír bele): a méret mínusz egy
+    // a VP8X fejlécében, 24 biten
+    assert.equal(webp.toString("latin1", 8, 16), "WEBPVP8X", name);
+    assert.equal(webp.readUIntLE(24, 3) + 1, 1920, name);
+    assert.equal(webp.readUIntLE(27, 3) + 1, 1080, name);
+    assert.ok(webp.length <= 400 * 1024, name + ": " + webp.length);
+  }
+});
