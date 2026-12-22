@@ -1,10 +1,18 @@
 import { G } from "./state.js";
-import { btn } from "./runtime.js";
+import { btn, save, say } from "./runtime.js";
 import { panel } from "./equipment.js";
 import { LEVELS } from "./town.js";
 import { hintText, planCost, usedTotals } from "./planner.js";
 import { sizes } from "./state.js";
 import { winterOn } from "./winter.js";
+import {
+  canOpenTicket,
+  openTicket,
+  signalHidden,
+  ticketHint,
+  ticketText,
+} from "./ticket.js";
+import { formatTime } from "./start.js";
 
 const THEMES = [
   ["auto", "Automatikus"],
@@ -29,6 +37,7 @@ export function menu() {
       themes +
       "</div></div>" +
       `<p class="note">${G.theme == "auto" ? "Decemberben karácsonyi a település." : G.theme == "on" ? "Mindig karácsonyi a település." : "Nincs karácsonyi díszítés."}${winterOn() ? " Most havas." : ""}</p>` +
+      ticketRow() +
       '<div class="menu-actions">' +
       btn("Új játék…", "toStart") +
       btn("Bezárás", "hide") +
@@ -93,10 +102,61 @@ export function winPanel() {
     `<p>${escapeHtml(G.g.town)} · ${level} · ${G.g.progress?.xp || 0} XP</p>` +
       `<p>Költséged a referenciaterv ${percent}%-a.</p>` +
       balance() +
+      ticketStats() +
+      (canOpenTicket() ? btn("Hibajegyet kérek", "requestTicket") : "") +
       btn("Referenciaterv a térképen", "showPlanMap") +
       btn("Új játék", "toStart") +
       btn("Tovább építek", "keepBuilding"),
   );
+}
+// Hibajegyek (ticket.js): kész pályán kérhetők a győzelmi panelről és az O menüből.
+function ticketStats() {
+  const s = G.g.tickets;
+  return s?.done
+    ? `<p class="note">Megoldott hibajegyek: ${s.done} · legjobb idő: ${formatTime(s.best)}</p>`
+    : "";
+}
+function ticketRow() {
+  if (!G.g?.won) return "";
+  const t = G.g.ticket;
+  return (
+    '<div class="row"><span>Hibajegy</span>' +
+    (t
+      ? `<span>${t.no}. jegy · ${ticketText(t)}</span>`
+      : canOpenTicket()
+        ? btn("Hibajegyet kérek", "requestTicket")
+        : "<small>Akkor kérhető, ha minden ház kap jelet.</small>") +
+    "</div>" +
+    ticketStats()
+  );
+}
+export function requestTicket() {
+  const t = openTicket();
+  if (!t) return say("Most nem kérhető hibajegy.");
+  save();
+  G.view = "menu";
+  panel(
+    t.no + ". hibajegy",
+    `<p><b>${ticketText(t)}</b></p>` +
+      "<p>Keresd meg, hol akad el a jel: a pontokon (E) látszik, melyik kábelen hány szál él, és mennyi élt a hiba előtt. Szakadt kábel vagy a dobozból kiesett szálkötés lehet; a javításhoz nem kell anyag.</p>" +
+      (signalHidden()
+        ? "<p>A térkép csak a már megvizsgált pontok jelét mutatja.</p>"
+        : "") +
+      btn("Indulok", "hide"),
+  );
+}
+export function ticketDonePanel(t) {
+  G.view = "menu";
+  panel(
+    t.no + ". hibajegy megoldva!",
+    `<p>${t.house}: újra van net. Idő: ${formatTime(t.ms)}</p>` +
+      ticketStats() +
+      (canOpenTicket() ? btn("Következő hibajegy", "requestTicket") : "") +
+      btn("Bezárás", "hide"),
+  );
+}
+export function ticketTip() {
+  panel("Tipp", "<p>" + escapeHtml(ticketHint()) + "</p>");
 }
 export function hintPanel() {
   panel(

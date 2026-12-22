@@ -7,7 +7,7 @@ import { keyIcon } from "./keyicons.js";
 
 const STORE = "2connect-help";
 
-// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage,
+// s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage, ticket,
 //      fsSupported, fullscreen, escLocked }
 // Eredmény: [billentyű, leírás] párok.
 export function helpEntries(s) {
@@ -77,7 +77,8 @@ export function helpEntries(s) {
       ],
       ["← → ↑ ↓", "nézelődés"],
     );
-  if (s.shortage) out.push(["J", "tipp: kevés az anyag a befejezéshez"]);
+  if (s.ticket) out.push(["J", "tipp: hol lehet a hiba"]);
+  else if (s.shortage) out.push(["J", "tipp: kevés az anyag a befejezéshez"]);
   out.push(
     ["M", s.start ? "térkép, a légkábel hatókörével" : "térkép"],
     ["N", G.sound?.muted ? "hang be" : "hang némítása"],
