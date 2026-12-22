@@ -1606,6 +1606,7 @@ try {
   const help = await page.locator("aside").innerText();
   assert.match(help, /A cél/);
   assert.match(help, /Így működik/);
+  assert.match(help, /Szabályok/);
   assert.match(help, /Irányítás/);
   assert.match(help, /futás/);
   assert.ok(
