@@ -93,6 +93,155 @@ const newPage = async ({ manualStart = false, ...options } = {}) => {
   return bridge(page);
 };
 try {
+  // A kezdőképernyő elrendezése: minden méretben kitölti a képet, semmi nem
+  // lóg ki, a szövegek a képen is olvashatók; kép nélkül is használható.
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+    [844, 390],
+    [390, 844],
+  ]) {
+    const page = await newPage({
+        viewport: { width, height },
+        manualStart: true,
+      }),
+      at = width + "×" + height + ": ";
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(() => window.__game && view == "start");
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "2connect.eredmenyek",
+        JSON.stringify(
+          Array.from({ length: 10 }, (_, i) => ({
+            date: "2026-12-20T10:00:00.000Z",
+            level: ["easy", "normal", "hard"][i % 3],
+            town: "Homokdomb",
+            xp: 1460,
+            percent: 121,
+            playMs: 3725000,
+          })),
+        ),
+      );
+      startGame("normal", true);
+      toStart();
+    });
+    const image = () =>
+      page.evaluate(() => {
+        const img = document.querySelector("#start .start-image");
+        return img.complete && img.naturalWidth;
+      });
+    await page.waitForFunction(
+      () => document.querySelector("#start .start-image").complete,
+    );
+    assert.equal(await image(), 1920, at + "a kép betölt");
+    const look = await page.evaluate(() => {
+      const start = document.querySelector("#start"),
+        card = document.querySelector(".start-card"),
+        box = (el) => el.getBoundingClientRect(),
+        rgba = (c) => c.match(/[\d.]+/g).map(Number),
+        over = ([r, g, b, a = 1], under) =>
+          [r, g, b].map((v, i) => v * a + under[i] * (1 - a)),
+        lum = (c) =>
+          c
+            .map((v) =>
+              v / 255 <= 0.03928
+                ? v / 255 / 12.92
+                : ((v / 255 + 0.055) / 1.055) ** 2.4,
+            )
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0),
+        // a legrosszabb eset: a kártya mögött a kép fehér
+        behind = (el) => {
+          const chain = [];
+          for (let e = el; e != start; e = e.parentElement) chain.unshift(e);
+          return chain.reduce(
+            (under, e) =>
+              over(rgba(getComputedStyle(e).backgroundColor), under),
+            [255, 255, 255],
+          );
+        },
+        worst = [...card.querySelectorAll("*")]
+          .filter(
+            (el) =>
+              !el.closest("svg") &&
+              el.checkVisibility() &&
+              [...el.childNodes].some(
+                (n) => n.nodeType == 3 && n.textContent.trim(),
+              ),
+          )
+          .map((el) => {
+            const bg = behind(el),
+              [a, b] = [
+                lum(over(rgba(getComputedStyle(el).color), bg)),
+                lum(bg),
+              ].sort((p, q) => q - p);
+            return [(a + 0.05) / (b + 0.05), el.textContent];
+          })
+          .sort((p, q) => p[0] - q[0])[0],
+        results = card.querySelector(".results");
+      return {
+        overflowX: start.scrollWidth - start.clientWidth,
+        overflowY: start.scrollHeight - start.clientHeight,
+        out: [...card.querySelectorAll("button, h1, h2, p, table")]
+          .filter(
+            (el) =>
+              el.checkVisibility() &&
+              (box(el).left < box(card).left - 1 ||
+                box(el).right > box(card).right + 1),
+          )
+          .map((el) => el.textContent),
+        clipped: results.scrollWidth - results.clientWidth,
+        resultsHeight: box(results).height,
+        imageWidth: box(document.querySelector(".start-image")).width,
+        imageHeight: box(document.querySelector(".start-image")).height,
+        worst,
+      };
+    });
+    assert.ok(look.overflowX <= 0, at + "vízszintes görgetés");
+    assert.deepEqual(look.out, [], at + "kilógó elem");
+    assert.ok(look.clipped <= 0, at + "az eredménytábla nem fér ki");
+    assert.ok(
+      look.resultsHeight >= 90,
+      at + "eredmények: " + look.resultsHeight,
+    );
+    assert.ok(look.imageWidth >= width - 20, at + "a kép szélessége");
+    assert.ok(look.worst[0] >= 4.5, at + "kontraszt: " + look.worst);
+    // asztali és fekvő nézetben görgetés nélkül minden látszik
+    if (width > height) {
+      assert.ok(look.overflowY <= 0, at + "függőleges görgetés");
+      assert.ok(look.imageHeight >= height - 1, at + "a kép magassága");
+    }
+    await page.close();
+  }
+  // nem betöltő kép: a képernyő ugyanúgy használható, törött kép nem látszik
+  {
+    const page = await newPage({ manualStart: true });
+    await page.route("**/images/*", (route) => route.abort());
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(() => window.__game && view == "start");
+    await page.waitForFunction(
+      () => document.querySelector("#start .start-image").hidden,
+    );
+    await page.click("#start [data-args='[\"easy\"]']");
+    await page.waitForFunction(() => view == "play" && cursor > 0);
+    await page.close();
+  }
+  // a kép az évszak témáját követi, az O menüben átállítva is
+  {
+    const page = await newPage({ manualStart: true }),
+      src = () =>
+        page.evaluate(() =>
+          document.querySelector("#start .start-image").getAttribute("src"),
+        );
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(() => window.__game && view == "start");
+    assert.match(await src(), /^\.\/images\/start-summer\.webp$/);
+    await page.evaluate(() => {
+      setTheme("on");
+      toStart();
+    });
+    assert.match(await src(), /start-winter/);
+    await page.close();
+  }
   // Kezdőképernyő: mentés nélkül nincs település; szintválasztás, folytatás,
   // kész mentés, régi mentés, eredmények.
   {
