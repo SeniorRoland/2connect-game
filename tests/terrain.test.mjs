@@ -5,6 +5,9 @@ import { installDom } from "./dom-shim.mjs";
 installDom();
 const { G } = await import("../src/state.js");
 const { LAYOUT, LEVEL_H, MAP_HALF, lotSize } = await import("../src/layout.js");
+const { vanCorners, vanPenetration } = await import("../src/collide.js");
+const { rearZone } = await import("../src/van.js");
+const town = await import("../src/town.js");
 // A telek tengelyirányú (a a negyedfordulat többszöröse) félkiterjedése x és y mentén.
 const extent = (lot) => {
   const [hu, hv] = lotSize(lot),
@@ -271,12 +274,28 @@ test("központ távol", () => {
   );
 });
 
-test("kezdőhely úton", () => {
+test("kezdőhely: a furgon a központ előtt áll, az úton és a járdán kívül", () => {
   newTown();
-  for (const p of [LAYOUT.spawn.me, LAYOUT.spawn.van]) {
-    assert.ok(nearestRoad(p.x, p.y) <= 0.55, `(${p.x}, ${p.y})`);
+  const { me, van, angle } = LAYOUT.spawn,
+    [hx, hy] = LAYOUT.hub;
+  assert.ok(Math.hypot(van.x - hx, van.y - hy) < 1.1, "a központnál");
+  assert.ok(van.x < hx, "az út felőli, ajtós oldalon");
+  for (const p of [me, ...vanCorners(van, van.a)]) {
+    assert.ok(nearestRoad(p.x, p.y) > 0.91, `(${p.x}, ${p.y}) úton, járdán`);
     assert.equal(onStairs(p.x, p.y), false);
   }
+  for (let i = 0; i < 5; i++) {
+    town.freshLevel("hard");
+    assert.ok(vanPenetration(van, van.a) <= 0, "szabad hely");
+  }
+  // a szerelő a hátsó ajtó mögött, a furgon felé fordulva indul
+  const c = Math.cos(van.a),
+    s = Math.sin(van.a),
+    dx = me.x - van.x,
+    dy = me.y - van.y;
+  assert.ok(rearZone(dx * c + dy * s, -dx * s + dy * c), "a hátsó ajtónál");
+  assert.equal(angle, van.a);
+  assert.equal(G.angle, angle);
 });
 
 test("panelház tömbje sík és szabad", () => {

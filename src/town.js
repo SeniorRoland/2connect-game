@@ -114,7 +114,7 @@ function layoutBlocks(x, y) {
 // az útig, és a déli (kisebb y, az alapkamera felőli) oldalán.
 export const kpFront = (dx, dy) =>
   (dx > -1.7 && dx < 0 && Math.abs(dy) < 1.3) ||
-  (dy > -2.7 && dy < 0 && dx > -1.7 && dx < 1);
+  (dy > -3.1 && dy < 0 && dx > -1.7 && dx < 1);
 export function treeAllowed(x, y, existing = G.g.trees) {
   let newTown = isNewTown();
   if (

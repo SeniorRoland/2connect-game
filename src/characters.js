@@ -2,7 +2,7 @@
 // lépésütem, guggolás. Betöltéskor nincs mellékhatás; a modelleket a setupCharacters() tölti be.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { G } from "./state.js";
+import { G, worldRuns } from "./state.js";
 import { damp } from "./camera.js";
 import { turnToward } from "./movement.js";
 import { world3 } from "./runtime.js";
@@ -280,7 +280,7 @@ export function updateCharacters(dt) {
       r,
       s,
       dt,
-      o.moving && G.view == "play" ? (o.v ?? o.speed) : 0,
+      o.moving && worldRuns() ? (o.v ?? o.speed) : 0,
       o.crouch || 0,
       sit,
       o.legsOut,

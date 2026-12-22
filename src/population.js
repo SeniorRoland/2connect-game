@@ -1,4 +1,4 @@
-import { G } from "./state.js";
+import { G, worldRuns } from "./state.js";
 import { VAN } from "./van.js";
 import { roadHalf, roads, shoulderHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
@@ -361,7 +361,7 @@ export function walk(dt) {
     season = winterOn();
     settle();
   }
-  if (G.view != "play") return;
+  if (!worldRuns()) return;
   stepPlayground(dt);
   stepKids(dt, (o) => wanted(o, daylight));
   for (let o of G.people) {

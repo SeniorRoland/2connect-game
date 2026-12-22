@@ -15,6 +15,8 @@ export const cv = document.querySelector("#hud"),
   boxTypes = ["Kötődoboz"],
   $ = (id) => document.getElementById(id);
 G.g = undefined;
+// Halad-e a település élete (forgalom, járókelők): játékban és a bevezetőben.
+export const worldRuns = () => G.view == "play" || G.view == "intro";
 G.sel = undefined;
 G.view = undefined;
 G.start = undefined;

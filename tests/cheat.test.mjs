@@ -363,7 +363,77 @@ test("rejtett: a játékosnak szóló szövegekben nem szerepel", () => {
   ])
     assert.doesNotMatch(
       readFileSync(new URL("../" + file, import.meta.url), "utf8"),
-      /gtmr2026|rejtett kód/i,
+      /gtmr2026|dezs[oő]|rejtett kód/i,
       file,
     );
+});
+
+const dezso = await import("../src/dezso.js");
+const game = () => {
+  const { playMs, ...g } = G.g;
+  return JSON.stringify([g, G.hand, G.start]);
+};
+
+test("Dezső: tíz másodpercig a tervtérkép, a játék nem változik", () => {
+  for (const text of ["DEZSO", "dezső"]) {
+    level("normal");
+    const before = game();
+    type(text);
+    assert.equal(G.view, "map");
+    assert.ok(G.dezso);
+    assert.equal(ui.hidden, true);
+    const from = G.dezso.from;
+    dezso.stepDezso(from + dezso.DEZSO_MS - 1);
+    assert.equal(G.view, "map");
+    dezso.stepDezso(from + dezso.DEZSO_MS);
+    assert.equal(G.view, "play");
+    assert.equal(G.dezso, null);
+    assert.ok(!G.planLayer);
+    assert.equal(game(), before);
+    assert.ok(!G.g.won && !G.g.recorded);
+  }
+});
+
+test("Dezső: a gépelés közbeni E művelete visszavonódik, a korábbi munka marad", () => {
+  level();
+  G.g.boxes -= 1; // korábbi munka
+  const before = game();
+  type("de");
+  G.g.stock[0] -= 3; // amit az E felengedése végzett
+  G.g.edges.push({ a: HUB, b: "O1", id: 999, k: 0 });
+  G.start = "O1";
+  G.hand = "Kábel 1";
+  type("zso");
+  assert.equal(game(), before);
+  dezso.stepDezso(Infinity);
+});
+
+test("Dezső: a térkép bezárása előbb elküldi; hibás sorozatra nem jön", () => {
+  level();
+  type("dezs");
+  press("Escape");
+  type("o");
+  assert.ok(!G.dezso);
+  globalThis.onkeydown({ key: "Escape", preventDefault() {} }); // az O menüje
+  type("dezso");
+  assert.ok(G.dezso);
+  press("m");
+  dezso.stepDezso(performance.now());
+  assert.equal(G.dezso, null);
+  assert.equal(G.view, "play");
+});
+
+test("Dezső: a szövege a hálózat állapotához illik, és mindig bocsánatot kér", () => {
+  level();
+  assert.equal(dezso.sorryKind(G.g, G.active), "empty");
+  G.g.edges.push({ a: HUB, b: "O1", id: 999, k: 0 });
+  assert.equal(dezso.sorryKind(G.g, G.active), "wrong");
+  assert.equal(dezso.sorryKind(G.g, new Set(homes().map((n) => n.id))), "won");
+  for (const [kind, lines] of Object.entries(dezso.SORRY)) {
+    assert.equal(lines.length, 4);
+    for (const l of lines)
+      assert.match(l, /elnézést|bocs|sajnál|ne haragudjon|szégyell/i, l);
+    assert.equal(dezso.sorryLine(kind, 0), lines[0]);
+    assert.equal(dezso.sorryLine(kind, 9999), lines[3]);
+  }
 });
