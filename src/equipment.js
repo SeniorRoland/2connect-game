@@ -22,6 +22,7 @@ import { itemIcon, slotGroups, slotLabel, slotOfHand } from "./slots.js";
 import { cargoLabels, cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
 import { markWork } from "./characters.js";
+import { markSeen, measured, ticketPath } from "./ticket.js";
 
 export function panel(title, body, head = "") {
   closePanelView();
@@ -501,6 +502,7 @@ export function useKey() {
 export function inspect(n) {
   G.sel = n.id;
   G.view = "node";
+  markSeen(n.id); // nyitott hibajegynél innentől ismert a jele
   const lit = G.active.has(G.sel),
     trayIcon =
       n.box && n.t != "H"
@@ -641,6 +643,19 @@ const withAttrs = (html, attrs) => html.replace("<button", "<button " + attrs);
 // A kábel végpontjának neve: a központ szóval, egyébként a pont azonosítója.
 const endName = (id) => (id == HUB ? "központ" : id);
 export const cableDirection = (e) => endName(e.a) + " → " + endName(e.b);
+// Nyitott hibajegynél a kábelen mért jel, eltérésnél a hiba előtti is.
+function measureText(e, n) {
+  if (!G.g.ticket || e.bad) return ""; // a szakadt kábelt a sor már jelzi
+  const { now, before } = measured(e, n.id);
+  return (
+    "<br>" +
+    now +
+    " szálon jel" +
+    (now == before
+      ? ""
+      : '<span class="drop">, a hiba előtt ' + before + " szálon</span>")
+  );
+}
 // A ponton levő kábelek: típusikon, név, irány, javítás és törlés ikon.
 // (Csak a játék által adott azonosítók és számok; felhasználói adat nincs.)
 function cableListHtml(n) {
@@ -666,6 +681,7 @@ function cableListHtml(n) {
           " <small>" +
           (e.b == n.id ? "bejövő" : "kimenő") +
           (e.bad ? " · szakadt" : "") +
+          measureText(e, n) +
           "</small></span>" +
           (e.bad ? btn("Szakadás javítása", "repair", e.id) : "") +
           withAttrs(
@@ -748,9 +764,40 @@ export function inspectSel() {
   if (n) inspect(n);
   else hide();
 }
+// Nyitott hibajegynél a jelút csak azt mutatja, amit a játékos már tudhat.
+function ticketPathHtml(n) {
+  const { hops, text } = ticketPath(n);
+  return (
+    '<div class="signal-path"><h3>Jelút a központtól</h3><ol>' +
+    hops
+      .map(
+        (h) =>
+          "<li" +
+          (h.bad ? ' class="bad"' : "") +
+          ">K" +
+          h.e.id +
+          " · " +
+          h.e.a +
+          " → " +
+          h.e.b +
+          " · " +
+          (h.bad
+            ? "szakadt"
+            : h.live == null
+              ? "?"
+              : h.live + " / " + h.total + " szálon jel") +
+          "</li>",
+      )
+      .join("") +
+    "</ol>" +
+    (text ? '<p class="stop">' + text + "</p>" : "") +
+    "</div>"
+  );
+}
 // A ház jelútja: szakaszonként az élő szálak, és ahol a jel megakad.
 // (Csak a játék által adott azonosítók és számok; felhasználói adat nincs.)
 function signalPathHtml(n) {
+  if (G.g.ticket) return ticketPathHtml(n);
   const { hops, stop } = signalPath(n);
   return (
     '<div class="signal-path"><h3>Jelút a központtól</h3><ol>' +

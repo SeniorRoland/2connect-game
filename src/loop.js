@@ -1,3 +1,4 @@
+import { addTicketTime, signalHidden } from "./ticket.js";
 import { stepIntro } from "./intro.js";
 import { stepDezso } from "./dezso.js";
 import { damp, updateCamera } from "./camera.js";
@@ -197,7 +198,10 @@ export function frame(time) {
     return;
   }
   document.querySelector("header").hidden = false;
-  if (G.view == "play") addPlayTime(G.g, raw);
+  if (G.view == "play") {
+    addPlayTime(G.g, raw);
+    addTicketTime(G.g, raw);
+  }
   c.font = "bold 13px system-ui";
   c.textAlign = "center";
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
@@ -292,7 +296,11 @@ export function frame(time) {
     " ház</b>　" +
     (G.g.progress?.xp || 0) +
     " XP" +
-    (G.shortage ? '　<b class="warn">Kevés az anyag – Tipp (J)</b>' : "") +
+    (G.g.ticket
+      ? '　<b class="warn">Hibajegy: ' + G.g.ticket.house + " · Tipp (J)</b>"
+      : G.shortage
+        ? '　<b class="warn">Kevés az anyag – Tipp (J)</b>'
+        : "") +
     (G.view == "map"
       ? ""
       : '<small class="hand">' +
@@ -353,8 +361,10 @@ export function frame(time) {
   foot.hidden = !footHtml;
   renderLegend(
     G.view == "map" && ui.hidden,
-    !!(G.g.won || G.dezso),
+    // hibajegynél a terv jelei csak bekapcsolt réteggel: rövidebb lista
+    !!((G.g.won && (!G.g.ticket || G.planLayer)) || G.dezso),
     !!run?.limit,
+    signalHidden(),
   );
   renderHelp(
     {
@@ -368,6 +378,7 @@ export function frame(time) {
       nearVan: dist(G.me, G.van) < VAN.board,
       won: !!G.g.won,
       shortage: !!G.shortage,
+      ticket: !!G.g.ticket,
       fsSupported: fullscreenSupported(),
       fullscreen: G.fullscreen,
       escLocked: G.escLocked,

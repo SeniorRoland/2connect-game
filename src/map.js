@@ -3,18 +3,22 @@ import { c } from "./state.js";
 import { lotFacing, mapHalf, roadHalf, roads, shoulderHalf } from "./town.js";
 import { BUILDING_FOOTPRINT, LAYOUT } from "./layout.js";
 import { isNewTown, wallSegments } from "./terrain.js";
-import {
-  cableReach,
-  cableRun,
-  fib,
-  houseLabel,
-  incoming,
-  node,
-} from "./network.js";
+import { cableReach, cableRun, houseLabel, node } from "./network.js";
+import { cableLook, nodeLook } from "./ticket.js";
 
 // A térkép színei (a rajz és a jelmagyarázat közös forrása).
-export const NODE = { live: "#04785d", dark: "#344960", bad: "#c73541" },
-  CABLE = { live: "#00a46e", dark: "#d69a16", bad: "#f12035" },
+export const NODE = {
+    live: "#04785d",
+    dark: "#344960",
+    bad: "#c73541",
+    unknown: "#6d737a",
+  },
+  CABLE = {
+    live: "#00a46e",
+    dark: "#d69a16",
+    bad: "#f12035",
+    unknown: "#6d737a",
+  },
   ME = "#066aff",
   VAN_LABEL = "#93552c",
   FAR_AWAY = "#8b9097",
@@ -25,13 +29,8 @@ const labelColor = (n) => {
   const reach = cableReach(n);
   return reach && !reach.ok ? FAR_AWAY : color(n);
 };
-export function color(n) {
-  return incoming(n).some((e) => e.bad)
-    ? NODE.bad
-    : G.active.has(n.id)
-      ? NODE.live
-      : NODE.dark;
-}
+// Nyitott hibajegynél a hiba helye, nehezebb szinten a jel is rejtett (ticket.js).
+export const color = (n) => NODE[nodeLook(n)];
 // Az alsó sáv térképnézetben: csak a használható billentyűk.
 export const mapFoot = (won) => [
   ...(won ? [["R", "Referenciaterv"]] : []),
@@ -40,7 +39,7 @@ export const mapFoot = (won) => [
 const CABLE_NAMES = ["1×1", "1×4", "2×6", "4×6"];
 // Jelmagyarázat: {swatch, color, mark?, text}; swatch: head (alcím), label
 // (színes címke a jellel), line (kábel), dash (tervkábel), box, arrow.
-export function mapLegend(won, limited = false) {
+export function mapLegend(won, limited = false, hidden = false) {
   const head = (text) => ({ swatch: "head", color: "", text });
   return [
     head("Pontok"),
@@ -51,10 +50,22 @@ export function mapLegend(won, limited = false) {
     { swatch: "label", color: NODE.live, text: "van jel (aktív)" },
     { swatch: "label", color: NODE.dark, text: "nincs jel" },
     { swatch: "label", color: NODE.bad, text: "hibás bekötés" },
+    ...(hidden
+      ? [
+          {
+            swatch: "label",
+            color: NODE.unknown,
+            text: "még nem vizsgáltad meg",
+          },
+        ]
+      : []),
     head("Kábelek"),
     { swatch: "line", color: CABLE.live, text: "jelet visz" },
     { swatch: "line", color: CABLE.dark, text: "nincs rajta jel" },
     { swatch: "line", color: CABLE.bad, text: "szakadás" },
+    ...(hidden
+      ? [{ swatch: "line", color: CABLE.unknown, text: "a jele nem ismert" }]
+      : []),
     { swatch: "arrow", color: ME, text: "a szerelő" },
     { swatch: "label", color: VAN_LABEL, text: "a szerelőautó (Autó)" },
     ...(limited
@@ -86,14 +97,14 @@ export function setupLegend() {
   document.body.append(legend);
 }
 // Képkockánként: csak térképnézetben látszik, és csak változáskor épül újra.
-export function renderLegend(visible, won, limited = false) {
+export function renderLegend(visible, won, limited = false, hidden = false) {
   if (!legend) return;
   legend.hidden = !visible;
-  const key = visible + "" + won + limited;
+  const key = visible + "" + won + limited + hidden;
   if (!visible || key == legendKey) return;
   legendKey = key;
   legend.replaceChildren();
-  for (const e of mapLegend(won, limited)) {
+  for (const e of mapLegend(won, limited, hidden)) {
     const row = document.createElement(e.swatch == "head" ? "h3" : "div");
     if (e.swatch != "head") {
       const sw = document.createElement("span");
@@ -294,11 +305,7 @@ export function map() {
     c.beginPath();
     c.moveTo(X(a.x), Y(a.y));
     c.lineTo(X(b.x), Y(b.y));
-    c.strokeStyle = e.bad
-      ? CABLE.bad
-      : fib(e).some((f) => G.live.has(f))
-        ? CABLE.live
-        : CABLE.dark;
+    c.strokeStyle = CABLE[cableLook(e)];
     c.lineWidth = 5;
     c.stroke();
   }

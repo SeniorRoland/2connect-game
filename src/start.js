@@ -62,11 +62,14 @@ export function bestByLevel(list) {
   return best;
 }
 
-// A „Folytatás” kártya adatai; kész (won) vagy értelmezhetetlen mentésnél null.
+// A „Folytatás” kártya adatai; értelmezhetetlen mentésnél null. A kész (won)
+// pálya is folytatható: hibajegyekkel vagy továbbépítéssel.
 export function resumeInfo(saved, active = 0) {
   const g = saved?.g;
-  if (!g || g.won || !Array.isArray(g.nodes)) return null;
+  if (!g || !Array.isArray(g.nodes)) return null;
+  if (g.won && !g.nodes.some((n) => n.t == "H")) return null;
   return {
+    ...(g.won ? { won: true, ticket: g.ticket?.house || null } : {}),
     town: g.town || "",
     level: g.difficulty || null,
     active,
@@ -195,9 +198,9 @@ export function loadSaved(json) {
   }
 }
 
-// A folytatható (nem kész) játék összegzése, vagy null.
+// A folytatható játék összegzése, vagy null.
 export function currentResume() {
-  if (!G.g || G.g.won) return null;
+  if (!G.g) return null;
   const active = G.g.nodes.filter(
     (n) => n.t == "H" && G.active?.has(n.id),
   ).length;
@@ -332,7 +335,13 @@ export function startHtml(
             resume.total +
             " ház · " +
             resume.xp +
-            " XP</span>",
+            " XP" +
+            (resume.ticket
+              ? " · hibajegy: " + escapeHtml(resume.ticket)
+              : resume.won
+                ? " · kész pálya"
+                : "") +
+            "</span>",
           "resumeGame",
         ) +
         "</div>"
@@ -384,7 +393,8 @@ export function startScreen() {
 export function startGame(level, confirmed = false) {
   if (!LEVELS[level]) return;
   const resume = G.view == "start" ? currentResume() : null;
-  if (resume && confirmed !== true)
+  // kész pálya csak nyitott hibajeggyel számít félbehagyottnak
+  if (resume && (!resume.won || resume.ticket) && confirmed !== true)
     return showStart(confirmHtml(level, resume));
   freshLevel(level);
   G.g.playMs = 0;

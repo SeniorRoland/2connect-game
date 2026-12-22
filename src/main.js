@@ -16,7 +16,8 @@ import { setupRadial } from "./radial.js";
 import * as stateModule from "./state.js";
 import * as townModule from "./town.js";
 import * as plannerModule from "./planner.js";
-import { winPanel } from "./menu.js";
+import { ticketDonePanel, winPanel } from "./menu.js";
+import * as ticketModule from "./ticket.js";
 import * as networkModule from "./network.js";
 import * as runtimeModule from "./runtime.js";
 import * as scene3dModule from "./scene3d.js";
@@ -110,6 +111,10 @@ G.onWin = () => {
   save();
   setTimeout(winPanel, 0);
 };
+G.onTicketDone = (t) => {
+  save();
+  setTimeout(() => ticketDonePanel(t), 0);
+};
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
 winterModule.setupWinter();
 setupStart(setupActions);
@@ -196,6 +201,7 @@ window.__game = Object.assign(
   cheatModule,
   introModule,
   dezsoModule,
+  ticketModule,
   spanModule,
   { layoutModule, terrainModule, propsModule },
 );

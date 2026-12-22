@@ -48,7 +48,7 @@ import {
   trayUndo,
   trayView,
 } from "./tray.js";
-import { hintPanel, menu } from "./menu.js";
+import { hintPanel, menu, requestTicket } from "./menu.js";
 import { guide } from "./guide.js";
 import { setVolume } from "./audio.js";
 import { setTheme } from "./winter.js";
@@ -107,6 +107,7 @@ export const actions = {
   // az ikonsor gombja kapcsol: nyitott útmutatót bezár
   guide: () => (G.view == "guide" ? hide() : guide()),
   showHint: hintPanel,
+  requestTicket,
   showPlanMap() {
     hide();
     G.planLayer = true;
