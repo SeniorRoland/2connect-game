@@ -3084,10 +3084,10 @@ try {
     key("f", false);
     await wait(50);
     out.enter = ride;
-    // Kiszállás a fal mellett: a bal oldal a felső szinten lenne, ezért a
-    // jobb oldalon száll ki, az 1-es szinten.
-    stage({ x: 13.5, y: -4.75 }, { ride: true, angle: Math.PI });
-    Object.assign(van, me, { a: Math.PI });
+    // Kiszállás a fal mellett: a kormány oldala a felső szinten lenne, ezért
+    // a túloldalon száll ki, az 1-es szinten.
+    stage({ x: 13.5, y: -4.75 }, { ride: true, angle: 0 });
+    Object.assign(van, me, { a: 0 });
     key("f", true);
     key("f", false);
     await wait(50);
