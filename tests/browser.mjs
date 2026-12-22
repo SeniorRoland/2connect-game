@@ -268,6 +268,10 @@ try {
       levels: 3,
       resume: false,
     });
+    assert.equal(
+      await startPage.title(),
+      "GTMR – Gigabites Türelmet Megkövetelő Rendszer",
+    );
     // a szintgomb felirata rámutatva és billentyűvel kijelölve is jól olvasható
     const contrastOf = () =>
       startPage.evaluate(() => {
@@ -318,6 +322,11 @@ try {
     assert.deepEqual(
       { ...started, town: undefined },
       { level: "normal", hidden: true, saved: true, mode: 1, town: undefined },
+    );
+    assert.equal(
+      await startPage.textContent("header strong"),
+      "GTMR",
+      "a fejlécben is az új név áll",
     );
     // újratöltve a félbehagyott játék folytatható
     await startPage.reload();

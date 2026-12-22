@@ -1,5 +1,5 @@
 import { zoomStep } from "./camera.js";
-// 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
+// GTMR – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "@fontsource/patrick-hand/latin.css";
 import "@fontsource/patrick-hand/latin-ext.css";
 import "./style.css";
@@ -9,6 +9,7 @@ import { cv, ui } from "./state.js";
 import { save, world3 } from "./runtime.js";
 import { loadSaved, recordWin, setupStart, startScreen } from "./start.js";
 import * as startModule from "./start.js";
+import * as nameModule from "./name.js";
 import * as radialModule from "./radial.js";
 import { setupRadial } from "./radial.js";
 
@@ -179,6 +180,7 @@ window.__game = Object.assign(
   propsModule,
   playgroundModule,
   startModule,
+  nameModule,
   radialModule,
   { layoutModule, terrainModule, propsModule },
 );

@@ -36,7 +36,7 @@ const OUT = "public/images",
       name: "start-summer",
       theme: "off",
       clock: [2026, 6, 15, 9, 30],
-      // a szán helyett a 2Connect furgon a kép közepén
+      // a szán helyett a GTMR furgon a kép közepén
       van: { x: 1.8, y: -3, a: Math.PI / 2 },
     },
   ];
