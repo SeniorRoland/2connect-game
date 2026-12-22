@@ -93,6 +93,11 @@ export const actions = {
     G.chosen = "";
     tray();
   },
+  askCutNear(id) {
+    if (!G.near) return;
+    G.sel = G.near.id;
+    askCut(id);
+  },
   askUnboxNear() {
     if (!G.near) return;
     G.sel = G.near.id;

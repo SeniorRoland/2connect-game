@@ -55,7 +55,7 @@ export function helpEntries(s) {
     out.push(["I", "inventori, más elem kézbe vétele"]);
     out.push([
       "E nyomva",
-      "gyorsmenü: kábel, doboz vagy a pont funkciói; WASD vagy egér, E vagy kattintás választ",
+      "gyorsmenü: egérrel vagy A/D körbe, W kifelé az elem funkcióihoz, az E elengedése választ",
     ]);
     if (iso && !s.hand)
       out.push(["Kattintás", "alapakció (az alsó sáv mutatja, mit csinál)"]);
