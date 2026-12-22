@@ -3300,11 +3300,13 @@ try {
     Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
     populationMap = null;
     walk(0);
+    // távoli nézetben minden járókelő figurája a helyén van (kiválogatás nélkül)
+    const zoom = { scale, mode };
+    Object.assign(G, { scale: 30, mode: 2 });
     updateCharacters(0.016);
+    Object.assign(G, zoom);
     out.people = people
-      .filter(
-        (p) => !p.kind && !p.hidden && window.__game.near(p.x, p.y, 0.8, 20),
-      )
+      .filter((p) => !p.kind && !p.hidden)
       .map(
         (p) =>
           figures.people[p.fig].root.parent.position.z -
