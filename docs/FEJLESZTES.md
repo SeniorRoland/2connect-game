@@ -68,6 +68,10 @@ A téli ruha tesztje a tests/winterwear.test.mjs (a test egyik figurán sem lóg
 - Eltűnt jel esetén vizsgáld a konzolban a `__game.node('O2')`, `__game.incoming(__game.node('O2'))`, `__game.G.g.edges`, `__game.G.live` és `__game.G.active` értékeit. A dist fájl szerkesztése helyett javítsd a megfelelő src fájlt.
 - Teljesítményproblémánál mérd a frame és scene futását a böngésző Performance lapján. A terep és a HUD jelenleg minden képkockában újraépül.
 
+## Elvégzendő javítások
+
+- [ ] Időnként elbukó szökőkút-teszt: a `tests/winter.test.mjs` „szökőkút: télen víz és csepp nélkül…” tesztje véletlenszerű vízcseppekre épül, ezért változatlan kódon is elbukik néha (egy mérésben 12 futásból 2-szer). Legyen determinisztikus, például rögzített véletlennel. Addig egy ilyen bukásnál futtasd újra a tesztet, mielőtt a kódban keresnéd a hibát.
+
 ## Javasolt sorrend a további fejlesztéshez
 
 1. Verziózott mentés, export és import. A régi field3 érték betöltését és hibás bemenetnél az eredeti állás megőrzését teszteld.
