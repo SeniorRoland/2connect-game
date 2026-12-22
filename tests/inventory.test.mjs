@@ -107,6 +107,47 @@ test("I: az inventorit be is zárja, a raktárképernyőről oda vált", () => {
   actions.hide();
 });
 
+test("számbillentyűk: 1–4 kábel, 5 kötődoboz, 0 üres kéz", () => {
+  setup();
+  setupKeyboard();
+  actions.hide();
+  G.ride = false;
+  G.mode = 2;
+  const key = (k, more) =>
+      window.onkeydown({ key: k, repeat: false, preventDefault() {}, ...more }),
+    hand = (k) => (key(k), G.hand);
+  equip("none", 0);
+  assert.equal(hand("1"), "Kábel 1×1");
+  assert.equal(hand("2"), "Kábel 1×4");
+  // ami nincs nálad, nem kerül kézbe, a korábbi marad
+  assert.equal(hand("3"), "Kábel 1×4");
+  assert.match(G.notice, /nincs az inventoriban/);
+  assert.equal(hand("4"), "Kábel 4×6");
+  assert.equal(hand("5"), "Doboz");
+  // a 0 a nagyítást már nem állítja, azt a Z teszi
+  G.scaleWant = 3;
+  assert.equal(hand("0"), "");
+  assert.equal(G.scaleWant, 3);
+  key("z");
+  assert.notEqual(G.scaleWant, 3);
+  // elkezdett kábelnél, autóban és nyitott panelnél nem cserél
+  G.start = "KP";
+  assert.equal(hand("5"), "");
+  G.start = null;
+  G.ride = true;
+  assert.equal(hand("5"), "");
+  G.ride = false;
+  showCarried();
+  assert.equal(hand("5"), "");
+  // az inventori slotja mutatja a számot, az osztóé nem
+  assert.match(
+    ui.innerHTML,
+    /data-code="KD"[^]*?<kbd class="slot-key">5<\/kbd>/,
+  );
+  assert.equal(ui.innerHTML.match(/slot-key/g).length, 5);
+  actions.hide();
+});
+
 test("pontképernyő: az inventori kábelei és doboza ikonos slotként, szöveges gomb nélkül", async () => {
   setup();
   G.hand = "";

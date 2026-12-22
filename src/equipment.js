@@ -276,13 +276,14 @@ export function showCarried() {
       groupsHtml("carried", (s) =>
         slotHtml(s, "carried", {
           inHand: s.code == inHand,
+          extra: keyOf(s) ? '<kbd class="slot-key">' + keyOf(s) + "</kbd>" : "",
           click:
             s.count && s.kind != "splitter"
               ? ["equipSlot", s.kind, s.i]
               : ["selectSlot", s.code],
         }),
       ) +
-      btn("Kéz kiürítése", "equip", "none", 0),
+      btn("Kéz kiürítése · 0", "equip", "none", 0),
   );
   ui.classList?.add("compact");
 }
@@ -326,6 +327,20 @@ export function cancelCable() {
   hide();
   say("Kábellehelyezés megszakítva; a kábel az inventoriban maradt.");
 }
+// Számbillentyűk: mit vesznek kézbe (keyboard.js); az inventori slotja is
+// mutatja a számát.
+export const HAND_KEYS = {
+  1: ["cable", 0],
+  2: ["cable", 1],
+  3: ["cable", 2],
+  4: ["cable", 3],
+  5: ["box", 0],
+  0: ["none", 0],
+};
+const keyOf = (s) =>
+  Object.keys(HAND_KEYS).find(
+    (k) => HAND_KEYS[k][0] == s.kind && HAND_KEYS[k][1] == s.i,
+  );
 export function equip(kind, i) {
   if (G.start) return say("Előbb fejezd be vagy vond vissza a kábelt.");
   ensureInventory();

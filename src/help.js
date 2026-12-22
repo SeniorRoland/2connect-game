@@ -53,6 +53,8 @@ export function helpEntries(s) {
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
     out.push(["I", "inventori, más elem kézbe vétele"]);
+    if (!s.start)
+      out.push(["1 2 3 4 · 5 · 0", "kábeltípusok · kötődoboz · üres kéz"]);
     out.push([
       "E nyomva",
       "gyorsmenü: egérrel vagy A/D körbe, W kifelé az elem funkcióihoz, az E elengedése választ",
@@ -66,7 +68,7 @@ export function helpEntries(s) {
       ["← →", "negyed fordulat"],
       ["Középső gombbal húzva", "szabad forgatás"],
       ["Bal gombbal húzva", "körülnézés"],
-      ["Görgő · + − 0", "nagyítás"],
+      ["Görgő · + − Z", "nagyítás, Z: alaphelyzet"],
     );
   else
     out.push(

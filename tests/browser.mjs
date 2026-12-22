@@ -1314,13 +1314,13 @@ try {
   });
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.evaluate(() => turn), 0);
-  // nagyítás: + − 0
+  // nagyítás: + − Z
   await page.keyboard.press("+");
   close(await page.evaluate(() => scaleWant), 1.87);
   await page.keyboard.press("-");
   await page.keyboard.press("-");
   close(await page.evaluate(() => scaleWant), 2.23);
-  await page.keyboard.press("0");
+  await page.keyboard.press("z");
   assert.equal(await page.evaluate(() => scaleWant), 2.05);
   // körülnézés bal gombbal: a szerelő képe a kézzel mozog, nincs egérrögzítés
   await page.waitForTimeout(1200);
