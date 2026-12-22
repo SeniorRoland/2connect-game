@@ -300,7 +300,7 @@ export function renderTutor(dt) {
     way.querySelector("span").textContent =
       (step.at == "van" ? "autó" : step.at) +
       " · " +
-      metres(dist(G.me, p)) +
+      Math.round(metres(dist(G.me, p))) +
       " m";
   }
 }
