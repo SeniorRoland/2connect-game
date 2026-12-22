@@ -21,6 +21,7 @@ import * as runtimeModule from "./runtime.js";
 import * as scene3dModule from "./scene3d.js";
 import * as sceneryModule from "./scenery.js";
 import * as sleighModule from "./sleigh.js";
+import * as winterwearModule from "./winterwear.js";
 import * as populationModule from "./population.js";
 import * as movementModule from "./movement.js";
 import * as vehiclePhysicsModule from "./vehicle-physics.js";
@@ -131,6 +132,7 @@ window.__game = Object.assign(
   scene3dModule,
   sceneryModule,
   sleighModule,
+  winterwearModule,
   populationModule,
   movementModule,
   vehiclePhysicsModule,

@@ -14,6 +14,12 @@ const { exitPoint } = await import("../src/keyboard.js");
 const { nearRear } = await import("../src/equipment.js");
 const C = await import("../src/collide.js");
 const { VAN } = await import("../src/van.js");
+const { vehicle, steeringPivot, updateVehicle } = await import(
+  "../src/vehicle.js"
+);
+const { levelAt } = await import("../src/terrain.js");
+const { LAYOUT } = await import("../src/layout.js");
+const THREE = await import("three");
 
 // Szabad úttest az új településen (a vancollide teszt egyenes útja).
 const SPOT = { x: -2, y: -1.54 };
@@ -83,13 +89,102 @@ test("kiszállás után a szerelő szabadon mozog minden irányba", () => {
   assert.ok(exit, "nincs kiszállási pont");
   assert.ok(C.vanDistance(exit.x, exit.y) > C.WALK_VAN_CLEAR);
   Object.assign(G, { ride: false, me: exit });
-  // a bal oldalon szállt ki: el tud menni oldalra, előre és hátra
-  for (const dir of [Math.PI / 2, 0, Math.PI]) {
+  // a kormány oldalán (−y) szállt ki: el tud menni oldalra, előre és hátra
+  for (const dir of [-Math.PI / 2, 0, Math.PI]) {
     G.me = { ...exit };
     const p0 = { ...G.me };
     walk(dir, 30);
     assert.ok(Math.hypot(G.me.x - p0.x, G.me.y - p0.y) > 0.25, `irány ${dir}`);
   }
+});
+
+// A kiszállás oldala a kormányhoz képest: a kormány világbeli helye a
+// modellből (a rajz y tengelye tükrözött: three y = −világ y). Pozitív, ha a
+// `p` pont a kocsi hossztengelyének ugyanazon az oldalán van.
+function wheelSide(p) {
+  updateVehicle(false);
+  vehicle.updateMatrixWorld(true);
+  const w = steeringPivot.getWorldPosition(new THREE.Vector3()),
+    side = (x, y) =>
+      -(x - G.van.x) * Math.sin(G.van.a) + (y - G.van.y) * Math.cos(G.van.a);
+  assert.ok(Math.abs(side(w.x, -w.y)) > 0.03, "a kormány nem középen van");
+  return Math.sign(side(w.x, -w.y)) * side(p.x, p.y);
+}
+const ANGLES = [0, 0.7, Math.PI / 2, 2.5, Math.PI, -2, -Math.PI / 2];
+function drive(a) {
+  stage(SPOT, a);
+  G.traffic = [];
+  Object.assign(G, { ride: true, angle: a, me: { ...SPOT } });
+}
+
+test("kiszállás: szabad helyen mindig a kormány oldalán", () => {
+  for (const a of ANGLES) {
+    drive(a);
+    const exit = exitPoint();
+    assert.ok(exit, "nincs kiszállási pont: " + a);
+    assert.ok(wheelSide(exit) > VAN.half[1], "nem a kormány oldala: " + a);
+    assert.ok(C.vanDistance(exit.x, exit.y) > C.WALK_VAN_CLEAR);
+  }
+});
+
+test("kiszállás: ha a kormány oldala foglalt, a túloldalon", () => {
+  for (const a of ANGLES) {
+    drive(a);
+    const spot = exitPoint(),
+      // fa, oszlop vagy közlekedő autó a vezetőajtónál
+      blockers = {
+        fa: () => G.g.trees.push([spot.x, spot.y, 0.8, 1]),
+        oszlop: () => G.g.nodes.push({ id: "X", t: "O", ...spot }),
+        autó: () => (G.traffic = [{ ...spot, a }]),
+      };
+    for (const [name, block] of Object.entries(blockers)) {
+      drive(a);
+      block();
+      const exit = exitPoint();
+      assert.ok(exit, `${name}, ${a}: nincs kiszállási pont`);
+      assert.ok(
+        wheelSide(exit) < -VAN.half[1],
+        `${name}: nem a túloldal, ${a}`,
+      );
+    }
+  }
+});
+
+test("kiszállás: fal és ház mellett is a szabad oldalon", () => {
+  // támfal: a felső szint nem érhető el a kocsiból
+  const wall = { x: 13.5, y: -4.75 };
+  for (const [a, driver] of [
+    [Math.PI, true], // a kormány oldala az alsó szint felé néz
+    [0, false], // a kormány oldalán a fal
+  ]) {
+    drive(a);
+    Object.assign(G, { me: { ...wall }, van: { ...wall, a } });
+    const exit = exitPoint();
+    assert.ok(exit);
+    assert.equal(levelAt(exit.x, exit.y), levelAt(wall.x, wall.y));
+    assert.equal(wheelSide(exit) > 0, driver, "irány " + a);
+  }
+  // ház: a fal mellett állva, mindkét menetirányban
+  const lot = LAYOUT.lots.findIndex((l) => l.kind == "house"),
+    b = town.lotFacing(lot),
+    { x, y } = LAYOUT.lots[lot];
+  let d = 0;
+  while (
+    town.lotDistance(lot, x + d * Math.cos(b), y + d * Math.sin(b)) <
+    VAN.half[1] + 0.05
+  )
+    d += 0.01;
+  const by = { x: x + d * Math.cos(b), y: y + d * Math.sin(b) };
+  const sides = [1, -1].map((s) => {
+    const a = b + (s * Math.PI) / 2;
+    drive(a);
+    Object.assign(G, { me: { ...by }, van: { ...by, a } });
+    const exit = exitPoint();
+    assert.ok(exit);
+    assert.ok(town.solidDistance(exit.x, exit.y) > 0.1, "a házban szállt ki");
+    return wheelSide(exit) > 0;
+  });
+  assert.deepEqual(sides.sort(), [false, true]);
 });
 
 test("a furgonba szorult szerelő kijöhet, de beljebb nem mehet", () => {

@@ -10,6 +10,7 @@ import { onOtherRoad, pedGreen, untilGreen, zebraAt } from "./signals.js";
 import { dayLight, clockNow } from "./daytime.js";
 import { PROP_FOOTPRINT, WINTER_PROPS } from "./layout.js";
 import { winterOn } from "./winter.js";
+import { winterColors } from "./winterwear.js";
 import {
   freshPlayground,
   playgroundProp,
@@ -537,6 +538,14 @@ export function animal(m0, h, step, t, k, light, s = 1) {
     k,
   );
 }
+// A kockás tartalék figura sálja és bojtos sapkája; u a test közepe, top a
+// fejtető magassága.
+function cubeWinterwear(m, { scarf, hat }, u, top) {
+  m(u, 0, top - 0.1, 0.05, 0.054, 0.022, scarf);
+  m(u + 0.052, 0.022, top - 0.155, 0.006, 0.012, 0.06, scarf);
+  m(u, 0, top - 0.022, 0.053, 0.056, 0.04, hat);
+  m(u, 0, top + 0.018, 0.014, 0.014, 0.022, 0xf6f3ee);
+}
 export function life(t) {
   for (let [i, o] of G.people.entries()) {
     if (o.hidden) continue;
@@ -558,18 +567,23 @@ export function life(t) {
     if (!kind && o.sit) {
       // ülő kockás figura (csak sikertelen modellbetöltésnél)
       if (!G.figuresFailed) continue;
-      const shirt = [0xd84350, 0x697ada][i % 2];
+      const wear = winterOn() && winterColors(i),
+        shirt = wear ? wear.coat : [0xd84350, 0x697ada][i % 2];
       for (let s of [-1, 1]) {
         m(0.05, 0.031 * s, 0.085, 0.05, 0.024, 0.024, 0x314769);
         m(0.1, 0.031 * s, 0.0, 0.024, 0.024, 0.09, 0x314769);
       }
       m(-0.01, 0, 0.1, 0.04, 0.057, 0.118, shirt);
       m(-0.01, 0, 0.22, 0.041, 0.046, 0.081, 0xf4bf91);
+      if (wear) cubeWinterwear(m, wear, -0.01, 0.301);
       continue;
     }
     if (!kind) {
       if (!G.figuresFailed) continue;
-      let shirt = [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],
+      const wear = winterOn() && winterColors(i);
+      let shirt = wear
+          ? wear.coat
+          : [0xd84350, 0x697ada, 0xffb536, 0x07a695][i % 4],
         skin = [0xf4bf91, 0xc98d68, 0x9c6a4d, 0xe7b08c][i % 4],
         hair = [0x543b32, 0x292c33, 0x71533c, 0x342b28][i % 4];
       for (let s of [-1, 1]) {
@@ -585,6 +599,11 @@ export function life(t) {
       m(-0.006, 0, 0.309, 0.047, 0.05, 0.035, hair);
       m(-0.039, 0, 0.27, 0.008, 0.046, 0.043, hair);
       m(0.046, 0, 0.262, 0.008, 0.015, 0.009, 0xa26452);
+      if (wear) {
+        // a kabát a csípő alá ér
+        m(0, 0, 0.1, 0.05, 0.061, 0.147, wear.coat);
+        cubeWinterwear(m, wear, 0, 0.33);
+      }
     } else
       animal(
         m,
