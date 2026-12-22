@@ -156,6 +156,8 @@ export const mapScale = () =>
   isNewTown()
     ? Math.min(G.W / (2 * mapHalf + 1), (G.H - 160) / (2 * mapHalf))
     : Math.min(G.W / 12, (G.H - 160) / 11);
+// A pálya bal széle a képernyőn.
+export const mapLeft = () => G.W / 2 - mapHalf * mapScale();
 // Az új településen rövid házfelirat: "H6" vagy "H6 · 20" (a lakásszám a házpanelen).
 const shortLabel = (n) =>
   n.t == "H" && n.apartments > 1 ? n.id + " · " + n.apartments : n.id;
