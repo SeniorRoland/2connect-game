@@ -67,7 +67,7 @@ export function guideSections() {
           items: [
             "Az " +
               sizes.map((n) => "1:" + n).join(", ") +
-              " osztó a bemenetére kötött szál jelét minden kimenetén kiadja. A PLC és az FBT egyformán működik.",
+              " osztó a bemenetére kötött szál jelét minden kimenetén kiadja.",
             "Egy ponton legfeljebb két osztó követheti egymást; a következő ponton újra oszthatsz.",
             "A kimeneteit is kösd be: egyenként, vagy a kimenet menüjében a Szabad kimenetek sorban paranccsal.",
           ],

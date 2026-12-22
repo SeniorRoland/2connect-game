@@ -43,7 +43,7 @@ function obey(step) {
         else G.g.boxes = 0;
       }
     sizes.forEach((_, i) => {
-      G.g.carried.splitters[0][i] += G.g.split[i];
+      G.g.carried.splitters[i] += G.g.split[i];
       G.g.split[i] = 0;
     });
     return;

@@ -81,7 +81,6 @@ test("készlet elég a teljes bekötéshez, és nem kevesebb a mainál", () => {
   assert.ok(G.g.boxes >= 24);
   [14, 10, 6].forEach((min, i) => {
     assert.ok(G.g.split[i] >= min);
-    assert.ok(G.g.splitFBT[i] >= min);
   });
   assert.deepEqual(G.g.carried.cables, [0, 0, 0, 0]);
   assert.deepEqual(G.g.bag, [0, 0, 0]);
@@ -256,7 +255,7 @@ test("a készlet a terv + tartalék", () => {
     t.cables.forEach((p, k) => check(G.g.stock[k], p, "kábel " + k));
     check(G.g.boxes, t.boxes, "doboz");
     t.split.forEach((p, i) => check(G.g.split[i], p, "osztó " + sizes[i]));
-    assert.deepEqual(G.g.splitFBT, [spare, spare, spare], level + " FBT");
+    assert.ok(!("splitFBT" in G.g), "egyfajta osztó van");
   }
 });
 

@@ -184,7 +184,7 @@ export function trayLayout({
       };
       out.splitters.push({
         id: s.id,
-        label: `${s.tech || "PLC"} 1:${s.size}`,
+        label: `1:${s.size}`,
         size: s.size,
         x0: x + 0.025,
         x1: x + PORT_DX - 0.025,

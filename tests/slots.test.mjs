@@ -11,46 +11,42 @@ const g = {
   stock: [3, 0, 2, 1],
   boxes: 4,
   split: [1, 0, 2],
-  splitFBT: [0, 5, 0],
   carried: {
     cables: [0, 2, 0, 0],
     boxes: [1],
-    splitters: [
-      [0, 1, 0],
-      [0, 0, 3],
-    ],
+    splitters: [0, 1, 3],
   },
 };
 
 test("minden tárgytípusnak egy slot, a raktérben és az inventoriban is", () => {
   for (const side of ["stock", "carried"]) {
     const slots = slotList(g, side);
-    assert.equal(slots.length, 4 + 1 + 6, side);
+    assert.equal(slots.length, 4 + 1 + 3, side);
     assert.equal(new Set(slots.map((s) => s.code)).size, slots.length);
   }
   const stock = slotList(g, "stock");
   assert.deepEqual(
     stock.map((s) => s.count),
-    [3, 0, 2, 1, 4, 1, 0, 2, 0, 5, 0],
+    [3, 0, 2, 1, 4, 1, 0, 2],
   );
   const carried = slotList(g, "carried");
   assert.deepEqual(
     carried.map((s) => s.count),
-    [0, 2, 0, 0, 1, 0, 1, 0, 0, 0, 3],
+    [0, 2, 0, 0, 1, 0, 1, 3],
   );
 });
 
 test("a slot azonosítója és típusa szövegként", () => {
   const s = slotList(g, "carried");
   assert.deepEqual(
-    [s[1], s[4], s[10]].map(({ code, type }) => [code, type]),
+    [s[1], s[4], s[7]].map(({ code, type }) => [code, type]),
     [
       ["1×4", "Kábel"],
       ["KD", "Kötődoboz"],
-      ["FBT 1:8", "Osztó"],
+      ["1:8", "Osztó"],
     ],
   );
-  assert.deepEqual([s[10].kind, s[10].i, s[10].tech], ["splitter", 2, 1]);
+  assert.deepEqual([s[7].kind, s[7].i], ["splitter", 2]);
 });
 
 test("szűrés egy tárolóra (FPS-ben a célzott polc)", () => {
@@ -66,10 +62,7 @@ test("minden tárgynak saját rajza van; az osztó kimenetei látszanak", () => 
   assert.equal(new Set(icons).size, icons.length, "különböző rajzok");
   for (const icon of icons) assert.match(icon, /^<svg [^>]*aria-hidden="true"/);
   const outputs = (s) => (itemIcon(s).match(/class="out"/g) || []).length;
-  assert.deepEqual(
-    slotList(g, "stock", "splitter").map(outputs),
-    [2, 4, 8, 2, 4, 8],
-  );
+  assert.deepEqual(slotList(g, "stock", "splitter").map(outputs), [2, 4, 8]);
 });
 
 test("a kézben levő eszköz slotja", () => {

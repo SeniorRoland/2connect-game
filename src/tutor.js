@@ -172,8 +172,7 @@ export function tutorStep() {
     next = planned(n.id)[n.sp.length];
   if (next) {
     const i = sizes.indexOf(next.size);
-    if (!c.splitters?.some((s) => s[i]))
-      return pack("1:" + next.size + " osztó");
+    if (!c.splitters?.[i]) return pack("1:" + next.size + " osztó");
   }
   if (G.view != "tray" || G.sel != n.id)
     return say(

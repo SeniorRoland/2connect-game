@@ -376,7 +376,7 @@ export function applyPlan(g, plan) {
       addSplitter = (size) => {
         n.sp.push(size);
         const sid = "S" + n.sp.length;
-        n.splitters[n.sp.length - 1] = { id: sid, tech: "PLC", size };
+        n.splitters[n.sp.length - 1] = { id: sid, size };
         return sid;
       };
     let next = 0;
@@ -494,20 +494,11 @@ export function completionNeeds(g) {
 export function available(g) {
   const c = g.carried || {},
     cables = c.cables || [0, 0, 0, 0],
-    bags = c.splitters || [
-      [0, 0, 0],
-      [0, 0, 0],
-    ];
+    splitters = c.splitters || [0, 0, 0];
   return {
     cables: [0, 1, 2, 3].map((k) => (g.stock?.[k] || 0) + (cables[k] || 0)),
     boxes: (g.boxes || 0) + (c.boxes?.[0] || 0),
-    split: [0, 1, 2].map(
-      (i) =>
-        (g.split?.[i] || 0) +
-        (g.splitFBT?.[i] || 0) +
-        (bags[0]?.[i] || 0) +
-        (bags[1]?.[i] || 0),
-    ),
+    split: [0, 1, 2].map((i) => (g.split?.[i] || 0) + (splitters[i] || 0)),
   };
 }
 // A beépített anyag: kábelek típusonként, kötődobozok, osztók méretenként.

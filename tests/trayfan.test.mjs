@@ -40,15 +40,11 @@ function setup({ k = 2, apartments, sp = [8] } = {}) {
     ],
     stock: [0, 0, 0, 0],
     split: [0, 0, 0],
-    splitFBT: [0, 0, 0],
     boxes: 0,
     carried: {
       cables: [0, 0, 0, 0],
       boxes: [0],
-      splitters: [
-        [0, 0, 0],
-        [0, 0, 0],
-      ],
+      splitters: [0, 0, 0],
     },
   };
   Object.assign(G, { sel: "A1", chosen: "", trayChosenSide: "", view: "tray" });

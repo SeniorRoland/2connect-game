@@ -2,7 +2,7 @@ import { G } from "./state.js";
 import { HUB } from "./ids.js";
 import { rearZone } from "./van.js";
 import { aimGap } from "./aim.js";
-import { boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
+import { boxTypes, sizes, types, ui } from "./state.js";
 import {
   apartmentCount,
   cableReach,
@@ -44,18 +44,28 @@ export function panel(title, body, head = "") {
     "</div>" +
     body;
 }
+// A korábbi mentésekben kétféle (PLC, FBT) osztó volt: a két készlet darabjai
+// összeadódnak, a beépített osztók típusa elmarad.
+export function mergeSplitters(g) {
+  const add = (to, from) => to.map((n, i) => n + (from?.[i] || 0));
+  if (g.splitFBT) g.split = add(g.split, g.splitFBT);
+  delete g.splitFBT;
+  if (Array.isArray(g.carried?.splitters[0]))
+    g.carried.splitters = add(...g.carried.splitters);
+  for (const n of g.nodes || [])
+    for (const s of n.splitters || []) delete s?.tech;
+}
 export function ensureInventory() {
+  mergeSplitters(G.g);
   if (!G.g.carried) {
     G.g.carried = {
       cables: types.map(() => 0),
       boxes: boxTypes.map(() => 0),
-      splitters: splitterTypes.map(() => sizes.map(() => 0)),
+      splitters: sizes.map((s, i) => G.g.bag?.[i] || 0),
     };
     if (G.hand == "Doboz") G.g.carried.boxes[0]++;
     else if (G.hand && types[G.g.tool]) G.g.carried.cables[G.g.tool]++;
-    sizes.forEach((s, i) => (G.g.carried.splitters[0][i] = G.g.bag?.[i] || 0));
   }
-  if (!G.g.splitFBT) G.g.splitFBT = [14, 10, 6];
 }
 const REAR_AIM = 0.8; // rad, kb. 45°: a raktér tárolói is ebbe esnek
 export function nearRear() {
@@ -81,7 +91,7 @@ export function openCargo() {
 }
 // A tárolók az irány szerint: [honnan, hová] tömbök és az index; a kötődoboz a
 // raktérben egyetlen szám (g.boxes), ezért azt a moveItem külön kezeli.
-function moveItem(kind, i, tech, direction, all) {
+function moveItem(kind, i, direction, all) {
   const g = G.g,
     take = (have) => (all ? have : Math.min(1, have));
   if (kind == "box") {
@@ -90,8 +100,8 @@ function moveItem(kind, i, tech, direction, all) {
     g.carried.boxes[0] += n * direction;
     return n;
   }
-  const stock = kind == "cable" ? g.stock : tech == 0 ? g.split : g.splitFBT,
-    carried = kind == "cable" ? g.carried.cables : g.carried.splitters[tech],
+  const stock = kind == "cable" ? g.stock : g.split,
+    carried = kind == "cable" ? g.carried.cables : g.carried.splitters,
     n = take((direction == 1 ? stock : carried)[i] || 0);
   stock[i] -= n * direction;
   carried[i] += n * direction;
@@ -115,15 +125,15 @@ function packed() {
 }
 // Egy darab áthelyezése (direction: 1 felvesz, −1 visszatesz); Shifttel
 // kattintva (`e` a kattintás eseménye) az adott elem teljes készlete.
-export function transfer(kind, i, tech, direction, e) {
+export function transfer(kind, i, direction, e) {
   if (!canPack()) return;
   ensureInventory();
   const known =
     (kind == "cable" && types[i]) ||
     (kind == "box" && i == 0) ||
-    (kind == "splitter" && sizes[i] && splitterTypes[tech]);
+    (kind == "splitter" && sizes[i]);
   if (!known) return say("Ismeretlen felszerelés.");
-  if (!moveItem(kind, i, tech, direction, !!e?.shiftKey))
+  if (!moveItem(kind, i, direction, !!e?.shiftKey))
     return say("Nincs áthelyezhető felszerelés.");
   packed();
 }
@@ -133,7 +143,7 @@ export function transferAll(direction) {
   ensureInventory();
   let moved = 0;
   for (const s of slotGroups(G.g, "stock").flatMap((group) => group.slots))
-    moved += moveItem(s.kind, s.i, s.tech, direction, true);
+    moved += moveItem(s.kind, s.i, direction, true);
   if (!moved) return say("Nincs áthelyezhető felszerelés.");
   packed();
 }
@@ -155,7 +165,7 @@ function slotHtml(
     '" data-code="' +
     s.code +
     "\" data-move='" +
-    attrJson([s.kind, s.i, s.tech]) +
+    attrJson([s.kind, s.i]) +
     "' data-from=\"" +
     from +
     '"' +
@@ -225,7 +235,7 @@ export function inventory(section = G.cargoSection) {
       side,
       (s) =>
         slotHtml(s, side, {
-          click: s.count ? ["transfer", s.kind, s.i, s.tech, direction] : null,
+          click: s.count ? ["transfer", s.kind, s.i, direction] : null,
           extra: s.count
             ? btn(
                 '<span aria-hidden="true">' +
@@ -236,7 +246,6 @@ export function inventory(section = G.cargoSection) {
                 "transfer",
                 s.kind,
                 s.i,
-                s.tech,
                 direction,
               )
             : "",
@@ -319,8 +328,8 @@ export function equipSlot(kind, i) {
 // Húzás a raktérpanelen: a slot a másik oszlopba ejtve átkerül.
 export function dropSlot(move, from, to) {
   if (!move || from == to) return;
-  const [kind, i, tech] = move;
-  transfer(kind, i, tech, to == "carried" ? 1 : -1);
+  const [kind, i] = move;
+  transfer(kind, i, to == "carried" ? 1 : -1);
 }
 export function cancelCable() {
   if (!G.start) return;
@@ -360,7 +369,7 @@ export function take(i) {
   if (i == -1) return equip("none", 0);
   let kind = i == 4 ? "box" : "cable",
     index = i == 4 ? 0 : i;
-  transfer(kind, index, 0, 1);
+  transfer(kind, index, 1);
   equip(kind, index);
 }
 export function act() {
