@@ -90,7 +90,7 @@ A `GTMR2026` működése:
 
 ## Elvégzendő javítások
 
-- [ ] Időnként elbukó szökőkút-teszt: a `tests/winter.test.mjs` „szökőkút: télen víz és csepp nélkül…” tesztje véletlenszerű vízcseppekre épül, ezért változatlan kódon is elbukik néha (egy mérésben 12 futásból 2-szer). Legyen determinisztikus, például rögzített véletlennel. Addig egy ilyen bukásnál futtasd újra a tesztet, mielőtt a kódban keresnéd a hibát.
+Jelenleg nincs nyitott tétel.
 
 ## Javasolt sorrend a további fejlesztéshez
 
