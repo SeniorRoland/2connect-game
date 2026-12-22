@@ -110,6 +110,9 @@ export function switchView() {
 export function toggleMap() {
   if (G.view != "play" && G.view != "map") return;
   G.view = G.view == "map" ? "play" : "map";
+  // a tervező mód a térképpel együtt ér véget
+  G.draftOn = false;
+  G.draftFrom = null;
   G.keys = {};
   if (G.view == "play") resume();
 }

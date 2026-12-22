@@ -50,6 +50,12 @@ import {
 } from "./tray.js";
 import { hintPanel, menu, requestTicket } from "./menu.js";
 import { guide } from "./guide.js";
+import {
+  clearDraft,
+  planSplitter,
+  setDraftType,
+  toggleDraft,
+} from "./draftui.js";
 import { startTutor, stopTutor } from "./tutor.js";
 import { setVolume } from "./audio.js";
 import { setTheme } from "./winter.js";
@@ -121,6 +127,10 @@ export const actions = {
     hide();
   },
   requestTicket,
+  toggleDraft,
+  setDraftType,
+  planSplitter,
+  clearDraft,
   downloadSave,
   pickSave,
   confirmImport,

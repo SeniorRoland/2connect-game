@@ -13,7 +13,15 @@ const STORE = "2connect-help";
 export function helpEntries(s) {
   if (s.view == "map")
     return [
-      ...(s.won ? [["R", "referenciaterv be / ki"]] : []),
+      ["P", s.planning ? "tervezés vége" : "saját terv rajzolása"],
+      ...(s.planning
+        ? [
+            ["Kattintás", "pont: kijelölés, új szakasz · vonal: törlés"],
+            ["1 2 3 4", "a tervezett kábel típusa"],
+          ]
+        : s.won
+          ? [["R", "referenciaterv be / ki"]]
+          : []),
       ["M", "vissza"],
       ["H", "súgó elrejtése"],
     ];

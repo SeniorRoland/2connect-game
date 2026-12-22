@@ -16,6 +16,7 @@ import {
   useKey,
 } from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
+import { draftKey } from "./draftui.js";
 import { hintPanel, menu, ticketTip } from "./menu.js";
 import { guide } from "./guide.js";
 import { toggleHelp } from "./help.js";
@@ -131,8 +132,9 @@ function onKeyDown(e) {
     toggleMap();
     return;
   }
+  if (G.view == "map" && !e.ctrlKey && draftKey(k)) return;
   // győzelem után a térképen az R a referenciaterv-réteget kapcsolja
-  if (k == "r" && G.view == "map" && G.g.won) {
+  if (k == "r" && G.view == "map" && G.g.won && !G.draftOn) {
     G.planLayer = !G.planLayer;
     return;
   }
