@@ -84,6 +84,10 @@ import * as printsModule from "./prints.js";
 import * as snowfallModule from "./snowfall.js";
 import { setupAudio } from "./audio.js";
 import * as cheatModule from "./cheat.js";
+import * as introModule from "./intro.js";
+import * as dezsoModule from "./dezso.js";
+import { setupIntro } from "./intro.js";
+import { setupDezso } from "./dezso.js";
 
 startRenderer();
 setupStreetLights(world3);
@@ -109,6 +113,8 @@ G.onWin = () => {
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
 winterModule.setupWinter();
 setupStart(setupActions);
+setupIntro();
+setupDezso();
 if (!loaded || !G.g.won) startScreen();
 cv.onwheel = (e) => {
   if (G.mode == 2) zoomStep(Math.sign(e.deltaY));
@@ -188,6 +194,8 @@ window.__game = Object.assign(
   nameModule,
   radialModule,
   cheatModule,
+  introModule,
+  dezsoModule,
   spanModule,
   { layoutModule, terrainModule, propsModule },
 );

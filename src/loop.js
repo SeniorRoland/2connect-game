@@ -1,3 +1,5 @@
+import { stepIntro } from "./intro.js";
+import { stepDezso } from "./dezso.js";
 import { damp, updateCamera } from "./camera.js";
 import { keyIcon } from "./keyicons.js";
 import { VAN } from "./van.js";
@@ -202,6 +204,7 @@ export function frame(time) {
   // Shift: futás (gyalog, mindkét nézetben)
   let rate = walkTarget(G.keys);
   if (G.view != "play" || G.ride || G.mode == 1) G.walkSpeed = 0;
+  if (G.view == "intro") stepIntro(dt);
   if (G.view == "play") {
     let forward = +!!G.keys.w - +!!G.keys.s,
       side = +!!G.keys.d - +!!G.keys.a;
@@ -255,6 +258,7 @@ export function frame(time) {
   audioTick(dt);
   updateCharacters(dt);
   if (G.mode == 2) G.look = updateCamera(dt, G.ride ? G.van : G.me);
+  stepDezso(time);
   if (G.view == "map") map();
   else scene();
   guide();
@@ -347,7 +351,11 @@ export function frame(time) {
   const footShown = footHtml.replace(/　(?! )/g, "&nbsp;&nbsp;");
   if (foot.innerHTML != footShown) foot.innerHTML = footShown;
   foot.hidden = !footHtml;
-  renderLegend(G.view == "map" && ui.hidden, !!G.g.won, !!run?.limit);
+  renderLegend(
+    G.view == "map" && ui.hidden,
+    !!(G.g.won || G.dezso),
+    !!run?.limit,
+  );
   renderHelp(
     {
       view: G.view,

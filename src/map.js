@@ -302,7 +302,7 @@ export function map() {
     c.lineWidth = 5;
     c.stroke();
   }
-  if (G.planLayer && G.g.won && G.g.plan) drawPlan(X, Y);
+  if (((G.planLayer && G.g.won) || G.dezso) && G.g.plan) drawPlan(X, Y);
   // húzás közben a légkábel hatóköre a kezdőpont körül
   const run = cableRun();
   if (run?.limit) {

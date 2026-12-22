@@ -1,4 +1,5 @@
-// Rejtett kód: a begépelt CODE a referenciaterv szerint megépíti a pályát.
+// Rejtett kódok: az egyik a referenciaterv szerint megépíti a pályát, a másik
+// Dezsőt hívja (dezso.js), aki tíz másodpercre megmutatja a tervet.
 // A keyboard.js-től független figyelő, így a gyorsbillentyűk változatlanok;
 // ami gépelés közben megnyílt, azt a kód végén a finish zárja be.
 import { G, sizes, splitterTypes } from "./state.js";
@@ -8,8 +9,9 @@ import { ensureInventory } from "./equipment.js";
 import { applyPlan, ensurePlan, usedTotals } from "./planner.js";
 import { traySplitterCounts } from "./tray.js";
 import { cancelE, closeRadial } from "./radial.js";
+import { showDezso } from "./dezso.js";
 
-const CODE = "gtmr2026",
+const LONGEST = 8, // a leghosszabb kód
   MODIFIERS = ["Shift", "CapsLock", "NumLock"],
   // a csúszka, a jelölőnégyzet és a gomb nem szövegmező
   NOT_TEXT = ["range", "checkbox", "radio", "button", "submit"];
@@ -24,7 +26,7 @@ function typed(buffer, e) {
   if (e.repeat || inTextField(e.target) || MODIFIERS.includes(e.key))
     return buffer;
   if (e.ctrlKey || e.altKey || e.metaKey || e.key?.length != 1) return "";
-  return (buffer + e.key.toLowerCase()).slice(-CODE.length);
+  return (buffer + e.key.toLowerCase().replace("ő", "o")).slice(-LONGEST);
 }
 
 const homesLit = () =>
@@ -92,13 +94,49 @@ function finish() {
   save();
 }
 
+// Dezső kódjában az E felengedéskor játékműveletet végezne (kábelt húz, dobozt
+// szerel). Ezért a D utáni E lenyomásakor készül egy másolat, és ha a kód
+// végére a játék megváltozott, az áll vissza. Csak a megkezdett kód számít.
+let before = null;
+const snapshot = () => ({
+  g: structuredClone(G.g),
+  hand: G.hand,
+  start: G.start,
+  door: G.doorOpen,
+  owner: G.g,
+});
+const content = (g) => JSON.stringify({ ...g, playMs: 0 });
+function restore() {
+  const old = before;
+  before = null;
+  if (!old || old.owner !== G.g || (G.g.won && !old.g.won)) return;
+  Object.assign(G, { hand: old.hand, start: old.start, doorOpen: old.door });
+  if (content(old.g) == content(G.g)) return;
+  const { playMs } = G.g;
+  for (const k of Object.keys(G.g)) delete G.g[k];
+  Object.assign(G.g, old.g);
+  if (playMs != null) G.g.playMs = playMs;
+  trace();
+}
+function dezso() {
+  cancelE();
+  closeRadial();
+  restore();
+  showDezso();
+  save();
+}
+const CODES = { gtmr2026: finish, dezso };
+
 export function setupCheat() {
   let buffer = "";
   addEventListener("keydown", (e) => {
-    if (G.view == "start" || !G.g) return (buffer = "");
+    if (G.view == "start" || G.view == "intro" || !G.g) return (buffer = "");
     buffer = typed(buffer, e);
-    if (buffer != CODE) return;
+    if (e.key.toLowerCase() == "e" && !e.repeat && buffer.endsWith("de"))
+      before = snapshot();
+    const code = Object.keys(CODES).find((k) => buffer.endsWith(k));
+    if (!code) return;
     buffer = "";
-    finish();
+    CODES[code]();
   });
 }

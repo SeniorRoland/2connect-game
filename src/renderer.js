@@ -432,6 +432,7 @@ export function hidesLabel(x, y, d, w) {
 }
 export function tag(n, h, s, bg, showNear = false) {
   if (testHooks.tag) return testHooks.tag(...arguments);
+  if (G.view == "intro") return; // a bevezetőben nincsenek feliratok
   let [x, y, d, w] = G.project(n.x, n.y, h);
   if (w < 0.1 || d > w || (!showNear && G.mode == 2 && hidesLabel(x, y, d, w)))
     return;

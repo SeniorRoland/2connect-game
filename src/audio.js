@@ -4,7 +4,7 @@
 // billentyű) után enged hangot: a hangkörnyezet az elsőnél indul. N némít;
 // a hangerő a menüben állítható; mindkettőt a böngésző megjegyzi
 // (localStorage "2connect.hang", a field3 mentéstől külön).
-import { G } from "./state.js";
+import { G, worldRuns } from "./state.js";
 import { dist } from "./runtime.js";
 import { fountains } from "./ambient.js";
 import { sleighAt } from "./sleigh.js";
@@ -298,6 +298,12 @@ export function audioTick(dt) {
     else if (e.type == "caw") {
       const gain = 0.16 * distanceGain(dist(e, here), 9);
       if (gain > 0.002) crowCall(ctx, master, noiseBuffer, gain);
+    } else if (e.type == "beep")
+      // tolatásjelző
+      tone(1180, 1180, 0.24, 0.05 * distanceGain(dist(e, here), 8));
+    else if (e.type == "door") {
+      burst(260, 0.09, 0.3, 0, "lowpass");
+      burst(170, 0.12, 0.4, 0.75, "lowpass");
     } else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
   // a télapó szánjának csengője, amíg a település fölött repül
   const sleigh = winterOn() && sleighAt(performance.now() / 1000);
@@ -353,7 +359,7 @@ export function audioTick(dt) {
   );
   if (car) other.osc.frequency.setTargetAtTime(50 + car.speed * 45, t, 0.2);
   // léptek: gyalog, haladás közben, futáskor sűrűbben
-  const walking = !G.ride && G.view == "play" && G.phase > 0;
+  const walking = !G.ride && worldRuns() && G.phase > 0;
   if (walking && (stepClock -= dt) <= 0) {
     stepClock = G.keys?.shift ? 0.28 : 0.42;
     burst(700 + Math.random() * 300, 0.06, 0.18, 0, "lowpass");

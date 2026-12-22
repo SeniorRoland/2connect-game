@@ -2,7 +2,7 @@
 // körül, csobogó víz. Mellékhatás nélkül: a lépést a loop, a rajzot a
 // renderer képkockája hívja; a hangokat G.soundEvents eseményként adja át
 // az audio.js-nek.
-import { G } from "./state.js";
+import { G, worldRuns } from "./state.js";
 import { LAYOUT } from "./layout.js";
 import {
   mapHalf,
@@ -459,7 +459,7 @@ export function stepFountains(dt) {
 export function stepAmbient(dt) {
   if (ambientMap !== G.g) resetAmbient();
   syncCrows();
-  if (G.view != "play") return;
+  if (!worldRuns()) return;
   stepSignals(dt);
   stepTraffic(dt);
   stepBirds(dt);

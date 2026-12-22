@@ -70,7 +70,7 @@ Győzelemkor a játék egyszer elmenti az eredményt: dátum, szint, település
 
 ## Nehézség, győzelem és tipp
 
-Új játékot a kezdőképernyőn három szinten indíthatsz.
+Új játékot a kezdőképernyőn három szinten indíthatsz. Minden új játék rövid (kb. 15 másodperces) bevezetővel kezdődik: a szerelőautó megérkezik, betolat a központ elé, a szerelő kiszáll, és a hátsó ajtónál innen indul a játék. A bevezetőt Szóközzel, Enterrel, Esckel vagy kattintással kihagyhatod; folytatott játéknál nincs bevezető.
 
 | Szint  | Előfizetők                                                   | Tartalék a referenciaterven felül | Légkábel legfeljebb |
 | ------ | ------------------------------------------------------------ | --------------------------------- | ------------------- |
