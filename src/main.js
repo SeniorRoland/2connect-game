@@ -81,6 +81,7 @@ import * as winterModule from "./winter.js";
 import * as printsModule from "./prints.js";
 import * as snowfallModule from "./snowfall.js";
 import { setupAudio } from "./audio.js";
+import * as cheatModule from "./cheat.js";
 
 startRenderer();
 setupStreetLights(world3);
@@ -117,6 +118,7 @@ setupLegend();
 toolbarModule.setupToolbar(setupActions);
 setupAudio();
 setupKeyboard();
+cheatModule.setupCheat(); // a setupKeyboard után: a gyorsbillentyű fut előbb
 setupPointer();
 setupFullscreen();
 setupLoop();
@@ -182,6 +184,7 @@ window.__game = Object.assign(
   startModule,
   nameModule,
   radialModule,
+  cheatModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

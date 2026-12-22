@@ -1,7 +1,8 @@
 // Referenciaterv: jó, de nem bizonyítottan optimális bekötési terv a pálya
 // összes házához. Költsége az XP-képlettel azonos (network.js
 // awardConnections): kábel hossz × típussúly, doboz 0,8, osztó 0,6 + 0,2 ×
-// kimenetszám. Tiszta logika (DOM nélkül), a G.g-t nem módosítja.
+// kimenetszám. Tiszta logika (DOM nélkül), a G.g-t nem módosítja; a kapott
+// pályát csak az applyPlan építi át.
 import { HUB } from "./ids.js";
 import { G, types, sizes } from "./state.js";
 import { apartmentCount, fib } from "./network.js";
@@ -281,33 +282,34 @@ export function planReference(g) {
   return toPlan(byId, parent);
 }
 
-// A terv megépítése a pálya mélymásolatán: kábelek, dobozok, osztók és
-// szálkötések, ahogyan a játékos építené. Az eredeti `g` érintetlen marad.
-export function buildPlan(g, plan) {
-  const g2 = structuredClone(g),
-    byId = new Map(g2.nodes.map((n) => [n.id, n]));
-  g2.edges = [];
-  g2.serial = 0;
-  g2.boxSerial = 0;
-  for (const n of g2.nodes) {
+// A terv megépítése a pálya mélymásolatán; az eredeti `g` érintetlen marad.
+export const buildPlan = (g, plan) => applyPlan(structuredClone(g), plan);
+// A meglévő hálózat helyére a terv épül, helyben: kábelek, dobozok, osztók és
+// szálkötések, ahogyan a játékos építené. A készletet nem módosítja.
+export function applyPlan(g, plan) {
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  g.edges = [];
+  g.serial = 0;
+  g.boxSerial = 0;
+  for (const n of g.nodes) {
     Object.assign(n, { links: [], sp: [], splitters: [], box: false });
     delete n.boxType;
     delete n.boxId;
   }
   const edgeTo = new Map();
   for (const { a, b, k } of plan.edges) {
-    const e = { a, b, id: ++g2.serial, k };
-    g2.edges.push(e);
+    const e = { a, b, id: ++g.serial, k };
+    g.edges.push(e);
     edgeTo.set(b, e);
   }
   const box = (n, type) =>
     Object.assign(n, {
       box: true,
       boxType: type,
-      boxId: "P" + ++g2.boxSerial,
+      boxId: "P" + ++g.boxSerial,
     });
   for (const id of plan.boxes) box(byId.get(id), "Kötődoboz");
-  for (const n of g2.nodes)
+  for (const n of g.nodes)
     if (n.t == "H" && edgeTo.has(n.id)) box(n, "Lakáselosztó");
   for (const id of plan.boxes) {
     const n = byId.get(id),
@@ -346,7 +348,7 @@ export function buildPlan(g, plan) {
       }
     });
   }
-  return g2;
+  return g;
 }
 
 // Betöltéskor: a terv nélküli (régi) mentés referenciatervet kap; a készlet,
