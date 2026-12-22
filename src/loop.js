@@ -1,3 +1,5 @@
+import { draftEmpty } from "./draft.js";
+import { renderDraft } from "./draftui.js";
 import { renderTutor } from "./tutor.js";
 import { addTicketTime, signalHidden } from "./ticket.js";
 import { stepIntro } from "./intro.js";
@@ -29,7 +31,7 @@ import { map, mapFoot, renderLegend } from "./map.js";
 import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { vanAllows, vanCorners, walkVanAllows } from "./collide.js";
-import { cableRun } from "./network.js";
+import { node, cableRun } from "./network.js";
 import { metres, metresUp } from "./span.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
@@ -345,7 +347,7 @@ export function frame(time) {
       if (fpsPlay && locked) items.push(["Esc", "Kurzor"]);
     }
   }
-  if (G.view == "map") items.push(...mapFoot(!!G.g.won));
+  if (G.view == "map") items.push(...mapFoot(!!G.g.won, !!G.draftOn));
   const footHtml = items
       .map(
         ([k, label]) =>
@@ -363,11 +365,16 @@ export function frame(time) {
   renderLegend(
     G.view == "map" && ui.hidden,
     // hibajegynél a terv jelei csak bekapcsolt réteggel: rövidebb lista
-    !!((G.g.won && (!G.g.ticket || G.planLayer)) || G.dezso),
-    !!run?.limit,
+    !!((G.g.won && !G.draftOn && (!G.g.ticket || G.planLayer)) || G.dezso),
+    !!(G.draftOn
+      ? G.draftFrom && G.g.span && node(G.draftFrom).t != "A"
+      : run?.limit),
     signalHidden(),
+    !G.dezso && !G.planLayer && !draftEmpty(),
+    !!G.draftOn,
   );
   renderTutor(raw);
+  renderDraft();
   renderHelp(
     {
       view: G.view,
@@ -379,6 +386,7 @@ export function frame(time) {
       nearRear: nearRear(),
       nearVan: dist(G.me, G.van) < VAN.board,
       won: !!G.g.won,
+      planning: !!G.draftOn,
       shortage: !!G.shortage,
       ticket: !!G.g.ticket,
       fsSupported: fullscreenSupported(),

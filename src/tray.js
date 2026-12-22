@@ -1,3 +1,4 @@
+import { dropSplitter } from "./draft.js";
 import { G } from "./state.js";
 import { isFiber, isSplitter } from "./ids.js";
 import { $, sizes, splitterTypes, types, ui } from "./state.js";
@@ -1258,6 +1259,7 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
   traySnapshot(n);
   let size = sizes[bagIndex];
   n.sp.push(size);
+  dropSplitter(n.id, size); // a saját térképes tervből
   n.splitters ||= [];
   n.splitters[n.sp.length - 1] = {
     id: "S" + n.sp.length,

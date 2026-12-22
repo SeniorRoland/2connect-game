@@ -23,7 +23,7 @@ export function guideSections() {
         "Kábelt a KP-tól oszlopig vagy aknáig húzol: E az egyik, E a másik végnél. Minden pontba egy kábel érkezhet, és csak a KP-ból vagy már betáplált pontból indulhat új. A légkábel hossza szintenként korlátos (44, 33 vagy 22 m), aknából vagy aknába bármilyen hosszú lehet.",
         "Az oszlopra vagy aknára kötődobozt szerelsz, a kötéstálcában (T) összekötöd a szálakat, osztót is tehetsz (1:2, 1:4 vagy 1:8, legfeljebb kettőt egymás után).",
         "A házhoz legalább annyi szálas kábel kell, ahány lakás van benne (N). A kábel 1–N. szála az 1–N. lakásé: a ház csak a megfelelő szálon érkező jellel él.",
-        "Az M térkép mutatja, hol van jel, hol szakadás; a jelöléseit a jobb felső jelmagyarázat magyarázza. Kész pályán az O menüben hibajegyet kérhetsz: keresd meg a jel útján a hibát, és javítsd meg.",
+        "Az M térkép mutatja, hol van jel, hol szakadás; a jelöléseit a jobb felső jelmagyarázat magyarázza. A térképen P-vel előre megrajzolhatod a nyomvonalat, és látod, elég-e hozzá az anyag. Kész pályán az O menüben hibajegyet kérhetsz: keresd meg a jel útján a hibát, és javítsd meg.",
       ],
     },
     {

@@ -2179,3 +2179,78 @@ body:has(#radial:not([hidden])) #tutor {
   font-size: 26px;
   line-height: 1;
 }
+
+/* térképes tervezés: panel a térkép bal alsó sarkában */
+#draft {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: min(270px, calc(100vw - 32px));
+  max-height: calc(100vh - 130px);
+  overflow: auto;
+  font-size: 14px;
+}
+#draft.on {
+  box-sizing: border-box;
+  width: 240px;
+  padding: 8px 10px 10px;
+  color: #e8eef4;
+  border-radius: 12px;
+  background: #102338f0;
+}
+#draft button {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+#draft .draft-row button {
+  padding: 4px 5px;
+  font-size: 13px;
+}
+#draft button[aria-pressed="true"] {
+  outline: 2px solid #ffd23f;
+}
+#draft .draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#draft .draft-head b,
+#draft h3 {
+  color: #ffd23f;
+}
+#draft .draft-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+#draft .draft-row i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+#draft p {
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+#draft h3 {
+  margin: 8px 0 2px;
+  font-size: 14px;
+}
+#draft table {
+  width: 100%;
+  margin-bottom: 6px;
+  border-collapse: collapse;
+}
+#draft td {
+  padding: 1px 4px 1px 0;
+  border: 0;
+}
+#draft .warn td {
+  color: #ffb14a;
+}

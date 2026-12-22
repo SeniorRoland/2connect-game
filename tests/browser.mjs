@@ -1550,7 +1550,7 @@ try {
   });
   assert.ok(legend.shown && legend.right < 40, "jelmagyarázat jobb felül");
   assert.match(legend.text, /központ[\s\S]*szakadás/);
-  assert.match(legend.foot, /^M\s*Vissza$/);
+  assert.match(legend.foot, /^P\s*Tervezés\s*M\s*Vissza$/);
   await page.locator('#tools [data-action="toggleMap"]').click();
   assert.equal(await page.evaluate(() => view), "play");
   // a jelmagyarázat a következő képkockán tűnik el
@@ -4502,6 +4502,120 @@ try {
     await page.close();
   }
   console.log("Első lépések OK");
+  // Térképes tervezés: valódi kattintásokkal az első ház útja, osztóval.
+  {
+    const page = await browser.newPage({
+        viewport: { width: 1100, height: 720 },
+      }),
+      errors = [];
+    page.setDefaultTimeout(10000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.click("#start [data-args='[\"normal\"]']");
+    await page.waitForFunction(() => window.__game.G.view == "intro");
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__game.G.view == "play");
+    await page.keyboard.press("m");
+    await page.click('#draft [data-action="toggleDraft"]');
+    const shot = async (name) =>
+        process.env.SHOTS &&
+        (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` })),
+      at = (id) =>
+        page.evaluate((id) => {
+          const { mapHit, mapPoint, node, G } = window.__game,
+            p = mapPoint(node(id));
+          // a zsúfolt részen a szomszéd felirata takarhat: a saját helye
+          // környékén az első olyan képpont, amely ehhez a ponthoz tartozik
+          for (let r = 0; r < 60; r += 3)
+            for (let a = 0; a < 6.3; a += 0.5) {
+              const x = Math.round(p.x + r * Math.cos(a)),
+                y = Math.round(p.y + r * Math.sin(a));
+              if (
+                mapHit(x, y)?.id == id &&
+                document.elementFromPoint(x, y)?.tagName == "CANVAS"
+              )
+                return { x, y };
+            }
+          return null;
+        }, id),
+      hit = async (id) => {
+        const p = await at(id);
+        assert.ok(p, "nem kattintható: " + id);
+        await page.mouse.click(p.x, p.y);
+      };
+    const route = await page.evaluate(() => {
+      const { G } = window.__game,
+        out = [];
+      let id = G.g.nodes.find((n) => n.t == "H" && (n.apartments || 1) == 1).id;
+      while (id != "KP") {
+        out.unshift(id);
+        id = G.g.plan.edges.find((e) => e.b == id).a;
+      }
+      return out;
+    });
+    await page.waitForTimeout(200);
+    for (const id of ["KP", ...route]) await hit(id);
+    await page.click('#draft [data-action="planSplitter"] >> nth=1');
+    await page.waitForTimeout(150);
+    await shot("terv1");
+    const state = () =>
+      page.evaluate(() => {
+        const d = window.__game.G.g.draft;
+        return d && [d.edges.length, Object.values(d.splitters).flat()];
+      });
+    assert.deepEqual(await state(), [route.length, [4]]);
+    const text = await page.locator("#draft").innerText();
+    assert.match(text, new RegExp("Terved: " + route.length + " szakasz"));
+    assert.match(text, /1:4 osztó/);
+    // a típus billentyűvel, a vonal törlése kattintással
+    await page.keyboard.press("3");
+    await page.waitForTimeout(150);
+    assert.equal(
+      await page.locator('#draft [aria-pressed="true"]').innerText(),
+      "2×6",
+    );
+    const mid = await page.evaluate(() => {
+      const { G, mapPoint, mapHit, node } = window.__game;
+      for (const e of G.g.draft.edges) {
+        const a = mapPoint(node(e.a)),
+          b = mapPoint(node(e.b));
+        for (let t = 0.1; t < 0.9; t += 0.02) {
+          const x = Math.round(a.x + t * (b.x - a.x)),
+            y = Math.round(a.y + t * (b.y - a.y));
+          if (
+            !mapHit(x, y) &&
+            document.elementFromPoint(x, y)?.tagName == "CANVAS"
+          )
+            return { x, y };
+        }
+      }
+    });
+    await page.mouse.click(mid.x, mid.y);
+    assert.equal((await state())[0], route.length - 1);
+    // bezárás után is látszik, a mentésből visszatölt, törlés megerősítéssel
+    await page.keyboard.press("m");
+    await page.keyboard.press("m");
+    await page.waitForTimeout(150);
+    assert.match(
+      await page.locator("#draft").innerText(),
+      new RegExp(route.length - 1 + " szakasz"),
+    );
+    await shot("terv2");
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(localStorage.field3).g.draft.edges.length,
+      ),
+      route.length - 1,
+    );
+    await page.keyboard.press("p");
+    await page.click('#draft [data-action="clearDraft"]');
+    assert.ok(await state());
+    await page.getByText("Biztosan törlöd?").click();
+    assert.equal((await state()) ?? null, null);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Térképes tervezés OK");
 } finally {
   await browser.close();
   await server.close();

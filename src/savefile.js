@@ -115,6 +115,18 @@ function isPlan(p, ids) {
     number(p.cost)
   );
 }
+// A játékos terve (draft.js): egy pontba legfeljebb egy tervezett kábel fut.
+function isDraft(d, ids) {
+  return (
+    isObject(d) &&
+    list(d.edges, 1000, (e) => isObject(e) && isCable(e, ids)) &&
+    new Set(d.edges.map((e) => e.b)).size == d.edges.length &&
+    isObject(d.splitters) &&
+    Object.entries(d.splitters).every(
+      ([id, v]) => ids.has(id) && list(v, 200, (s) => sizes.includes(s)),
+    )
+  );
+}
 const isCable = (e, ids) =>
   ids.has(e.a) && ids.has(e.b) && e.a != e.b && count(e.k, types.length - 1);
 // A field3 tartalma betölthető-e.
@@ -175,6 +187,7 @@ export function checkSave(data) {
       (v) => optional(v, number),
     ) &&
     optional(g.plan, (v) => isPlan(v, ids)) &&
+    optional(g.draft, (v) => isDraft(v, ids)) &&
     optional(g.tutor, (v) => ids.has(v)) &&
     optional(g.ticket, (v) => isTicket(v, ids)) &&
     optional(

@@ -6,10 +6,18 @@ import { installDom } from "./dom-shim.mjs";
 installDom();
 const M = await import("../src/map.js");
 
-test("térkép alsó sáv: csak M, győzelem után R is", () => {
-  assert.deepEqual(M.mapFoot(false), [["M", "Vissza"]]);
+test("térkép alsó sáv: P és M, győzelem után R is", () => {
+  assert.deepEqual(M.mapFoot(false), [
+    ["P", "Tervezés"],
+    ["M", "Vissza"],
+  ]);
   assert.deepEqual(M.mapFoot(true), [
+    ["P", "Tervezés"],
     ["R", "Referenciaterv"],
+    ["M", "Vissza"],
+  ]);
+  assert.deepEqual(M.mapFoot(true, true), [
+    ["P", "Tervezés vége"],
     ["M", "Vissza"],
   ]);
 });
