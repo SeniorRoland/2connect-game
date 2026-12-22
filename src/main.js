@@ -88,6 +88,7 @@ import * as winterModule from "./winter.js";
 import * as printsModule from "./prints.js";
 import * as snowfallModule from "./snowfall.js";
 import { setupAudio } from "./audio.js";
+import * as carlightsModule from "./carlights.js";
 import * as cheatModule from "./cheat.js";
 import * as introModule from "./intro.js";
 import * as dezsoModule from "./dezso.js";
@@ -159,6 +160,7 @@ window.__game = Object.assign(
   movementModule,
   vehiclePhysicsModule,
   vehicleModule,
+  carlightsModule,
   rendererModule,
   mapModule,
   equipmentModule,

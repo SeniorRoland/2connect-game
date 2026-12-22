@@ -6,6 +6,7 @@ import { G } from "./state.js";
 import { fps, world3 } from "./runtime.js";
 import { nearRear } from "./equipment.js";
 import { SHADOW_LAYER } from "./layers.js";
+import { beamMaterial, beamShape, lightCar } from "./carlights.js";
 
 export const vehicle = new THREE.Group(),
   vehicleParts = new THREE.Group(),
@@ -202,8 +203,19 @@ vehicleBox(vehicleParts, 0.457, 0, 0.17, 0.006, 0.22, 0.045, 0x33434b);
 for (let y of [-0.08, -0.04, 0, 0.04, 0.08])
   vehicleBox(vehicleParts, 0.461, y, 0.17, 0.004, 0.022, 0.006, 0xa2adb1);
 export const mirrors = [];
+// Lámpák: saját anyaggal, mert a takaráskor áttetsző furgonnal együtt
+// halványulnak (vehicleMaterials), a többi autó lámpája nem.
+const lampMaterial = (key, color) => {
+  const m = new THREE.MeshLambertMaterial({ color });
+  m.userData.baseOpacity = 1;
+  return (vehicleMaterials[key] = m);
+};
+const HEAD = lampMaterial("headlight", 0xffe6aa),
+  TAIL = lampMaterial("taillight", 0xd93628);
+export const headlights = [],
+  taillights = [];
 for (let s of [-1, 1]) {
-  vehicleBox(
+  const head = vehicleBox(
     vehicleParts,
     0.452,
     s * 0.135,
@@ -213,6 +225,8 @@ for (let s of [-1, 1]) {
     0.035,
     0xffe6aa,
   );
+  head.material = HEAD;
+  headlights.push(head);
   mirrors.push(
     vehicleBox(
       vehicleParts,
@@ -247,9 +261,30 @@ for (let s of [-1, 1]) {
   hinge.position.set(-0.445, s * 0.19, 0);
   vehicleParts.add(hinge);
   vehicleBox(hinge, 0, -s * 0.095, 0.305, 0.025, 0.19, 0.32, 0xe9f0ee);
-  vehicleBox(hinge, -0.016, -s * 0.16, 0.23, 0.01, 0.02, 0.07, 0xd93628);
+  const tail = vehicleBox(
+    hinge,
+    -0.016,
+    -s * 0.02, // a furgon szélén
+    0.23,
+    0.01,
+    0.02,
+    0.07,
+    0xd93628,
+  );
+  tail.material = TAIL;
+  taillights.push(tail);
   vehicleDoors.push({ hinge, sign: s });
 }
+// fénykúp az úton a furgon előtt, csak vezetés közben (a forgalomban is csak
+// a haladó autóknak van)
+const BEAM_D = 0.6;
+export const vanBeam = new THREE.Mesh(
+  beamShape(BEAM_D, 0.17, 0.34),
+  beamMaterial(),
+);
+vanBeam.position.set(0.47 + BEAM_D, 0, 0.025);
+vanBeam.renderOrder = 2;
+vehicle.add(vanBeam);
 // Fényezés a fotó szerint: a fehér oldalon alul a hátsó rész felé emelkedő kék ív, fekete
 // oldalvédő léc, sötét küszöb, a raktér oldalán kék „2Connect” felirat, alatta
 // „türelmet kérünk”. Oldalanként egy vászon-matrica a karosszéria előtt; a front mindkét oldalon elöl van,
@@ -501,6 +536,7 @@ export function updateVehicle(fade) {
   vehicle.rotation.order = "ZYX";
   vehicle.rotation.set(0, -pose.pitch, -a);
   steeringPivot.rotation.x = G.wheelTurn * 2.5;
+  vanBeam.visible = lightCar(HEAD, TAIL, vanBeam.material) && !!G.ride;
   for (let material of Object.values(vehicleMaterials)) {
     let opacity = material.userData.baseOpacity * (fade ? 0.22 : 1);
     if (material.opacity != opacity) {
