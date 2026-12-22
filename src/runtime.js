@@ -80,15 +80,16 @@ export function init() {
   G.wheelSpin = 0;
   G.vehicleSpeed = 0;
   resetCamera();
-  // Az új településen a kezdőhely az alaprajzból jön (úton, épületen kívül).
+  // Az új településen a kezdőhely az alaprajzból jön (a központ előtt, úton kívül).
   if (isNewTown()) {
     G.me = { ...LAYOUT.spawn.me };
     G.van = { ...LAYOUT.spawn.van };
+    G.angle = LAYOUT.spawn.angle;
   } else {
     G.me = { x: -4.38, y: 0.12 };
     G.van = { x: -4.35, y: -0.39, a: 0 };
+    G.angle = 0;
   }
-  G.angle = 0;
   G.hand = "";
   G.ride = false;
   hide();

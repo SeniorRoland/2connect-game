@@ -280,7 +280,13 @@ export const LAYOUT = {
   poles,
   pits,
   hub: [3.9, 13.6],
-  spawn: { me: { x: 2.4, y: 13.0 }, van: { x: 1.7, y: 12.2, a: -Math.PI / 2 } },
+  // A furgon a központ ajtós oldala előtt, a járdán kívül áll (nem akadályozza a
+  // forgalmat); a szerelő mögötte, a hátsó ajtó felé fordulva.
+  spawn: {
+    me: { x: 3.2, y: 13.9 },
+    van: { x: 3.2, y: 13.1, a: -Math.PI / 2 },
+    angle: -Math.PI / 2,
+  },
   // A burkolt tér (plaza) és a parkoló talajszintű: a díszletek állhatnak rajtuk.
   props: [
     { type: "plaza", x: -5.2, y: 0.95, a: 0 },
