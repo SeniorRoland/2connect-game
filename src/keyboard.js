@@ -7,7 +7,14 @@ import { node } from "./network.js";
 import { cos, dist, hide, save, say, sin } from "./runtime.js";
 import { canMove, isNewTown, sameGround } from "./terrain.js";
 import { mapHalf, solidDistance } from "./town.js";
-import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
+import {
+  cancelCable,
+  equip,
+  HAND_KEYS,
+  openCargo,
+  showCarried,
+  useKey,
+} from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { hintPanel, menu } from "./menu.js";
 import { guide } from "./guide.js";
@@ -17,7 +24,14 @@ import { ESC_TIP, escAction, toggleFullscreen } from "./fullscreen.js";
 import { trafficBlocks } from "./ambient.js";
 import { roundObstacles, vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
-import { cancelE, closeRadial, pressE, radialKey, releaseE } from "./radial.js";
+import {
+  cancelE,
+  closeRadial,
+  pressE,
+  radialKey,
+  releaseE,
+  releaseRadial,
+} from "./radial.js";
 
 // A kiszállás helye: a kocsi kormány felőli (menetirány szerinti bal) oldala,
 // ha az nem jó, a túloldala, a hátulja vagy az eleje; null, ha egyik sem
@@ -59,13 +73,11 @@ export function setupKeyboard() {
   window.onkeyup = (e) => {
     const k = e.key.toLowerCase();
     delete G.keys[k];
-    // rövid E (a gyűrű küszöbe előtt felengedve): a szokásos E művelet
-    if (
-      k == "e" &&
-      releaseE(performance.now()) == "short" &&
-      G.view == "play" &&
-      ui.hidden
-    ) {
+    // a gyűrűt nyitó E felengedése a kijelölt elemet választja; rövid E (a
+    // gyűrű küszöbe előtt felengedve): a szokásos E művelet
+    const how = k == "e" ? releaseE(performance.now()) : null;
+    if (how == "ring") releaseRadial();
+    if (how == "short" && G.view == "play" && ui.hidden) {
       useKey();
       save();
     }
@@ -80,7 +92,7 @@ function onKeyDown(e) {
   let k = e.key.toLowerCase();
   if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
   if (G.view == "intro") return introKey(e); // bevezető: csak a kihagyás
-  // nyitott gyorsmenü: WASD léptet, E választ, Esc bezár; más nem hat
+  // nyitott gyorsmenü: A/D körbe, W kifelé, S befelé, E választ, Esc bezár
   if (G.radial) {
     if (!e.repeat) radialKey(k);
     e.preventDefault();
@@ -110,7 +122,11 @@ function onKeyDown(e) {
     } else hide();
     return;
   }
-  if (e.repeat || !ui.hidden) return;
+  if (e.repeat) return;
+  // I: az inventorit be is zárja, a raktárképernyőről pedig oda vált
+  if (k == "i" && G.view == "inventory") return hide();
+  if (k == "i" && G.view == "bag") return showCarried();
+  if (!ui.hidden) return;
   if (k == "m") {
     toggleMap();
     return;
@@ -129,7 +145,9 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "arrowleft") turnBy(-1);
   if (G.mode == 2 && k == "+") zoomStep(-1);
   if (G.mode == 2 && k == "-") zoomStep(1);
-  if (G.mode == 2 && k == "0") zoomReset();
+  if (G.mode == 2 && k == "z" && !e.ctrlKey) zoomReset();
+  // 1–4: kábeltípus, 5: kötődoboz, 0: üres kéz (autóban nem)
+  if (HAND_KEYS[k] && !G.ride && !e.ctrlKey) equip(...HAND_KEYS[k]);
   if (k == "h") toggleHelp();
   if (k == "k") toggleFullscreen();
   if (k == "o") menu();

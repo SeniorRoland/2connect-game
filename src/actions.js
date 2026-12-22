@@ -14,10 +14,12 @@ import {
   unbox,
   equip,
   equipAndAct,
+  equipSlot,
   repair,
   showCarried,
   selectSlot,
   transfer,
+  transferAll,
   dropSlot,
   inspectNear,
   inspectSel,
@@ -61,12 +63,14 @@ import { toggleFullscreen } from "./fullscreen.js";
 export const actions = {
   hide,
   transfer,
+  transferAll,
   showCarried,
   selectSlot,
   cancelCable,
   equip,
   inspectNear,
   equipAndAct,
+  equipSlot,
   tray,
   repair,
   askUnbox,
@@ -88,6 +92,11 @@ export const actions = {
     G.sel = G.near.id;
     G.chosen = "";
     tray();
+  },
+  askCutNear(id) {
+    if (!G.near) return;
+    G.sel = G.near.id;
+    askCut(id);
   },
   askUnboxNear() {
     if (!G.near) return;
@@ -153,12 +162,6 @@ export function setupActions(root) {
     if (!element) return;
     let value = element.type == "checkbox" ? element.checked : element.value;
     actions[element.dataset.change](value, ...argsOf(element));
-  });
-  // dupla kattintás (inventori slot kiválasztása)
-  root.addEventListener("dblclick", (e) => {
-    let element = e.target.closest("[data-dbl]");
-    if (!element || !root.contains(element)) return;
-    actions[element.dataset.dbl](...argsOf(element), e, element);
   });
   root.addEventListener("dragstart", (e) => {
     let slot = e.target.closest("[draggable][data-move]");

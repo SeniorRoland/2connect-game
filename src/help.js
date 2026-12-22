@@ -43,7 +43,7 @@ export function helpEntries(s) {
             ? ": kezelés (jel, kábelek, törlés, javítás)"
             : s.near.t == "H"
               ? ": vizsgálat"
-              : ": kézbe vétel az inventoriból vagy vizsgálat"),
+              : ": kezelés (kábel indítása, doboz, törlés)"),
       ]);
     if (s.hand && !s.start)
       out.push(["Kattintás", "a kézben levő eszköz használata a ponton"]);
@@ -53,9 +53,11 @@ export function helpEntries(s) {
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
     out.push(["I", "inventori, más elem kézbe vétele"]);
+    if (!s.start)
+      out.push(["1 2 3 4 · 5 · 0", "kábeltípusok · kötődoboz · üres kéz"]);
     out.push([
       "E nyomva",
-      "gyorsmenü: kábel, doboz vagy a pont funkciói; WASD vagy egér, E vagy kattintás választ",
+      "gyorsmenü: egérrel vagy A/D körbe, W kifelé az elem funkcióihoz, az E elengedése választ",
     ]);
     if (iso && !s.hand)
       out.push(["Kattintás", "alapakció (az alsó sáv mutatja, mit csinál)"]);
@@ -66,7 +68,7 @@ export function helpEntries(s) {
       ["← →", "negyed fordulat"],
       ["Középső gombbal húzva", "szabad forgatás"],
       ["Bal gombbal húzva", "körülnézés"],
-      ["Görgő · + − 0", "nagyítás"],
+      ["Görgő · + − Z", "nagyítás, Z: alaphelyzet"],
     );
   else
     out.push(

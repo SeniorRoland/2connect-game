@@ -426,8 +426,8 @@ try {
     await startPage.click('#start [data-action="resumeGame"]');
     await startPage.waitForFunction(() => view == "play" && cursor > 0);
     assert.ok(await startPage.evaluate(() => !!g.plan));
-    // kompakt inventori: keskeny panel, kattintásra kijelölés, dupla
-    // kattintásra kézbe vétel és bezárás
+    // kompakt inventori: keskeny panel, egy kattintásra kézbe vétel és
+    // bezárás; az elfogyott elemre kattintva csak leírás
     await startPage.evaluate(() => {
       G.start = null;
       g.carried.cables = [2, 3, 0, 1];
@@ -439,32 +439,32 @@ try {
       width: ui.getBoundingClientRect().width,
       scroll: ui.scrollWidth <= ui.clientWidth,
       hand: document.querySelector("aside .slot.in-hand")?.dataset.code,
-      selected: document.querySelector("aside .slot.selected")?.dataset.code,
     }));
     assert.ok(inv.width <= 320, "inventori szélesség: " + inv.width);
     assert.deepEqual(
       { ...inv, width: 0 },
-      { width: 0, scroll: true, hand: "1×4", selected: "1×4" },
+      { width: 0, scroll: true, hand: "1×4" },
     );
-    await startPage.click('aside .slot[data-code="1×1"]');
+    await startPage.click('aside .slot[data-code="2×6"]');
     assert.equal(
       await startPage.evaluate(
         () => document.querySelector("aside .slot.selected")?.dataset.code,
       ),
-      "1×1",
+      "2×6",
     );
     assert.match(
       await startPage.evaluate(
         () => document.querySelector("aside .inv-info").textContent,
       ),
-      /Kábel 1×1 · 2 db/,
+      /Kábel 2×6 · 0 db · elfogyott/,
     );
-    await startPage.dblclick('aside .slot[data-code="4×6"]');
+    await startPage.click('aside .slot[data-code="4×6"]');
     assert.deepEqual(await startPage.evaluate(() => [hand, ui.hidden]), [
       "Kábel 4×6",
       true,
     ]);
-    // radiális gyorsmenü: E nyomva tartva nyílik, WASD léptet, E választ
+    // kétszintű gyorsmenü: E nyomva tartva nyílik, WASD léptet, az E
+    // elengedése választ
     await startPage.evaluate(() => {
       hide();
       G.ride = false;
@@ -482,22 +482,29 @@ try {
       shown: !document.querySelector("#radial").hidden,
       sectors: document.querySelectorAll("#radial .sector").length,
     }));
-    assert.deepEqual(ring.ids.slice(0, 4), [
-      "cable0",
-      "cable1",
-      "cable3",
-      "box",
-    ]);
+    assert.deepEqual(ring.ids, ["cable", "box", "empty", "inspect", "tray"]);
     assert.equal(ring.shown, true);
     assert.equal(ring.sectors, ring.ids.length);
-    await startPage.keyboard.press("w");
-    await startPage.keyboard.press("d");
-    await startPage.waitForTimeout(250);
-    assert.equal(await startPage.evaluate(() => G.radial.sel), 1);
-    assert.deepEqual(await startPage.evaluate(() => ({ ...G.me })), before);
+    // kijelölés nélkül az elengedés nyitva hagyja
     await startPage.keyboard.up("e");
     assert.ok(await startPage.evaluate(() => !!G.radial), "felengedve nyitva");
-    await startPage.keyboard.press("e");
+    await startPage.keyboard.press("Escape");
+    await startPage.keyboard.down("e");
+    await startPage.waitForFunction(() => !!G.radial, null, { timeout: 2000 });
+    // W: Kábel, W: kifelé az első típusra, D: a következő
+    for (const k of ["w", "w", "d"]) await startPage.keyboard.press(k);
+    await startPage.waitForTimeout(250);
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        G.radial.sel,
+        G.radial.sub,
+        document.querySelectorAll("#radial .fan").length,
+        document.querySelector("#radial .fan.selected").dataset.id,
+      ]),
+      [0, 1, 4, "cable1"],
+    );
+    assert.deepEqual(await startPage.evaluate(() => ({ ...G.me })), before);
+    await startPage.keyboard.up("e");
     assert.deepEqual(
       await startPage.evaluate(() => [
         hand,
@@ -535,8 +542,38 @@ try {
     }));
     assert.equal(fpsSel.sel, Math.round(fpsSel.n / 4) % fpsSel.n);
     assert.equal(fpsSel.angle, angle0);
+    // fel, ki a legyezőre: a harmadik kábeltípus (0 db) nem választható
+    const move = (x, y) =>
+      startPage.evaluate(
+        ([movementX, movementY]) =>
+          window.dispatchEvent(
+            new MouseEvent("mousemove", { movementX, movementY }),
+          ),
+        [x, y],
+      );
+    await move(-80, -100);
+    await move(45, -80);
+    assert.deepEqual(
+      await startPage.evaluate(() => [
+        G.radial.sel,
+        G.radial.sub,
+        document
+          .querySelector("#radial .fan.selected")
+          .classList.contains("off"),
+      ]),
+      [0, 2, true],
+    );
     await startPage.keyboard.up("e");
-    await startPage.keyboard.press("Escape");
+    assert.ok(await startPage.evaluate(() => !!G.radial), "tiltottnál nyitva");
+    // egy cikkel balra: 1×4, E-re kézbe (a kéz előtte üres)
+    await startPage.evaluate(() => equip("none", 0));
+    await move(-90, 0);
+    await startPage.keyboard.press("e");
+    assert.deepEqual(await startPage.evaluate(() => [hand, G.radial]), [
+      "Kábel 1×4",
+      null,
+    ]);
+    await startPage.evaluate(() => equip("none", 0));
     // autóban nincs gyűrű
     await startPage.evaluate(() => (G.ride = true));
     await startPage.keyboard.down("e");
@@ -1277,13 +1314,13 @@ try {
   });
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.evaluate(() => turn), 0);
-  // nagyítás: + − 0
+  // nagyítás: + − Z
   await page.keyboard.press("+");
   close(await page.evaluate(() => scaleWant), 1.87);
   await page.keyboard.press("-");
   await page.keyboard.press("-");
   close(await page.evaluate(() => scaleWant), 2.23);
-  await page.keyboard.press("0");
+  await page.keyboard.press("z");
   assert.equal(await page.evaluate(() => scaleWant), 2.05);
   // körülnézés bal gombbal: a szerelő képe a kézzel mozog, nincs egérrögzítés
   await page.waitForTimeout(1200);
@@ -1700,8 +1737,8 @@ try {
     .click();
   assert.equal(await drivingPage.evaluate(() => start), null);
   assert.equal(await drivingPage.evaluate(() => g.carried.cables[0]), 1);
-  // helyzetfüggő E: üres kézzel az inventori nyílik (kézbe vétel), a slotra
-  // duplán kattintva kézbe kerül; a használat a bal kattintás (alapakció)
+  // helyzetfüggő E: üres kézzel a pont panelje nyílik, a kábel slotjára
+  // kattintva rögtön indul a kábel
   await drivingPage.evaluate(() => {
     equip("none", 0);
     g.carried.cables[2] = 1;
@@ -1710,14 +1747,27 @@ try {
     near = k;
     useKey();
   });
-  assert.equal(await drivingPage.evaluate(() => view), "pick");
-  assert.equal(await drivingPage.locator("aside .group").count(), 3);
-  await drivingPage.locator('aside .slot[data-code="2×6"]').dblclick();
+  assert.equal(await drivingPage.evaluate(() => view), "node");
+  await drivingPage
+    .getByRole("button", { name: "Kábel 2 × 6 indítása" })
+    .click();
+  assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
+    start: "KP",
+    hand: "Kábel 2×6",
+  });
+  assert.equal(await drivingPage.locator("aside").isHidden(), true);
+  // az inventoriból egy kattintással kézbe véve a használat a bal kattintás
+  await drivingPage.evaluate(() => {
+    cancelCable();
+    equip("none", 0);
+    showCarried();
+  });
+  await drivingPage.locator('aside .slot[data-code="2×6"]').click();
   assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
     start: null,
     hand: "Kábel 2×6",
   });
-  assert.equal(await drivingPage.locator("aside").isHidden(), true);
+  await drivingPage.waitForTimeout(400); // a dupla kattintás elleni védelem
   await drivingPage.evaluate(() => (near = node("KP")));
   await drivingPage.mouse.click(400, 300);
   assert.deepEqual(await drivingPage.evaluate(() => ({ start, hand })), {
@@ -2100,6 +2150,30 @@ try {
     11,
   );
   assert.equal(await stockSlot("2×6").locator("svg").count(), 1);
+  // Shift + kattintás: az összes 2×6 átkerül, a gombbal egyesével vissza
+  const reels = await page.evaluate(() => g.stock[2]);
+  assert.ok(reels > 1);
+  await stockSlot("2×6").click({ modifiers: ["Shift"] });
+  assert.deepEqual(
+    await page.evaluate(() => [g.stock[2], g.carried.cables[2]]),
+    [0, reels],
+  );
+  await carriedSlot("2×6").click({ modifiers: ["Shift"] });
+  // kattintás magára a slotra: egy darab
+  await stockSlot("2×6").click();
+  assert.deepEqual(
+    await page.evaluate(() => [g.stock[2], g.carried.cables[2]]),
+    [reels - 1, 1],
+  );
+  // Mindent felvesz, majd vissza: csak a 2×6 marad az inventoriban
+  await page.getByRole("button", { name: "Mindent felvesz" }).click();
+  assert.equal(
+    await page.evaluate(() =>
+      [g.stock, g.boxes, g.split, g.splitFBT].flat(2).every((n) => n === 0),
+    ),
+    true,
+  );
+  await page.getByRole("button", { name: "Mindent visszatesz" }).click();
   await stockSlot("2×6").getByRole("button", { name: "Felvesz" }).click();
   // húzás a raktérből az inventoriba
   await stockSlot("FBT 1:4").dragTo(
@@ -2119,12 +2193,12 @@ try {
     .locator("aside")
     .getByRole("button", { name: "Inventori megtekintése · I" })
     .click();
-  // kiválasztás dupla kattintással; a slot kiemelődik
-  await page.locator('aside .slot[data-code="2×6"]').dblclick();
+  // kiválasztás egy kattintással; a slot jelvényt kap
+  await page.locator('aside .slot[data-code="2×6"]').click();
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
   await page.evaluate(() => showCarried());
   assert.equal(
-    await page.locator("aside .slot.selected").getAttribute("data-code"),
+    await page.locator("aside .slot.in-hand").getAttribute("data-code"),
     "2×6",
   );
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
