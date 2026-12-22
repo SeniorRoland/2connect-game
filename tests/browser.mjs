@@ -4385,6 +4385,112 @@ try {
     await other.close();
   }
   console.log("Mentésfájl OK");
+  // Első lépések: az első könnyű játékban a kártyát követve, valódi
+  // billentyűkkel és kattintásokkal az első ház bekötődik.
+  {
+    const page = await browser.newPage({
+        viewport: { width: 1100, height: 720 },
+      }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.click("#start [data-args='[\"easy\"]']");
+    await page.waitForFunction(() => window.__game.G.view == "intro");
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      () =>
+        window.__game.G.view == "play" &&
+        document.querySelector("#tutor")?.hidden === false,
+    );
+    const shot = async (name) =>
+      process.env.SHOTS &&
+      (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` }));
+    await shot("elso1");
+    await page.keyboard.press("v");
+    const step = () => page.evaluate(() => window.__game.tutorStep());
+    const press = (key) => page.keyboard.press(key);
+    const settle = () => page.waitForTimeout(120);
+    const shots = new Set();
+    let last = "";
+    for (let i = 0; i < 90; i++) {
+      const s = await step();
+      if (!s || s.finished) break;
+      assert.notEqual(s.text, last, "elakadt: " + s.text);
+      last = s.text;
+      let m;
+      if (/Mindent felvesz/.test(s.text)) {
+        // a szerelő az autó mögött indul
+        await press("e");
+        await page.waitForSelector("aside.stock");
+        await settle();
+        await shot("elso2");
+        await page.click('aside [data-action="transferAll"][data-args="[1]"]');
+        await press("Escape");
+      } else if ((m = /Vedd kézbe.*\[(\d)\]/.exec(s.text))) await press(m[1]);
+      else if (/^(Menj ide|Húzd el)/.test(s.text)) {
+        await page.evaluate((id) => {
+          const { G, node } = window.__game,
+            n = node(id);
+          if (G.view == "tray") window.__game.hide();
+          G.people = [];
+          G.me = { x: n.x, y: n.y };
+        }, s.at);
+        await page.waitForFunction(
+          (id) => window.__game.G.near?.id == id,
+          s.at,
+        );
+      } else if (/Innen indul|Szereld fel/.test(s.text))
+        await page.mouse.click(560, 420);
+      else if (/másik végét/.test(s.text)) await press("e");
+      else if (/kötéstálcát/.test(s.text)) await press("t");
+      else {
+        const from = await page.evaluate((text) => {
+          const { G } = window.__game,
+            k = /bejövő K(\d+)/.exec(text);
+          return k
+            ? `K${k[1]}·P1·Sz1`
+            : Array.from(
+                { length: 8 },
+                (_, j) =>
+                  `S${G.g.nodes.find((n) => n.id == G.sel).sp.length}·${j + 1}`,
+              )[0];
+        }, s.text);
+        await page
+          .locator(`[id="${from}"]`)
+          .click({ position: { x: 8, y: 8 } });
+        if ((m = /rá 1:(\d) osztót/.exec(s.text))) {
+          if (!shots.has("elso3")) await shot("elso3");
+          shots.add("elso3");
+          await page
+            .locator("aside .tray-menu-item", { hasText: "1:" + m[1] })
+            .first()
+            .click();
+        } else
+          await page
+            .locator(`[id="K${/kimenő K(\d+)/.exec(s.text)[1]}·P1·Sz1"]`)
+            .click({ position: { x: 8, y: 8 } });
+      }
+      await settle();
+    }
+    await press("Escape");
+    await page.waitForFunction(() =>
+      document.querySelector("#tutor p").textContent.includes("él az első ház"),
+    );
+    await shot("elso4");
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const { G } = window.__game;
+        return [
+          G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length,
+          G.g.tutor ?? null,
+        ];
+      }),
+      [1, null],
+    );
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Első lépések OK");
 } finally {
   await browser.close();
   await server.close();

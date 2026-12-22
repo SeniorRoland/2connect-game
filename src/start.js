@@ -22,6 +22,7 @@ import { migrateIds } from "./ids.js";
 import { costPercent } from "./menu.js";
 import { release } from "./pointer.js";
 import { winterOn } from "./winter.js";
+import { firstTutor } from "./tutor.js";
 import { FULL_NAME, NAME, VERSION, WINTER_NAME } from "./name.js";
 
 export const RESULTS_KEY = "2connect.eredmenyek";
@@ -410,6 +411,7 @@ export function startGame(level, confirmed = false) {
     return showStart(confirmHtml(level, resume));
   freshLevel(level);
   G.g.playMs = 0;
+  firstTutor(level);
   G.mode = 1; // FPS-indulás (V: izometrikus)
   if (root) root.hidden = true;
   hide();

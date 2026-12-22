@@ -2100,3 +2100,82 @@ body:has(#dezso:not([hidden])) :is(footer, #toast, #help) {
   margin: 0.6em 0 0;
   font-size: 0.95em;
 }
+
+/* első lépések: feladatkártya a fejléc alatt, panelben a panel tetején */
+#tutor {
+  position: fixed;
+  left: 16px;
+  width: min(340px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 8px 12px 10px;
+  border: 1px solid #ffd23f;
+  border-radius: 12px;
+  background: #102338f0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+aside #tutor {
+  position: static;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 12px;
+  width: auto;
+  margin: 0 0 8px;
+  padding: 5px 12px;
+}
+aside #tutor[hidden] {
+  display: none;
+}
+/* panelben egy sorban: a cím, a teendő és a bezárógomb */
+aside #tutor .tutor-head {
+  display: contents;
+}
+aside #tutor .tutor-head button {
+  order: 1;
+}
+aside #tutor p {
+  margin: 0;
+}
+aside.stock:has(#tutor:not([hidden])) > p {
+  display: none;
+}
+body:has(#radial:not([hidden])) #tutor {
+  visibility: hidden;
+}
+#tutor .tutor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#tutor .tutor-head b {
+  color: #ffd23f;
+}
+#tutor .tutor-head button {
+  margin: 0;
+  padding: 0 8px;
+}
+#tutor p {
+  margin: 4px 0 0;
+}
+#tutor .at {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #a021b8;
+  color: #fff;
+}
+#tutor .tutor-way {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: #ffd23f;
+}
+#tutor .tutor-way[hidden] {
+  display: none;
+}
+#tutor .tutor-way i {
+  font-style: normal;
+  font-size: 26px;
+  line-height: 1;
+}
