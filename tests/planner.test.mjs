@@ -305,7 +305,7 @@ test("hintText nem árul el helyet", () => {
   g.stock = [0, 0, 0, 0];
   const lines = planner.hintText(g);
   assert.ok(lines.length >= 3);
-  assert.ok(lines.some((l) => l.includes("visszakerül a raktárba")));
+  assert.ok(lines.some((l) => l.includes("visszakerül az inventoriba")));
   for (const line of lines) assert.doesNotMatch(line, /\b[OAH]\d+\b|KP/);
 });
 

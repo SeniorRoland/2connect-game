@@ -585,6 +585,6 @@ export function hintText(g) {
         missing.map(([name, v]) => v + " db " + name).join(", ") +
         ".",
     );
-  lines.push("A bontott kábel és osztó visszakerül a raktárba.");
+  lines.push("A bontott kábel, kötődoboz és osztó visszakerül az inventoriba.");
   return lines;
 }
