@@ -5,6 +5,7 @@ import { LEVELS } from "./town.js";
 import { hintText, planCost, usedTotals } from "./planner.js";
 import { sizes } from "./state.js";
 import { winterOn } from "./winter.js";
+import { canTutor } from "./tutor.js";
 import {
   canOpenTicket,
   openTicket,
@@ -37,6 +38,14 @@ export function menu() {
       themes +
       "</div></div>" +
       `<p class="note">${G.theme == "auto" ? "Decemberben karácsonyi a település." : G.theme == "on" ? "Mindig karácsonyi a település." : "Nincs karácsonyi díszítés."}${winterOn() ? " Most havas." : ""}</p>` +
+      (G.g?.tutor || canTutor()
+        ? '<div class="row"><span>Vezetés</span>' +
+          btn(
+            G.g.tutor ? "Első lépések kikapcsolása" : "Vezess egy házhoz",
+            "toggleTutor",
+          ) +
+          "</div>"
+        : "") +
       ticketRow() +
       '<div class="row"><span>Mentés</span><div class="opts">' +
       btn("Fájlba", "downloadSave") +

@@ -50,6 +50,7 @@ import {
 } from "./tray.js";
 import { hintPanel, menu, requestTicket } from "./menu.js";
 import { guide } from "./guide.js";
+import { startTutor, stopTutor } from "./tutor.js";
 import { setVolume } from "./audio.js";
 import { setTheme } from "./winter.js";
 import {
@@ -113,6 +114,12 @@ export const actions = {
   // az ikonsor gombja kapcsol: nyitott útmutatót bezár
   guide: () => (G.view == "guide" ? hide() : guide()),
   showHint: hintPanel,
+  toggleTutor() {
+    if (G.g.tutor) stopTutor();
+    else startTutor();
+    save();
+    hide();
+  },
   requestTicket,
   downloadSave,
   pickSave,

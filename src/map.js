@@ -22,10 +22,12 @@ export const NODE = {
   ME = "#066aff",
   VAN_LABEL = "#93552c",
   FAR_AWAY = "#8b9097",
+  TARGET = "#a021b8", // az első lépések (tutor.js) célpontja
   REACH = "#e07a00";
 // Húzás közben a légkábellel el nem érhető célpont szürke.
 const labelColor = (n) => {
   if (!n.t) return VAN_LABEL;
+  if (n.id == G.tutorAt) return TARGET;
   const reach = cableReach(n);
   return reach && !reach.ok ? FAR_AWAY : color(n);
 };
