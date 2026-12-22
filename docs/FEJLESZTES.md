@@ -79,7 +79,7 @@ A kezdőképernyő feliratait, képválasztását és gombjait a tests/start.tes
 
 A `GTMR2026` begépelése (kis- vagy nagybetűvel) a referenciaterv szerint megépíti a teljes pályát (`src/cheat.js`). Szándékosan nem szerepel a H súgóban, az Útmutatóban, az O menüben és a JATEK.md-ben; ezt teszt is őrzi.
 
-A `DEZSO` (vagy `DEZSŐ`) kód tíz másodpercre megmutatja a térképen a referenciatervet, közben Dezső a hálózat állapotához illő sorokkal szabadkozik (`src/dezso.js`). M vagy Esc előbb bezárja. A játék nem változik: a kód E betűje felengedéskor játékműveletet végezne, ezért a `cheat.js` a D utáni E lenyomásakor másolatot készít, és eltérésnél azt állítja vissza. Az eredménytáblát nem érinti.
+A `DEZSO` (vagy `DEZSŐ`) kód húsz másodpercre megmutatja a térképen a referenciatervet, közben Dezső a hálózat állapotához illő sorokkal szabadkozik (`src/dezso.js`). M vagy Esc előbb bezárja. A játék nem változik: a kód E betűje felengedéskor játékműveletet végezne, ezért a `cheat.js` a D utáni E lenyomásakor másolatot készít, és eltérésnél azt állítja vissza. Az eredménytáblát nem érinti.
 
 A `GTMR2026` működése:
 
