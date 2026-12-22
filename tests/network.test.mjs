@@ -595,14 +595,14 @@ test("A megszakított kábel az inventoriban marad, és újra kezdhető", () => 
 });
 test("Társasház elutasítja a kevés szálas kábelt, megfelelő kábellel építhető", () => {
   let a = inventorySetup();
-  a.transfer("cable", 0, 0, 1);
-  a.transfer("cable", 1, 0, 1);
+  a.transfer("cable", 0, 1);
+  a.transfer("cable", 1, 1);
   a.equip("cable", 0);
   a.setNear("KP");
   a.act();
   a.setNear("O1");
   a.act();
-  a.transfer("cable", 0, 0, 1);
+  a.transfer("cable", 0, 1);
   a.equip("cable", 0);
   a.act();
   a.setNear("H4");
@@ -650,23 +650,21 @@ test("Szálfoglaltság jelzi a másik kábelt és kizárja a kettős kötést", 
 test("Régi field3 inventori migráció megtartja a kézben lévő eszközt és a táskát", () => {
   const a = inventorySetup();
   delete a.g.carried;
-  delete a.g.splitFBT;
   a.g.bag = [3, 2, 1];
   a.g.tool = 2;
   a.setHand("Kábel 2×6");
   a.ensureInventory();
   a.ensureInventory();
   assert.deepEqual(Array.from(a.g.carried.cables), [0, 0, 1, 0]);
-  assert.deepEqual(Array.from(a.g.carried.splitters[0]), [3, 2, 1]);
+  assert.deepEqual(Array.from(a.g.carried.splitters), [3, 2, 1]);
   assert.equal(a.getHand(), "Kábel 2×6");
-  assert.equal(a.g.splitFBT[0], 14);
 });
 test("Több felszerelés felvétele, kiválasztása és felhasználása", () => {
   const a = inventorySetup();
-  a.transfer("cable", 0, 0, 1);
-  a.transfer("cable", 2, 0, 1);
-  a.transfer("box", 0, 0, 1);
-  a.transfer("box", 0, 0, 1);
+  a.transfer("cable", 0, 1);
+  a.transfer("cable", 2, 1);
+  a.transfer("box", 0, 1);
+  a.transfer("box", 0, 1);
   a.equip("cable", 2);
   a.setNear("KP");
   a.act();
@@ -690,44 +688,43 @@ test("Több felszerelés felvétele, kiválasztása és felhasználása", () => 
 test("Csak nyitott hátsó ajtónál lehet pakolni", () => {
   const a = inventorySetup();
   a.setDoor(false);
-  a.transfer("cable", 0, 0, 1);
+  a.transfer("cable", 0, 1);
   assert.equal(a.g.carried.cables[0], 0);
   a.setDoor(true);
   a.setPosition(0.5);
-  a.transfer("cable", 0, 0, 1);
+  a.transfer("cable", 0, 1);
   assert.equal(a.g.carried.cables[0], 0);
   a.setPosition(-0.5);
-  a.transfer("cable", 0, 0, 1);
+  a.transfer("cable", 0, 1);
   assert.equal(a.g.carried.cables[0], 1);
 });
 test("Shift + kattintás: az elem teljes készlete átkerül, oda és vissza", () => {
   const a = inventorySetup(),
     shift = { shiftKey: true },
     [cables, boxes, splits] = [a.g.stock[0], a.g.boxes, a.g.split[0]];
-  a.transfer("cable", 0, 0, 1, shift);
-  a.transfer("box", 0, 0, 1, shift);
-  a.transfer("splitter", 0, 0, 1, shift);
+  a.transfer("cable", 0, 1, shift);
+  a.transfer("box", 0, 1, shift);
+  a.transfer("splitter", 0, 1, shift);
   assert.deepEqual([a.g.stock[0], a.g.boxes, a.g.split[0]], [0, 0, 0]);
   assert.equal(a.g.carried.cables[0], cables);
   assert.equal(a.g.carried.boxes[0], boxes);
-  assert.equal(a.g.carried.splitters[0][0], splits);
+  assert.equal(a.g.carried.splitters[0], splits);
   // Shift nélkül egy darab
-  a.transfer("cable", 0, 0, -1, { shiftKey: false });
+  a.transfer("cable", 0, -1, { shiftKey: false });
   assert.equal(a.g.stock[0], 1);
   // a kézben levő elem visszapakolásakor kiürül a kéz
   a.equip("cable", 0);
-  a.transfer("cable", 0, 0, -1, shift);
+  a.transfer("cable", 0, -1, shift);
   assert.equal(a.g.stock[0], cables);
   assert.equal(a.getHand(), "");
 });
 test("Mindent felvesz és Mindent visszatesz: semmi nem vész el", () => {
   const a = inventorySetup(),
-    stock = () =>
-      JSON.stringify([a.g.stock, a.g.boxes, a.g.split, a.g.splitFBT]),
+    stock = () => JSON.stringify([a.g.stock, a.g.boxes, a.g.split]),
     carried = () => [
       ...a.g.carried.cables,
       ...a.g.carried.boxes,
-      ...a.g.carried.splitters.flat(),
+      ...a.g.carried.splitters,
     ],
     before = stock();
   // csukott ajtónál és elkezdett kábelnél nem pakol
@@ -752,38 +749,38 @@ test("Mindent felvesz és Mindent visszatesz: semmi nem vész el", () => {
   assert.ok(carried().every((n) => n === 0));
   assert.equal(a.getHand(), "");
 });
-test("Osztótípusok készlete, kaszkádolt leválasztás és visszavonás", () => {
+test("Osztók készlete, kaszkádolt leválasztás és visszavonás", () => {
   const a = inventorySetup();
-  a.transfer("splitter", 0, 0, 1);
-  a.transfer("splitter", 1, 1, 1);
+  a.transfer("splitter", 0, 1);
+  a.transfer("splitter", 1, 1);
   a.setSel("O1");
-  a.trayInstall(1, "K1·P1·Sz1", 0, 0);
-  a.trayInstall(2, "S1·1", 1, 1);
+  a.trayInstall(1, "K1·P1·Sz1", 0);
+  a.trayInstall(2, "S1·1", 1);
   let n = a.node("O1");
-  assert.equal(n.splitters[1].tech, "FBT");
-  assert.equal(a.g.carried.splitters[1][1], 0);
-  a.trayInstall(2, "S2·1", 0, 0);
+  assert.deepEqual(n.splitters[1], { id: "S2", size: 4 });
+  assert.equal(a.g.carried.splitters[1], 0);
+  a.trayInstall(2, "S2·1", 0);
   assert.equal(n.sp.length, 2);
   a.trayRemoveSplitter(0);
-  assert.equal(a.g.carried.splitters[0][0], 1);
-  assert.equal(a.g.carried.splitters[1][1], 1);
+  assert.equal(a.g.carried.splitters[0], 1);
+  assert.equal(a.g.carried.splitters[1], 1);
   a.trayUndo(n);
   assert.equal(n.sp[0], 2);
   assert.equal(n.sp[1], 4);
-  assert.equal(a.g.carried.splitters[0][0], 0);
-  assert.equal(a.g.carried.splitters[1][1], 0);
+  assert.equal(a.g.carried.splitters[0], 0);
+  assert.equal(a.g.carried.splitters[1], 0);
 });
 test("A betápkábel bontása az illesztett osztókat visszaadja", () => {
   const a = inventorySetup();
-  a.transfer("splitter", 0, 0, 1);
-  a.transfer("splitter", 1, 1, 1);
+  a.transfer("splitter", 0, 1);
+  a.transfer("splitter", 1, 1);
   a.g.edges.push({ id: 1, a: "KP", b: "O1", k: 2 });
   a.setSel("O1");
-  a.trayInstall(1, "K1·P1·Sz1", 0, 0);
-  a.trayInstall(2, "S1·1", 1, 1);
+  a.trayInstall(1, "K1·P1·Sz1", 0);
+  a.trayInstall(2, "S1·1", 1);
   a.cut(1);
-  assert.equal(a.g.carried.splitters[0][0], 1);
-  assert.equal(a.g.carried.splitters[1][1], 1);
+  assert.equal(a.g.carried.splitters[0], 1);
+  assert.equal(a.g.carried.splitters[1], 1);
   assert.equal(a.node("O1").links.length, 0);
   assert.equal(a.node("O1").history.length, 0);
 });
@@ -966,14 +963,14 @@ test("Raktárképernyő: két oldal, mindkettőn kábelek, osztók, kötésszere
     );
   }
   // minden slot látszik, a célzott csoport kiemelve
-  assert.equal(html.match(/class="slot[ "]/g).length, 22);
+  assert.equal(html.match(/class="slot[ "]/g).length, 16);
   assert.match(html, /class="group focus" data-group="splitter"/);
   const groups = a.slotGroups(a.g, "stock");
   assert.deepEqual(
     groups.map((g) => [g.key, g.title, g.slots.length]),
     [
       ["cable", "Kábelek", 4],
-      ["splitter", "Osztók", 6],
+      ["splitter", "Osztók", 3],
       ["box", "Kötésszerelvények", 1],
     ],
   );
@@ -982,23 +979,23 @@ test("Mozgatás a raktér és az inventori között mindkét irányban", () => {
   let a = inventorySetup();
   const stock = a.g.stock[1],
     boxes = a.g.boxes,
-    fbt = a.g.splitFBT[2];
-  a.dropSlot(["cable", 1, 0], "stock", "carried");
-  a.dropSlot(["box", 0, 0], "stock", "carried");
-  a.dropSlot(["splitter", 2, 1], "stock", "carried");
+    splits = a.g.split[2];
+  a.dropSlot(["cable", 1], "stock", "carried");
+  a.dropSlot(["box", 0], "stock", "carried");
+  a.dropSlot(["splitter", 2], "stock", "carried");
   assert.equal(a.g.stock[1], stock - 1);
   assert.equal(a.g.carried.cables[1], 1);
   assert.equal(a.g.boxes, boxes - 1);
   assert.equal(a.g.carried.boxes[0], 1);
-  assert.equal(a.g.splitFBT[2], fbt - 1);
-  assert.equal(a.g.carried.splitters[1][2], 1);
+  assert.equal(a.g.split[2], splits - 1);
+  assert.equal(a.g.carried.splitters[2], 1);
   assert.equal(G.view, "bag", "a képernyő nyitva marad");
-  a.dropSlot(["cable", 1, 0], "carried", "stock");
-  a.dropSlot(["splitter", 2, 1], "carried", "stock");
+  a.dropSlot(["cable", 1], "carried", "stock");
+  a.dropSlot(["splitter", 2], "carried", "stock");
   assert.equal(a.g.stock[1], stock);
-  assert.equal(a.g.splitFBT[2], fbt);
+  assert.equal(a.g.split[2], splits);
   // ugyanarra az oldalra ejtve nem mozdul
-  a.dropSlot(["box", 0, 0], "carried", "carried");
+  a.dropSlot(["box", 0], "carried", "carried");
   assert.equal(a.g.carried.boxes[0], 1);
 });
 
@@ -1348,7 +1345,7 @@ test("Kábeltörlés után mindkét végén nincs szálkötés, a ház inaktív"
 // helyzetérzékeny menüben csak az eltávolítás szerepel.
 function cutSetup() {
   const a = inventorySetup();
-  a.transfer("splitter", 0, 0, 1);
+  a.transfer("splitter", 0, 1);
   a.node("O1").box = true;
   a.g.edges.push({ id: 1, a: "KP", b: "O1", k: 2 });
   a.setSel("O1");
@@ -1373,7 +1370,7 @@ test("Vágott szálra kattintva kijelölés, a menüben csak az eltávolítás",
   G.trayChosenSide = 0;
   const free = menuItems(a.trayMenu(n));
   assert.equal(free[0], "Vágottként jelölés");
-  assert.ok(free.some((t) => /PLC 1:/.test(t)));
+  assert.ok(free.some((t) => /^Osztó 1:/.test(t)));
   assert.ok(!free.includes("Vágott jelölés eltávolítása"));
   // újra rákattintva elenged
   G.chosen = "K1·P1·Sz1";

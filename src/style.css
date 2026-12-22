@@ -2192,7 +2192,6 @@ body:has(#radial:not([hidden])) #tutor {
 }
 #draft.on {
   box-sizing: border-box;
-  width: 240px;
   padding: 8px 10px 10px;
   color: #e8eef4;
   border-radius: 12px;
@@ -2253,4 +2252,21 @@ body:has(#radial:not([hidden])) #tutor {
 }
 #draft .warn td {
   color: #ffb14a;
+}
+
+/* Útmutató: a szabályok témánként, két hasábban */
+.guide-rules {
+  columns: 2 300px;
+  column-gap: 24px;
+}
+.guide-rules section {
+  break-inside: avoid;
+  margin-bottom: 10px;
+}
+.guide-rules h4 {
+  margin: 0 0 2px;
+}
+.guide-rules ul {
+  margin: 0;
+  padding-left: 18px;
 }

@@ -1606,6 +1606,7 @@ try {
   const help = await page.locator("aside").innerText();
   assert.match(help, /A cél/);
   assert.match(help, /Így működik/);
+  assert.match(help, /Szabályok/);
   assert.match(help, /Irányítás/);
   assert.match(help, /futás/);
   assert.ok(
@@ -2154,7 +2155,7 @@ try {
     );
   assert.equal(
     await page.locator('aside [data-store="stock"] .slot').count(),
-    11,
+    8,
   );
   assert.equal(await stockSlot("2×6").locator("svg").count(), 1);
   // Shift + kattintás: az összes 2×6 átkerül, a gombbal egyesével vissza
@@ -2176,24 +2177,24 @@ try {
   await page.getByRole("button", { name: "Mindent felvesz" }).click();
   assert.equal(
     await page.evaluate(() =>
-      [g.stock, g.boxes, g.split, g.splitFBT].flat(2).every((n) => n === 0),
+      [g.stock, g.boxes, g.split].flat(2).every((n) => n === 0),
     ),
     true,
   );
   await page.getByRole("button", { name: "Mindent visszatesz" }).click();
   await stockSlot("2×6").getByRole("button", { name: "Felvesz" }).click();
   // húzás a raktérből az inventoriba
-  await stockSlot("FBT 1:4").dragTo(
+  await stockSlot("1:4").dragTo(
     page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
-  assert.equal(await carriedSlot("FBT 1:4").locator(".count").innerText(), "1");
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 1);
+  assert.equal(await carriedSlot("1:4").locator(".count").innerText(), "1");
   // vissza is húzható, aztán újra fel
-  await carriedSlot("FBT 1:4").dragTo(
+  await carriedSlot("1:4").dragTo(
     page.locator('aside [data-store="stock"] [data-group="splitter"]'),
   );
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
-  await stockSlot("FBT 1:4").dragTo(
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 0);
+  await stockSlot("1:4").dragTo(
     page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
   await page
@@ -2222,7 +2223,7 @@ try {
     ),
     savedRoads,
   );
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 1);
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
   // a tálca nézetválasztása ne szivárogjon át: a 2D tesztek 2D-ben futnak
   await page.evaluate(() => localStorage.removeItem("2connect.talca"));
@@ -2300,7 +2301,7 @@ try {
     .click();
   assert.equal(await linkCount(), before);
   await page.evaluate(() => {
-    transfer("splitter", 1, 1, 1);
+    transfer("splitter", 1, 1);
     sel = "O2";
     tray();
   });
@@ -2348,26 +2349,26 @@ try {
     1,
   );
   assert.ok(
-    (await menu2d.getByRole("menuitem", { name: /FBT 1:4/ }).count()) == 1,
+    (await menu2d.getByRole("menuitem", { name: /Osztó 1:4/ }).count()) == 1,
   );
   await page.locator('[id="K1·P1·Sz2"] .fiber-line').click();
   assert.equal(await page.locator("aside .tray-menu").count(), 0);
   await page.locator('[id="K1·P1·Sz2"] .splitter-toggle').click();
   await page
     .locator('aside .splitter-add[data-source="K1·P1·Sz2"]')
-    .filter({ hasText: "FBT 1:4" })
+    .filter({ hasText: "1:4" })
     .click();
-  assert.equal(await page.evaluate(() => node("O2").splitters[0].tech), "FBT");
+  assert.equal(await page.evaluate(() => node("O2").splitters[0].size), 4);
   // Az osztó beszerelése nem indít a szülő szálon is kötésválasztást.
   assert.equal(await page.evaluate(() => chosen), "");
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 0);
   await page.locator("aside .splitter .unlink").click();
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 1);
   await page
     .locator("aside")
     .getByRole("button", { name: "Visszavonás" })
     .click();
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 0);
   // 2D: a második szintű osztó külön oszlopban, nem az első szintűben; a
   // bemenetek a forrás magasságában; az osztó kompakt.
   const geo2d = await page.evaluate(() => {
@@ -2378,10 +2379,9 @@ try {
       links: node("O2").links,
       carried: g.carried,
       stock: g.stock,
-      splitFBT: g.splitFBT,
     });
-    transfer("splitter", 1, 1, 1);
-    trayInstall(2, "S1·3", 1, 1);
+    transfer("splitter", 1, 1);
+    trayInstall(2, "S1·3", 1);
     const box = (id) => document.getElementById(id).getBoundingClientRect(),
       mid = (r) => (r.top + r.bottom) / 2,
       card = (id) =>
@@ -2424,7 +2424,6 @@ try {
     Object.assign(g, {
       carried: b.carried,
       stock: b.stock,
-      splitFBT: b.splitFBT,
     });
     tray();
   });
@@ -2852,7 +2851,6 @@ try {
   assert.ok(await linked("K1·P1·Sz1", "K2·P1·Sz1"));
   await page.evaluate(() => {
     delete g.carried;
-    delete g.splitFBT;
     g.bag = [3, 2, 1];
     g.tool = 2;
     hand = "Kábel 2×6";
@@ -2873,10 +2871,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
   await page.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
-  assert.deepEqual(
-    await page.evaluate(() => g.carried.splitters[0]),
-    [3, 2, 1],
-  );
+  assert.deepEqual(await page.evaluate(() => g.carried.splitters), [3, 2, 1]);
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
   assert.equal(await page.evaluate(() => start), "KP");
   assert.deepEqual(await page.evaluate(() => g.progress.rewarded), ["H1"]);
@@ -3000,7 +2995,7 @@ try {
   for (const [kind, title, row] of [
     ["cable", "Kábelek", "1×1"],
     ["box", "Kötésszerelvények", "KD"],
-    ["splitter", "Osztók", "PLC 1:2"],
+    ["splitter", "Osztók", "1:2"],
   ]) {
     await page.evaluate((kind) => {
       let target = cargoGroups[kind].userData.target;
@@ -3021,7 +3016,7 @@ try {
     );
     assert.equal(
       await page.locator('aside [data-store="stock"] .slot').count(),
-      11,
+      8,
     );
     const slot = (side) =>
       page.locator(
@@ -4406,6 +4401,28 @@ try {
       process.env.SHOTS &&
       (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` }));
     await shot("elso1");
+    // a térképen a kártya nem lóg rá a pályára
+    for (const [width, height] of [
+      [1000, 700],
+      [1280, 800],
+      [1100, 720],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.keyboard.press("m");
+      await page.waitForTimeout(250);
+      // ahogy a tervező panel sem
+      await page.keyboard.press("p");
+      await page.waitForTimeout(150);
+      const [card, panel, left] = await page.evaluate(() => [
+        document.querySelector("#tutor").getBoundingClientRect().right,
+        document.querySelector("#draft").getBoundingClientRect().right,
+        window.__game.mapLeft(),
+      ]);
+      assert.ok(card < left, `${width}×${height}: ${card} / ${left}`);
+      assert.ok(panel < left, `${width}×${height}: ${panel} / ${left}`);
+      await shot("kartya" + width);
+      await page.keyboard.press("m");
+    }
     // a nyíl melletti távolság egész méter
     await page.evaluate(() => {
       const { G } = window.__game;
@@ -4616,6 +4633,85 @@ try {
     await page.close();
   }
   console.log("Térképes tervezés OK");
+  // Osztó szabad kimenetei egy menüponttal, 2D-ben és 3D-ben.
+  {
+    const page = await browser.newPage({
+        viewport: { width: 1100, height: 720 },
+      }),
+      errors = [];
+    page.setDefaultTimeout(10000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.click("#start [data-args='[\"normal\"]']");
+    await page.waitForFunction(() => window.__game.G.view == "intro");
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__game.G.view == "play");
+    // a referenciaterv egy társasház előtti osztós pontja, kimenetek nélkül
+    const want = await page.evaluate(() => {
+      const g = window.__game,
+        { G } = g;
+      g.applyPlan(G.g, g.ensurePlan(G.g).plan);
+      for (const n of G.g.nodes) {
+        const e = G.g.edges.find(
+          (e) => e.a == n.id && (g.node(e.b).apartments || 1) >= 8,
+        );
+        if (!e || !n.sp.length) continue;
+        n.links = n.links.filter(
+          (l) => !/^S\d+·/.test(l[0]) || /^S\d+$/.test(l[1]),
+        );
+        n.tray = { right: e.id };
+        const free = Array.from(
+          { length: n.sp[n.sp.length - 1] },
+          (_, i) => `S${n.sp.length}·${i + 1}`,
+        );
+        G.sel = n.id;
+        G.chosen = "";
+        g.trace();
+        g.tray();
+        return { port: free[0], count: free.length };
+      }
+    });
+    const shot = async (name) =>
+        process.env.SHOTS &&
+        (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` })),
+      outputs = () =>
+        page.evaluate(
+          () =>
+            window.__game
+              .node(window.__game.G.sel)
+              .links.filter((l) => /^S\d+·/.test(l[0]) && l[1][0] == "K")
+              .length,
+        ),
+      item = page.locator('aside [data-action="trayFanout"]');
+    await page.locator(`[id="${want.port}"]`).click();
+    assert.match(await item.innerText(), new RegExp(want.count + " szál"));
+    await shot("sorban2d");
+    await item.click();
+    assert.equal(await outputs(), want.count);
+    await shot("sorban2dkesz");
+    await page.keyboard.press("Control+z");
+    assert.equal(await outputs(), 0);
+    await page.evaluate((port) => {
+      window.__game.trayView("3d");
+      window.__game.trayPort(port, 2);
+    }, want.port);
+    await page.waitForTimeout(400);
+    await shot("sorban3d");
+    // az új sor görgetés nélkül is látszik
+    assert.ok(
+      await item.evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom <=
+          document.querySelector("aside").getBoundingClientRect().bottom,
+      ),
+      "a menü kilóg a panelből",
+    );
+    await item.click();
+    assert.equal(await outputs(), want.count);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Osztókimenetek sorban OK");
 } finally {
   await browser.close();
   await server.close();

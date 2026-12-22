@@ -12,17 +12,55 @@ const { metres } = await import("../src/span.js");
 const { guideSections, guide } = await import("../src/guide.js");
 const { actions } = await import("../src/actions.js");
 
-test("három rész: cél, működés, irányítás", () => {
+test("négy rész: cél, működés, szabályok, irányítás", () => {
   const parts = guideSections();
   assert.deepEqual(
     parts.map((p) => p.title),
-    ["A cél", "Így működik", "Irányítás"],
+    ["A cél", "Így működik", "Szabályok", "Irányítás"],
   );
   const steps = parts[1].steps;
   assert.ok(steps.length >= 4 && steps.length <= 6, String(steps.length));
-  const keys = parts[2].groups.flatMap((g) => g.keys.map(([k]) => k));
-  for (const k of ["V", "H", "M", "O", "U", "E nyomva", "I", "K"])
+  const keys = parts[3].groups.flatMap((g) => g.keys.map(([k]) => k));
+  for (const k of [
+    "V",
+    "H",
+    "M",
+    "O",
+    "U",
+    "E nyomva",
+    "I",
+    "K",
+    "J",
+    "P",
+    "R",
+  ])
     assert.ok(keys.includes(k), k);
+});
+
+test("szabályok: minden téma megvan, a számok a kódból jönnek", () => {
+  const rules = guideSections()[2].rules,
+    text = (name) => rules.find((g) => g.name == name).items.join(" ");
+  assert.deepEqual(
+    rules.map((g) => g.name),
+    [
+      "Kábel",
+      "Ház",
+      "Kötés",
+      "Osztó",
+      "Anyag",
+      "Pontozás",
+      "Közlekedés",
+      "Hibajegy",
+    ],
+  );
+  for (const [p, s] of types)
+    assert.ok(text("Kábel").includes(`${p}×${s} = ${p * s}`));
+  for (const { name, span } of Object.values(LEVELS))
+    assert.ok(text("Kábel").includes(`${metres(span)} m (${name})`));
+  for (const size of sizes) assert.ok(text("Osztó").includes("1:" + size));
+  assert.match(text("Osztó"), /legfeljebb két osztó/);
+  assert.match(text("Ház"), /ahány lakás/);
+  assert.match(text("Pontozás"), /minden ház egyszerre él/);
 });
 
 // A kézikönyv szabályai a kód értékeivel egyeznek: változáskor ez jelez.
@@ -59,7 +97,7 @@ test("a panel tömör, ikonos billentyűkkel", () => {
   assert.match(html, /kbd class="cap/);
   assert.match(html, /class="mouse"/);
   assert.match(html, /class="cap hold"/);
-  assert.ok(html.length < 9000, String(html.length));
+  assert.ok(html.length < 14000, String(html.length));
   assert.equal(typeof actions.guide, "function");
   G.view = "play";
 });

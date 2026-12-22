@@ -8,6 +8,7 @@ import { apartmentCount, fib, incoming, node, signalPath } from "./network.js";
 import { btn, dist, save } from "./runtime.js";
 import { isoView } from "./movement.js";
 import { metres } from "./span.js";
+import { sideWidth } from "./map.js";
 import { nearRear } from "./equipment.js";
 import { keyIcon } from "./keyicons.js";
 
@@ -171,8 +172,7 @@ export function tutorStep() {
     next = planned(n.id)[n.sp.length];
   if (next) {
     const i = sizes.indexOf(next.size);
-    if (!c.splitters?.some((s) => s[i]))
-      return pack("1:" + next.size + " osztó");
+    if (!c.splitters?.[i]) return pack("1:" + next.size + " osztó");
   }
   if (G.view != "tray" || G.sel != n.id)
     return say(
@@ -291,6 +291,8 @@ export function renderTutor(dt) {
       Math.round(
         document.querySelector("header").getBoundingClientRect().bottom + 10,
       ) + "px";
+  // a térképen a bal oldali szabad sávba fér, hogy pontot ne takarjon
+  card.style.width = G.view == "map" && !head ? sideWidth(340) + "px" : "";
   const p = step.at == "van" ? G.van : step.at && node(step.at),
     way = card.querySelector(".tutor-way"),
     far = p && G.view == "play" && !isNear(step.at);

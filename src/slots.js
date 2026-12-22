@@ -1,11 +1,11 @@
 // Grafikus inventori: tárgytípusonként egy slot (azonos típus egy helyen,
 // darabszámmal), saját rajzzal, rövid azonosítóval és típusnévvel.
 // Mellékhatás nélküli; a panelek az equipment.js-ben készülnek.
-import { boxTypes, sizes, splitterTypes, types } from "./state.js";
+import { boxTypes, sizes, types } from "./state.js";
 
 // A kábeldob színe a szálszám szerint (1, 4, 12, 24 szál).
 const CABLE_COLORS = ["#f2b233", "#3b8eea", "#a46be8", "#e0524f"],
-  SPLITTER_COLORS = ["#c9d2d8", "#f08a3c"];
+  SPLITTER_COLOR = "#c9d2d8";
 
 // side: "stock" (az autó raktere) vagy "carried" (inventori);
 // only: csak egy tároló ("cable", "box", "splitter").
@@ -17,7 +17,6 @@ export function slotList(g, side, only = null) {
       out.push({
         kind: "cable",
         i,
-        tech: 0,
         code: t.join("×"),
         type: "Kábel",
         count: stock ? g.stock[i] : g.carried.cables[i],
@@ -28,26 +27,20 @@ export function slotList(g, side, only = null) {
       out.push({
         kind: "box",
         i,
-        tech: 0,
         code: "KD",
         type: name,
         count: stock ? g.boxes : g.carried.boxes[i],
       }),
     );
   if (!only || only == "splitter")
-    splitterTypes.forEach((tech, t) =>
-      sizes.forEach((size, i) =>
-        out.push({
-          kind: "splitter",
-          i,
-          tech: t,
-          code: tech + " 1:" + size,
-          type: "Osztó",
-          count: stock
-            ? (t == 0 ? g.split : g.splitFBT)[i]
-            : g.carried.splitters[t][i],
-        }),
-      ),
+    sizes.forEach((size, i) =>
+      out.push({
+        kind: "splitter",
+        i,
+        code: "1:" + size,
+        type: "Osztó",
+        count: (stock ? g.split : g.carried.splitters)[i],
+      }),
     );
   return out;
 }
@@ -82,7 +75,7 @@ export function slotOfHand(hand, tool) {
 }
 
 // A tárgy rajza (48×48 SVG; csak állandó jelölés, felhasználói adat nincs).
-export function itemIcon({ kind, i, tech }) {
+export function itemIcon({ kind, i }) {
   const open =
       '<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">',
     close = "</svg>";
@@ -121,8 +114,7 @@ export function itemIcon({ kind, i, tech }) {
       close
     );
   // osztó: bal oldalon egy bemenet, jobb oldalon N kimenet
-  const n = sizes[i],
-    body = SPLITTER_COLORS[tech];
+  const n = sizes[i];
   let outs = "";
   for (let k = 0; k < n; k++) {
     const y = 10 + ((k + 0.5) * 28) / n;
@@ -139,7 +131,7 @@ export function itemIcon({ kind, i, tech }) {
     open +
     '<line x1="3" y1="24" x2="16" y2="24" stroke="#ffd166" stroke-width="3"/>' +
     '<path d="M16 14 L30 9 L30 39 L16 34 Z" fill="' +
-    body +
+    SPLITTER_COLOR +
     '"/>' +
     outs +
     '<text x="24" y="47" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">1:' +

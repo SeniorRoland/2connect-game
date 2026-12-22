@@ -4,7 +4,13 @@ import { G, c, cv, sizes, types, ui } from "./state.js";
 import { node } from "./network.js";
 import { btn, save, say } from "./runtime.js";
 import { distance, metresUp } from "./span.js";
-import { PLAN_COLORS, mapHit, mapPoint, setDraftLayer } from "./map.js";
+import {
+  PLAN_COLORS,
+  mapHit,
+  mapPoint,
+  setDraftLayer,
+  sideWidth,
+} from "./map.js";
 import {
   addSplitter,
   draft,
@@ -183,6 +189,7 @@ export function renderDraft() {
   if (visible) cv.style.cursor = G.draftOn ? "crosshair" : "default";
   box.hidden = !visible;
   if (!visible) return;
+  box.style.width = G.draftOn ? sideWidth(240) + "px" : "";
   const html = panelHtml();
   if (html == shown) return;
   shown = html;

@@ -2,7 +2,7 @@
 // az ellenőrzött szerkezet jut a játékba (checkSave), a szövegekben nem lehet
 // HTML-jelölés (a panelek innerHTML-t használnak), és hibánál a mostani játék
 // érintetlen marad. A mentés formátuma a field3-é (runtime.js saveData).
-import { G, boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
+import { G, boxTypes, sizes, types, ui } from "./state.js";
 import { LEVELS } from "./town.js";
 import { LAYOUT } from "./layout.js";
 import { btn, hide, save, saveData, say } from "./runtime.js";
@@ -167,6 +167,7 @@ export function checkSave(data) {
     counts(g.stock, types.length) &&
     count(g.boxes) &&
     counts(g.split, sizes.length) &&
+    // splitFBT és kétsoros carried.splitters: a kétféle osztó idejéből
     optional(g.splitFBT, (v) => counts(v, sizes.length)) &&
     optional(
       g.carried,
@@ -174,10 +175,9 @@ export function checkSave(data) {
         isObject(v) &&
         counts(v.cables, types.length) &&
         counts(v.boxes, boxTypes.length) &&
-        list(v.splitters, splitterTypes.length, (x) =>
-          counts(x, sizes.length),
-        ) &&
-        v.splitters.length == splitterTypes.length,
+        (counts(v.splitters, sizes.length) ||
+          (list(v.splitters, 2, (x) => counts(x, sizes.length)) &&
+            v.splitters.length == 2)),
     ) &&
     optional(
       g.progress,

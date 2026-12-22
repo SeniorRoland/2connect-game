@@ -24,7 +24,7 @@ const fibers = (c, ps, per) => {
 const sample = {
   left: { id: "1", fibers: fibers("1", 2, 12) },
   right: { id: "2", fibers: fibers("2", 1, 12) },
-  splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }],
+  splitters: [{ id: "S1", size: 4, level: 1 }],
   links: [
     ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],
     ["K1·P1·Sz2", "S1", "Csatlakozó"],
@@ -191,7 +191,7 @@ test("vágott szálvég: fektetett T lezáró (függőleges lap a szál végén)
 test("a kerülő kötés megrajzolt görbéje sem metszi az osztót", () => {
   const l = trayLayout({
     ...sample,
-    splitters: [{ id: "S1", size: 8, tech: "PLC", level: 1 }],
+    splitters: [{ id: "S1", size: 8, level: 1 }],
     links: [
       ["K1·P1·Sz6", "S1", "Csatlakozó"],
       ["K1·P1·Sz1", "K2·P1·Sz1", "Átmenő"],

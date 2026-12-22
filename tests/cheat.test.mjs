@@ -20,7 +20,7 @@ const planner = await import("../src/planner.js");
 const start = await import("../src/start.js");
 const { costPercent } = await import("../src/menu.js");
 const { setupKeyboard } = await import("../src/keyboard.js");
-const { tray, traySplitterCounts } = await import("../src/tray.js");
+const { tray } = await import("../src/tray.js");
 const cheat = await import("../src/cheat.js");
 
 // A valódi kezelők a játék sorrendjében: gyorsbillentyűk, majd a kód.
@@ -188,9 +188,8 @@ function mess() {
   g.boxSerial = 1;
   // a bemenet az osztó kimenetére kötve: hibás irány
   p1.sp = [2];
-  p1.splitters = [{ id: "S1", tech: "FBT", size: 2 }];
-  if (g.splitFBT[0]) g.splitFBT[0]--;
-  else g.split[0]--, (p1.splitters[0].tech = "PLC");
+  p1.splitters = [{ id: "S1", size: 2 }];
+  g.split[0]--;
   p1.links = [[network.fib(top)[0], "S1·1", "Csatlakozó"]];
   p1.tray = { left: top.id, right: 2, filter: "bound", collapsed: ["0-P1"] };
   p1.history = [{ links: [], sp: [], splitters: [] }];
@@ -216,33 +215,12 @@ test("részben épített, hibás hálózat: újraépül, az anyag megmarad", () 
     assert.deepEqual(p1.history, []);
     // a pontobjektumok ugyanazok (máshol tárolt hivatkozás nem szakad el)
     nodes.forEach((n, i) => assert.equal(G.g.nodes[i], n));
-    // egyik készlet sem negatív, technológiánként sem
+    // egyik készlet sem negatív
     const c = G.g.carried;
-    for (const list of [G.g.stock, G.g.split, G.g.splitFBT, c.cables])
+    for (const list of [G.g.stock, G.g.split, c.cables, c.splitters])
       assert.ok(list.every((v) => v >= 0));
-    assert.ok(c.splitters.flat().every((v) => v >= 0));
     assert.ok(G.g.boxes >= 0 && c.boxes[0] >= 0);
   }
-});
-
-test("osztók technológiánként is elszámolva (PLC, majd FBT)", () => {
-  level("normal");
-  const g = G.g,
-    tech = () => {
-      const t = [[...g.split], [...g.splitFBT]];
-      for (const n of g.nodes)
-        traySplitterCounts(n).forEach((row, k) =>
-          row.forEach((v, i) => (t[k][i] += v)),
-        );
-      return t;
-    };
-  // a PLC-készlet az FBT-be kerül: a kód FBT osztókat épít be
-  g.splitFBT = g.split;
-  g.split = [0, 0, 0];
-  const before = tech();
-  type("GTMR2026");
-  builtAsPlanned();
-  assert.deepEqual(tech(), before);
 });
 
 test("minden helyzetben: nézet, autó, kötéstálca, térkép, gyorsmenü", () => {

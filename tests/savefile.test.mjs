@@ -155,3 +155,61 @@ test("gombok, fájlnév, eredmények egyesítése", () => {
   assert.equal(start.mergeResults(many, many).length, 10);
   assert.equal(start.mergeResults(many, [])[0].date, "2026-12-21");
 });
+
+// Az 1.5.0-ig PLC és FBT osztó is volt: külön raktárkészlet (splitFBT), kétsoros
+// inventori és a beépített osztókon típus (tech).
+test("kétféle osztós mentés: a darabok összeadódnak, a hálózat él", () => {
+  built("normal");
+  const data = copy(saveData()),
+    houses = G.g.nodes.filter((n) => n.t == "H").length,
+    placed = data.g.nodes.find((n) => n.sp?.some(Boolean));
+  data.g.split = [1, 2, 3];
+  data.g.splitFBT = [4, 0, 2];
+  data.g.carried.splitters = [
+    [1, 0, 0],
+    [0, 5, 1],
+  ];
+  for (const n of data.g.nodes)
+    (n.splitters || []).forEach(
+      (s, i) => s && (s.tech = i % 2 ? "PLC" : "FBT"),
+    );
+  placed.history = [
+    {
+      links: copy(placed.links),
+      sp: copy(placed.sp),
+      splitters: copy(placed.splitters),
+    },
+  ];
+  const check = () => {
+    assert.deepEqual(G.g.split, [5, 2, 5]);
+    assert.deepEqual(G.g.carried.splitters, [1, 5, 1]);
+    assert.ok(!("splitFBT" in G.g));
+    assert.ok(
+      G.g.nodes.every((n) => (n.splitters || []).every((s) => !s?.tech)),
+    );
+    N.trace();
+    assert.equal(
+      G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length,
+      houses,
+    );
+  };
+  const file = F.parseFile(
+    JSON.stringify({ app: "GTMR", format: 1, save: data }),
+  );
+  assert.equal(file.error, undefined);
+  assert.ok(F.applySave(file));
+  check();
+  // az átalakított mentés újra betöltve sem változik
+  assert.ok(start.loadSaved(JSON.stringify(copy(saveData()))));
+  check();
+  // hibás készletű mentést továbbra sem fogad el
+  for (const bad of [[1, 2], [[1, 0, 0]], [[1, 0, 0], [0]], [1, -1, 0]]) {
+    const wrong = copy(data);
+    wrong.g.carried.splitters = bad;
+    assert.ok(
+      F.parseFile(JSON.stringify({ app: "GTMR", format: 1, save: wrong }))
+        .error,
+      JSON.stringify(bad),
+    );
+  }
+});
