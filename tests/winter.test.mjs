@@ -358,7 +358,9 @@ test("szökőkút: télen víz és csepp nélkül, havasan, égősorral és masn
   stepFountains(0.5);
   assert.equal(G.drops.length, 0, "télen nincs csepp");
   G.theme = "off";
-  stepFountains(0.5);
+  // játékbeli lépésköz (loop.js: legfeljebb 0,05 s): fél másodperc alatt
+  // véletlenül minden csepp lehullhatna
+  stepFountains(0.05);
   assert.ok(G.drops.length > 0);
   G.drops = [];
   G.lamps = 0;

@@ -1256,8 +1256,15 @@ try {
         await wait(60);
         let before = { ...me };
         dispatchEvent(new KeyboardEvent("keydown", { key }));
-        // gyorsulással 400 ms alatt kb. 0,1 (a küszöb 0,05), lassú képkockán is
+        // gyorsulással 400 ms alatt kb. 0,1 (a küszöb 0,05); ha a gép közben
+        // megakadt, legfeljebb 2 mp-ig vár az elmozdulásra
         await wait(400);
+        const until = performance.now() + 1600;
+        while (
+          Math.hypot(me.x - before.x, me.y - before.y) <= 0.05 &&
+          performance.now() < until
+        )
+          await wait(30);
         dispatchEvent(new KeyboardEvent("keyup", { key }));
         await wait(60);
         let a = project(before.x, before.y),
@@ -3235,7 +3242,21 @@ try {
           ...extra,
         });
       };
-    fresh(8);
+    // Olyan település kell, ahol a lépcső aljánál, az autó próbahelyén nem áll
+    // véletlenül oszlop vagy fa (kb. minden harmincadikon áll).
+    const foot = layoutModule.LAYOUT.ramps.find((r) => r.stairs && r.from == 1),
+      nearFoot = (x, y) =>
+        Math.hypot(
+          x - (foot.rect[0] + foot.rect[2]) / 2,
+          y - (foot.rect[3] + 0.4),
+        ) < 0.9;
+    let tries = 0;
+    do fresh(8);
+    while (
+      ++tries < 50 &&
+      (g.nodes.some((n) => nearFoot(n.x, n.y)) ||
+        g.trees.some(([x, y]) => nearFoot(x, y)))
+    );
     // Az alsó rámpa alja (0-s szint) felől észak felé fel az 1-esre.
     const low = layoutModule.LAYOUT.ramps.find((r) => !r.stairs && r.from == 1);
     stage({ x: 1.6, y: low.rect[3] + 0.3 });
