@@ -18,6 +18,8 @@ import * as townModule from "./town.js";
 import * as plannerModule from "./planner.js";
 import { ticketDonePanel, winPanel } from "./menu.js";
 import * as ticketModule from "./ticket.js";
+import * as draftModule from "./draft.js";
+import * as draftuiModule from "./draftui.js";
 import * as tutorModule from "./tutor.js";
 import * as savefileModule from "./savefile.js";
 import * as networkModule from "./network.js";
@@ -131,6 +133,7 @@ setupActions(ui);
 setupHelp();
 setupLegend();
 tutorModule.setupTutor();
+draftuiModule.setupDraft(setupActions);
 toolbarModule.setupToolbar(setupActions);
 setupAudio();
 setupKeyboard();
@@ -207,6 +210,8 @@ window.__game = Object.assign(
   ticketModule,
   savefileModule,
   tutorModule,
+  draftModule,
+  draftuiModule,
   spanModule,
   { layoutModule, terrainModule, propsModule },
 );

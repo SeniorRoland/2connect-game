@@ -15,6 +15,7 @@ import {
   signalPath,
   trace,
 } from "./network.js";
+import { dropBuilt } from "./draft.js";
 import { metres, metresUp } from "./span.js";
 export { CABLE_PAIRS, cableReach } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
@@ -406,6 +407,7 @@ export function act() {
             " szálas bekötőkábel szükséges.",
         );
       G.g.edges.push({ a: G.start, b: n.id, id: ++G.g.serial, k: G.g.tool });
+      dropBuilt();
       G.g.carried.cables[G.g.tool]--;
       // a ház bekötésekor automatikusan lakáselosztó doboz kerül a házra,
       // ebbe fut be a kábel; az 1–N. szál az 1–N. lakásé

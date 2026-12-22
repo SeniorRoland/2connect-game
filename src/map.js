@@ -4,6 +4,7 @@ import { lotFacing, mapHalf, roadHalf, roads, shoulderHalf } from "./town.js";
 import { BUILDING_FOOTPRINT, LAYOUT } from "./layout.js";
 import { isNewTown, wallSegments } from "./terrain.js";
 import { cableReach, cableRun, houseLabel, node } from "./network.js";
+import { draftReach } from "./draft.js";
 import { cableLook, nodeLook } from "./ticket.js";
 
 // A térkép színei (a rajz és a jelmagyarázat közös forrása).
@@ -28,21 +29,49 @@ export const NODE = {
 const labelColor = (n) => {
   if (!n.t) return VAN_LABEL;
   if (n.id == G.tutorAt) return TARGET;
-  const reach = cableReach(n);
+  const reach = G.draftOn ? draftReach(n) : cableReach(n);
   return reach && !reach.ok ? FAR_AWAY : color(n);
 };
 // Nyitott hibajegynél a hiba helye, nehezebb szinten a jel is rejtett (ticket.js).
 export const color = (n) => NODE[nodeLook(n)];
 // Az alsó sáv térképnézetben: csak a használható billentyűk.
-export const mapFoot = (won) => [
-  ...(won ? [["R", "Referenciaterv"]] : []),
+export const mapFoot = (won, planning = false) => [
+  ["P", planning ? "Tervezés vége" : "Tervezés"],
+  ...(won && !planning ? [["R", "Referenciaterv"]] : []),
   ["M", "Vissza"],
 ];
 const CABLE_NAMES = ["1×1", "1×4", "2×6", "4×6"];
 // Jelmagyarázat: {swatch, color, mark?, text}; swatch: head (alcím), label
 // (színes címke a jellel), line (kábel), dash (tervkábel), box, arrow.
-export function mapLegend(won, limited = false, hidden = false) {
-  const head = (text) => ({ swatch: "head", color: "", text });
+export function mapLegend(
+  won,
+  limited = false,
+  hidden = false,
+  planned = false,
+  planning = false,
+) {
+  const head = (text) => ({ swatch: "head", color: "", text }),
+    reach = limited
+      ? [
+          head(planning ? "Légkábel" : "Kábelhúzás"),
+          { swatch: "dash", color: REACH, text: "légkábel hatóköre" },
+          { swatch: "label", color: FAR_AWAY, text: "légkábelnek messze van" },
+        ]
+      : [],
+    own =
+      planned || planning
+        ? [
+            head("Terved (P)"),
+            {
+              swatch: "dash",
+              color: PLAN_COLORS[0],
+              text: "tervezett kábel (szín: típus)",
+            },
+            { swatch: "box", color: "#1f2d3d", text: "kell ide doboz" },
+          ]
+        : [];
+  // tervezés közben rövid lista, hogy a súgó is elférjen alatta
+  if (planning) return [...own, ...reach];
   return [
     head("Pontok"),
     { swatch: "label", color: NODE.dark, mark: "KP", text: "központ" },
@@ -70,13 +99,8 @@ export function mapLegend(won, limited = false, hidden = false) {
       : []),
     { swatch: "arrow", color: ME, text: "a szerelő" },
     { swatch: "label", color: VAN_LABEL, text: "a szerelőautó (Autó)" },
-    ...(limited
-      ? [
-          head("Kábelhúzás"),
-          { swatch: "dash", color: REACH, text: "légkábel hatóköre" },
-          { swatch: "label", color: FAR_AWAY, text: "légkábelnek messze van" },
-        ]
-      : []),
+    ...reach,
+    ...own,
     ...(won
       ? [
           head("Referenciaterv (R)"),
@@ -99,14 +123,21 @@ export function setupLegend() {
   document.body.append(legend);
 }
 // Képkockánként: csak térképnézetben látszik, és csak változáskor épül újra.
-export function renderLegend(visible, won, limited = false, hidden = false) {
+export function renderLegend(
+  visible,
+  won,
+  limited = false,
+  hidden = false,
+  planned = false,
+  planning = false,
+) {
   if (!legend) return;
   legend.hidden = !visible;
-  const key = visible + "" + won + limited + hidden;
+  const key = visible + "" + won + limited + hidden + planned + planning;
   if (!visible || key == legendKey) return;
   legendKey = key;
   legend.replaceChildren();
-  for (const e of mapLegend(won, limited, hidden)) {
+  for (const e of mapLegend(won, limited, hidden, planned, planning)) {
     const row = document.createElement(e.swatch == "head" ? "h3" : "div");
     if (e.swatch != "head") {
       const sw = document.createElement("span");
@@ -274,6 +305,34 @@ function terrain(X, Y, s, over) {
     c.restore();
   });
 }
+// A saját terv rajza (draftui.js): a vonalak a feliratok alatt, a jelek fölöttük.
+let lines = null,
+  marks = null,
+  hits = []; // az utoljára rajzolt feliratok
+export function setDraftLayer(under, over) {
+  lines = under;
+  marks = over;
+}
+export const mapPoint = (n) => ({
+  x: G.W / 2 + n.x * mapScale(),
+  y: G.H / 2 + n.y * mapScale(),
+});
+// A képernyőponton levő hálózati pont: a felirata, vagy 12 képponton belül a
+// helye (a zsúfolt részen a felirat kimaradhat).
+export function mapHit(x, y) {
+  const label = hits.find(
+    (r) => r.n.t && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h,
+  );
+  if (label) return node(label.n.id);
+  let best = null,
+    near = 12;
+  for (const n of G.g.nodes) {
+    const p = mapPoint(n),
+      d = Math.hypot(p.x - x, p.y - y);
+    if (d < near) [best, near] = [n, d];
+  }
+  return best;
+}
 export function map() {
   c.fillStyle = "#cee2c8";
   c.fillRect(0, 0, G.W, G.H);
@@ -311,9 +370,15 @@ export function map() {
     c.lineWidth = 5;
     c.stroke();
   }
-  if (((G.planLayer && G.g.won) || G.dezso) && G.g.plan) drawPlan(X, Y);
+  const reference = ((G.planLayer && G.g.won) || G.dezso) && G.g.plan;
+  if (reference) drawPlan(X, Y);
+  else lines?.();
   // húzás közben a légkábel hatóköre a kezdőpont körül
-  const run = cableRun();
+  // (tervezéskor a kijelölt ponté)
+  const from = G.draftOn && G.draftFrom && node(G.draftFrom),
+    run = G.draftOn
+      ? from && { from, limit: from.t == "A" ? null : G.g.span }
+      : cableRun();
   if (run?.limit) {
     c.save();
     c.setLineDash([8, 6]);
@@ -324,8 +389,10 @@ export function map() {
     c.stroke();
     c.restore();
   }
+  hits = [];
   if (fresh)
     for (let { n, text, x, y, w, h } of mapLabels()) {
+      hits.push({ n, x, y, w, h });
       c.fillStyle = labelColor(n);
       c.fillRect(x, y, w, h);
       c.fillStyle = "white";
@@ -335,11 +402,15 @@ export function map() {
     for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
       let label = n.t == "H" ? houseLabel(n) : n.id,
         width = Math.max(32, c.measureText(label).width + 10);
+      const x = X(n.x) - width / 2,
+        y = Y(n.y) - 11;
+      hits.push({ n, x, y, w: width, h: 22 });
       c.fillStyle = labelColor(n);
-      c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
+      c.fillRect(x, y, width, 22);
       c.fillStyle = "white";
       c.fillText(label, X(n.x), Y(n.y) + 5);
     }
+  if (!reference) marks?.();
   c.translate(X(G.me.x), Y(G.me.y));
   c.rotate(G.angle);
   c.fillStyle = ME;
