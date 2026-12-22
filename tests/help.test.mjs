@@ -28,7 +28,7 @@ test("izometrikusan gyalog: képernyőirányú mozgás, futás, forgatás, nagy�
   assert.match(t, /← → .*negyed fordulat/);
   assert.match(t, /Középső gombbal húzva/);
   assert.match(t, /Bal gombbal húzva körülnézés/);
-  assert.match(t, /\+ − 0/);
+  assert.match(t, /\+ − Z/);
   assert.deepEqual(keys({}).slice(-5), ["M", "N", "U", "O", "H"]);
   assert.match(t, /U útmutató/);
   assert.match(t, /O menü: hang, téma, új játék/);

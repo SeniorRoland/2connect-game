@@ -7,7 +7,14 @@ import { node } from "./network.js";
 import { cos, dist, hide, save, say, sin } from "./runtime.js";
 import { canMove, isNewTown, sameGround } from "./terrain.js";
 import { mapHalf, solidDistance } from "./town.js";
-import { cancelCable, openCargo, showCarried, useKey } from "./equipment.js";
+import {
+  cancelCable,
+  equip,
+  HAND_KEYS,
+  openCargo,
+  showCarried,
+  useKey,
+} from "./equipment.js";
 import { tray, trayUndo } from "./tray.js";
 import { hintPanel, menu } from "./menu.js";
 import { guide } from "./guide.js";
@@ -138,7 +145,9 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "arrowleft") turnBy(-1);
   if (G.mode == 2 && k == "+") zoomStep(-1);
   if (G.mode == 2 && k == "-") zoomStep(1);
-  if (G.mode == 2 && k == "0") zoomReset();
+  if (G.mode == 2 && k == "z" && !e.ctrlKey) zoomReset();
+  // 1–4: kábeltípus, 5: kötődoboz, 0: üres kéz (autóban nem)
+  if (HAND_KEYS[k] && !G.ride && !e.ctrlKey) equip(...HAND_KEYS[k]);
   if (k == "h") toggleHelp();
   if (k == "k") toggleFullscreen();
   if (k == "o") menu();
