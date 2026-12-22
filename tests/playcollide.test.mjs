@@ -199,6 +199,36 @@ test("a gyerek nem száll le az eszközről, amíg más gyerek van mellette", ()
   }
 });
 
+test("az elsőbbséget kapó gyerek sem lép rá arra, aki megtorpan előtte", () => {
+  setup();
+  G.playground = PG.freshPlayground();
+  const at = PG.toWorld(-0.35, -0.05, p()),
+    to = PG.toWorld(0.0, 0.0, p()),
+    a = Math.atan2(to.y - at.y, to.x - at.x),
+    kid = (q) => ({ child: true, area: "playground", speed: 0.24, ...q }),
+    o = kid({
+      ...at,
+      station: PG.STATIONS.find((x) => x.kind == "swing"),
+      path: [
+        [0.0, 0.0],
+        [0.1, 0.0],
+      ],
+    }),
+    // a másik épp megállt: a jelzése szerint még úton van
+    other = kid({
+      x: at.x + 0.12 * Math.cos(a),
+      y: at.y + 0.12 * Math.sin(a),
+      moving: true,
+    });
+  G.people = [o, other];
+  for (let i = 0; i < 14; i++) {
+    PG.playKid(o, 0.05);
+    const d = Math.hypot(other.x - o.x, other.y - o.y);
+    assert.ok(d > 0.05, "rálépett: " + d);
+  }
+  assert.ok(Math.hypot(o.x - at.x, o.y - at.y) > 0.03, "el sem indult");
+});
+
 test("a gyerekek kikerülik a tárgyakat és egymást, mégis játszanak rajtuk", () => {
   setup();
   G.populationMap = undefined;

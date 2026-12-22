@@ -248,7 +248,7 @@ export function kidRoute(from, to, avoid = []) {
 const others = (o) =>
   G.people.filter((q) => q !== o && q.area == "playground" && !q.hidden);
 // Más szereplő van-e közvetlenül a gyerek előtt. Két úton levő gyerek közül a
-// későbbi sorszámú enged; `all`: mindenki számít.
+// későbbi sorszámú enged, de egészen közel az elsőbbséget kapó is megáll.
 function kidBlocked(o, x, y) {
   const close = (q, r) => {
       const d = Math.hypot(q.x - x, q.y - y);
@@ -261,7 +261,7 @@ function kidBlocked(o, x, y) {
       (q) =>
         !q.playing &&
         close(q, 0.1) &&
-        !(q.child && q.moving && rank(o) < rank(q)),
+        !(q.child && q.moving && rank(o) < rank(q) && !close(q, 0.06)),
     )
   );
 }
