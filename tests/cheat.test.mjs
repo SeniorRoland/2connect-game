@@ -374,7 +374,7 @@ const game = () => {
   return JSON.stringify([g, G.hand, G.start]);
 };
 
-test("Dezső: tíz másodpercig a tervtérkép, a játék nem változik", () => {
+test("Dezső: húsz másodpercig a tervtérkép, a játék nem változik", () => {
   for (const text of ["DEZSO", "dezső"]) {
     level("normal");
     const before = game();
@@ -382,6 +382,7 @@ test("Dezső: tíz másodpercig a tervtérkép, a játék nem változik", () => 
     assert.equal(G.view, "map");
     assert.ok(G.dezso);
     assert.equal(ui.hidden, true);
+    assert.equal(dezso.DEZSO_MS, 20000);
     const from = G.dezso.from;
     dezso.stepDezso(from + dezso.DEZSO_MS - 1);
     assert.equal(G.view, "map");
@@ -434,6 +435,6 @@ test("Dezső: a szövege a hálózat állapotához illik, és mindig bocsánatot
     for (const l of lines)
       assert.match(l, /elnézést|bocs|sajnál|ne haragudjon|szégyell/i, l);
     assert.equal(dezso.sorryLine(kind, 0), lines[0]);
-    assert.equal(dezso.sorryLine(kind, 9999), lines[3]);
+    assert.equal(dezso.sorryLine(kind, dezso.DEZSO_MS - 1), lines[3]);
   }
 });

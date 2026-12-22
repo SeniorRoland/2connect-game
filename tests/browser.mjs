@@ -4096,7 +4096,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  // Dezső: valódi leütésekkel tíz másodpercig a terv, a játék nem változik.
+  // Dezső: valódi leütésekkel húsz másodpercig a terv, a játék nem változik.
   {
     const page = await newPage({ viewport: { width: 1000, height: 700 } }),
       errors = [];
@@ -4122,7 +4122,7 @@ try {
       first,
     );
     await page.waitForFunction(() => view == "play", undefined, {
-      timeout: 15000,
+      timeout: 28000,
     });
     assert.equal(
       await page.evaluate(() => document.querySelector("#dezso").hidden),
