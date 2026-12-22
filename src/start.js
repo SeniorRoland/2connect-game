@@ -21,7 +21,7 @@ import { migrateIds } from "./ids.js";
 import { costPercent } from "./menu.js";
 import { release } from "./pointer.js";
 import { winterOn } from "./winter.js";
-import { FULL_NAME, NAME, WINTER_NAME } from "./name.js";
+import { FULL_NAME, NAME, VERSION, WINTER_NAME } from "./name.js";
 
 export const RESULTS_KEY = "2connect.eredmenyek";
 export const MAX_RESULTS = 10;
@@ -296,12 +296,23 @@ function resultsHtml(list) {
 }
 
 // A kezdőképernyő tartalma: cím, folytatás (ha van), szintek, eredmények.
-export function startHtml(resume, results, winter = winterOn()) {
+export function startHtml(
+  resume,
+  results,
+  winter = winterOn(),
+  version = VERSION,
+) {
   const joke = jokes(winter);
   return (
     '<div class="start-card"><div class="start-main"><h1>' +
     NAME +
-    '</h1><p class="full">' +
+    "</h1>" +
+    (version
+      ? '<span class="version" title="A játék verziója">v' +
+        escapeHtml(version) +
+        "</span>"
+      : "") +
+    '<p class="full">' +
     FULL_NAME +
     "</p>" +
     (winter ? '<p class="sub">' + WINTER_NAME + "</p>" : "") +

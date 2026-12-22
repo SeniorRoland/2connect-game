@@ -1342,6 +1342,17 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
   color: #fff;
   text-shadow: 0 0 18px #65efc5aa;
 }
+/* a verziószám a cím sorában, jobbra */
+.start-main {
+  position: relative;
+}
+.start-card .version {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: #c4d4e2;
+  font-size: 0.95em;
+}
 /* a teljes név, télen alatta a télapós alcím */
 .start-card .full {
   margin: 0.15em 0 0;

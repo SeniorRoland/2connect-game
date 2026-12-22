@@ -5,3 +5,6 @@ export const NAME = "GTMR",
   FULL_NAME = "Gigabites Türelmet Megkövetelő Rendszer",
   // télen a kezdőképernyő alcíme
   WINTER_NAME = "Gigabites Télapó-Megfigyelő Rendszer";
+// A package.json verziója; a Vite írja be (vite.config.js), Node-tesztben üres.
+export const VERSION =
+  typeof __APP_VERSION__ == "string" ? __APP_VERSION__ : "";
