@@ -9,7 +9,7 @@ import { world3 } from "./runtime.js";
 import { SHADOW_LAYER } from "./layers.js";
 import { CAR, carPose } from "./ambient.js";
 import { isNewTown } from "./terrain.js";
-import { lampsLit } from "./streetlights.js";
+import { beamMaterial, beamShape, lightCar } from "./carlights.js";
 
 export const CAR_COLORS = [
   0xc0392b, 0x2e6fb7, 0xe8e4da, 0x3d4450, 0xd4a017, 0x2f7d5b, 0x8e8e93,
@@ -27,47 +27,16 @@ const material = (color, opacity = 1) =>
 // (az utcai lámpák küszöbével) világít (emissive), így egy beállítás elég.
 export const HEAD_MAT = new THREE.MeshLambertMaterial({ color: 0xf5f2e8 }),
   TAIL_MAT = new THREE.MeshLambertMaterial({ color: 0xc0262a });
-// A közlekedő kocsik előtt halvány fénykúp az úttesten (fényforrás nélkül,
-// additív, átlátszó lap: nem kell hozzá árnyaló-újrafordítás).
-const BEAM_MAT = new THREE.MeshBasicMaterial({
-  color: 0xffe9b0,
-  transparent: true,
-  opacity: 0,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-  side: THREE.DoubleSide,
-});
-export function updateCarLights(lamps = G.lamps) {
-  const on = lampsLit(lamps),
-    k = Math.min(1, lamps);
-  HEAD_MAT.emissive.setHex(on ? 0xfff4d0 : 0);
-  HEAD_MAT.emissiveIntensity = 0.6 + 0.6 * k;
-  TAIL_MAT.emissive.setHex(on ? 0xd01818 : 0);
-  TAIL_MAT.emissiveIntensity = 0.5 + 0.5 * k;
-  BEAM_MAT.opacity = on ? 0.3 * k : 0;
-  BEAM_MAT.visible = on;
-  return on;
-}
+// A közlekedő kocsik előtt halvány fénykúp az úttesten.
+const BEAM_MAT = beamMaterial();
+export const updateCarLights = (lamps = G.lamps) =>
+  lightCar(HEAD_MAT, TAIL_MAT, BEAM_MAT, lamps);
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1),
   tyreGeometry = new THREE.CylinderGeometry(1, 1, 1, 20),
   rimGeometry = new THREE.CylinderGeometry(1, 1, 1, 12),
   // fénykúp: trapéz a kocsi előtt (keskeny vége a lámpánál); első
   // használatkor épül (a CAR az ambient.js körkörös importja miatt később él)
-  beamGeometry = () =>
-    (beamGeo ??= (() => {
-      const g = new THREE.BufferGeometry(),
-        w0 = CAR.W * 0.8,
-        w1 = CAR.W * 1.5,
-        d = 0.42;
-      g.setAttribute(
-        "position",
-        new THREE.Float32BufferAttribute(
-          [-d, -w0, 0, -d, w0, 0, d, w1, 0, -d, -w0, 0, d, w1, 0, d, -w1, 0],
-          3,
-        ),
-      );
-      return g;
-    })());
+  beamGeometry = () => (beamGeo ??= beamShape(0.42, CAR.W * 0.8, CAR.W * 1.5));
 let beamGeo;
 // Doboz a kocsi helyi koordinátáiban: u előre, v balra, h a talaj fölött;
 // félméretek (hu, hv) és teljes magasság (l), mint a cube-nál.
