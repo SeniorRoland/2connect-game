@@ -6,6 +6,7 @@ import { installDom } from "./dom-shim.mjs";
 
 installDom();
 const { startHtml } = await import("../src/start.js");
+const { COMPANY } = await import("../src/name.js");
 const read = (path) =>
     readFileSync(new URL("../" + path, import.meta.url), "utf8"),
   text = (html, name) =>
@@ -27,12 +28,19 @@ test("név: a télapós alcím csak télen látszik", () => {
   assert.doesNotMatch(startHtml(null, [], false), /Télapó/);
 });
 
-test("név: a böngészőlap címe, a fejléc és a furgon is GTMR", () => {
+test("név: a böngészőlap címe és a fejléc GTMR, a furgon 2Connect", () => {
   assert.match(
     read("index.html"),
     /<title>GTMR – Gigabites Türelmet Megkövetelő Rendszer<\/title>/,
   );
-  // a régi név csak a mentési kulcsokban maradhat (kisbetűvel)
+  // a cégnév csak a furgonon áll: a matricán és a fölötte levő címkén
+  assert.equal(COMPANY, "2Connect");
+  for (const file of ["vehicle.js", "renderer.js"]) {
+    assert.match(read("src/" + file), /COMPANY,/, file);
+    assert.doesNotMatch(read("src/" + file), /\bNAME\b/, file);
+  }
+  for (const file of ["loop.js", "start.js"])
+    assert.doesNotMatch(read("src/" + file), /COMPANY/, file);
   for (const file of ["loop.js", "renderer.js", "start.js", "vehicle.js"])
     assert.doesNotMatch(
       read("src/" + file).replace(/^\s*\/\/.*$/gm, ""),

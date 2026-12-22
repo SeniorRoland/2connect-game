@@ -36,7 +36,7 @@ const OUT = "public/images",
       name: "start-summer",
       theme: "off",
       clock: [2026, 6, 15, 9, 30],
-      // a szán helyett a GTMR furgon a kép közepén
+      // a szán helyett a 2Connect furgon a kép közepén
       van: { x: 1.8, y: -3, a: Math.PI / 2 },
     },
   ];
@@ -76,6 +76,7 @@ try {
         window.requestAnimationFrame = () => 0; // a játék ciklusa megáll
         // teljesen bekötött település, a szerelő a képen kívül
         game.startGame("hard", true);
+        game.endIntro(); // a bevezető jelenet nélkül
         G.onWin = null;
         G.g = game.buildPlan(G.g, G.g.plan);
         game.trace();

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { VAN } from "./van.js";
 import { driverView } from "./vanpose.js";
 import { G } from "./state.js";
-import { NAME } from "./name.js";
+import { COMPANY } from "./name.js";
 import { renderer } from "./scene3d.js";
 import { c } from "./state.js";
 import {
@@ -744,7 +744,7 @@ export function scene() {
   }
   updateVehicle(!G.ride && blocks(G.van.x, G.van.y, ...VAN.occlude));
   if (!G.ride)
-    tag(G.van, groundH(G.van.x, G.van.y) + VAN.label, NAME, "#123450");
+    tag(G.van, groundH(G.van.x, G.van.y) + VAN.label, COMPANY, "#123450");
   updateCars();
   // a dudáló sofőr szövege a kocsi fölött
   for (const car of G.traffic)
