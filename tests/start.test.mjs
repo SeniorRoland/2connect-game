@@ -186,6 +186,14 @@ test("játékidő: csak az új (playMs-es) mentésnél nő, a régi „–” ma
   assert.equal(fresh.playMs, 1500);
 });
 
+test("kezdőképernyő: a verziószám látszik, ismeretlen verziónál kimarad", () => {
+  assert.match(
+    start.startHtml(null, [], false, "1.2.3"),
+    /<span class="version"[^>]*>v1\.2\.3<\/span>/,
+  );
+  assert.doesNotMatch(start.startHtml(null, [], false, ""), /class="version"/);
+});
+
 test("kezdőképernyő: a szintkártyán a nehézséget 1–3 házikó-ikon jelzi, egy sorban", () => {
   const html = start.startHtml(null, []),
     cards = html.split('<div class="level-card">').slice(1);
@@ -195,10 +203,39 @@ test("kezdőképernyő: a szintkártyán a nehézséget 1–3 házikó-ikon jelz
     assert.ok(icon, "ikon a " + (i + 1) + ". kártyán");
     assert.match(icon[0], /aria-hidden="true"/);
     assert.equal(icon[0].match(/class="hz"/g).length, i + 1, "házak száma");
-    // a ház- és tartalékadat egyetlen tömör sorban
+    // a házszám, a tartalék és a légkábel korlátja tömören
     assert.match(
       card,
-      /<small>\d+ ház · (\+\d+% tartalék|pontos készlet)<\/small>/,
+      /<small>\d+ ház · (\+\d+% tartalék|pontos készlet) · légkábel \d+ m<\/small>/,
     );
   });
+});
+
+test("kezdőképernyő: a Folytatás egyetlen gomb a játék adataival, a település neve escape-elve", () => {
+  const html = start.startHtml(
+      { town: "<i>Alsó</i>", level: "normal", active: 3, total: 12, xp: 40 },
+      [],
+    ),
+    button = html.match(/<button data-action="resumeGame"[^]*?<\/button>/)[0];
+  assert.match(button, /Folytatás/);
+  assert.match(
+    button,
+    /&lt;i&gt;Alsó&lt;\/i&gt; · Normál · 3 \/ 12 ház · 40 XP/,
+  );
+});
+
+test("kezdőképernyő: évszakhoz illő szlogen, minden szinten egy félmondat", () => {
+  const winter = start.startHtml(null, [], true),
+    summer = start.startHtml(null, [], false),
+    slogan = (html) => html.match(/<p class="joke">([^<]+)<\/p>/)[1];
+  assert.match(slogan(winter), /Rudolf/);
+  assert.doesNotMatch(summer, /Rudolf/);
+  assert.notEqual(slogan(winter), slogan(summer));
+  for (const html of [winter, summer])
+    assert.equal(html.match(/<span class="quip">[^<]+<\/span>/g).length, 3);
+});
+
+test("kezdőképernyő: a kép az évszakhoz igazodik, relatív címmel", () => {
+  assert.equal(start.startImage(true), "./images/start-winter.webp");
+  assert.equal(start.startImage(false), "./images/start-summer.webp");
 });

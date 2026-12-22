@@ -5,6 +5,10 @@ import { init } from "./runtime.js";
 import {
   BUILDING_FOOTPRINT,
   BUILDING_SOLID,
+  EQUIPMENT,
+  GARDEN,
+  MEADOW,
+  SLED_HILL,
   PANEL_STAIRS,
   LAYOUT,
   PROP_FOOTPRINT,
@@ -89,6 +93,10 @@ function layoutBlocks(x, y) {
     LAYOUT.lots.some((_, i) => lotBlocksTree(i, x, y)) ||
     LAYOUT.props.some((p) =>
       inBox(x, y, p.x, p.y, p.a, PROP_FOOTPRINT[p.type], CROWN),
+    ) ||
+    // a rét és a labdázóhely (kids.js) fa nélkül marad
+    [MEADOW, GARDEN].some((p) =>
+      inBox(x, y, p.x, p.y, 0, [p.hu, p.hv], 2 * CROWN),
     ) ||
     [0, 0.3, -0.3].some((dx) =>
       [0, 0.3, -0.3].some((dy) => rampAt(x + dx, y + dy)),
@@ -175,7 +183,8 @@ export function facingSize(i) {
 }
 // Az új településen mozgást gátló alapterületek: minden telek épülete
 // (előfizetői és díszlet) és a nagyobb díszletek, [x, y, a, hu, hv] alakban.
-// A burkolt tér, a parkoló és a játszótér járható.
+// A burkolt tér, a parkoló és a játszótér járható; a játszótér tárgyai
+// (EQUIPMENT) egyenként szilárdak.
 const SOLID_PROPS = ["church", "fountain", "mall", "bench", "car"];
 let solids, winterSolids;
 export function solidBoxes() {
@@ -197,12 +206,26 @@ export function solidBoxes() {
         [cu, hu, hv] = PANEL_STAIRS;
       return [[lot.x + cu * Math.cos(a), lot.y + cu * Math.sin(a), a, hu, hv]];
     }),
+    ...LAYOUT.props
+      .filter((p) => p.type == "playground")
+      .flatMap((p) => {
+        const c = Math.cos(p.a),
+          s = Math.sin(p.a);
+        return EQUIPMENT.map(([u, v, hu, hv]) => [
+          p.x + u * c - v * s,
+          p.y + u * s + v * c,
+          p.a,
+          hu,
+          hv,
+        ]);
+      }),
   ];
-  // télen a főtéri fa és bódék is (a végén: a telekindexek nem változnak)
+  // télen a főtéri fa, a bódék és a szánkódomb is (a végén: a telekindexek nem változnak)
   if (!winterOn()) return solids;
   return (winterSolids ??= [
     ...solids,
     ...WINTER_PROPS.map((p) => [p.x, p.y, p.a, ...PROP_FOOTPRINT[p.type]]),
+    [SLED_HILL.x, SLED_HILL.y, SLED_HILL.a, SLED_HILL.hu, SLED_HILL.hv],
   ]);
 }
 // A pont távolsága a legközelebbi szilárd alapterülettől; belül negatív (a
@@ -600,7 +623,8 @@ export function fresh(count, opts = {}) {
 }
 
 // Nehézségi szintek: előfizetők, összetétel, tartalék a referenciaterven
-// felül, és a terv által nem használt típusokból adott darabszám.
+// felül, a terv által nem használt típusokból adott darabszám, és a légkábel
+// leghosszabb szakasza pályaegységben (span.js).
 export const LEVELS = {
   easy: {
     name: "Könnyű",
@@ -608,14 +632,23 @@ export const LEVELS = {
     want: { houses: 5, flats: 1, panels: 0 },
     reserve: 0.3,
     spare: 2,
+    span: 8,
   },
-  normal: { name: "Normál", count: 12, want: mix(12), reserve: 0.15, spare: 1 },
+  normal: {
+    name: "Normál",
+    count: 12,
+    want: mix(12),
+    reserve: 0.15,
+    spare: 1,
+    span: 6,
+  },
   hard: {
     name: "Nehéz",
     count: 20,
     want: { houses: 11, flats: 5, panels: 4 },
     reserve: 0.05,
     spare: 0,
+    span: 4,
   },
 };
 // Kezdőkészlet a terv összesítőjéből: ceil(terv × (1 + tartalék)), de
@@ -636,6 +669,7 @@ export function stockFromPlan(totals, level) {
 export function freshLevel(level) {
   const L = LEVELS[level];
   fresh(L.count, { want: L.want, nearest: level == "easy" });
+  G.g.span = L.span;
   G.g.plan = planReference(G.g);
   Object.assign(G.g, stockFromPlan(G.g.plan.totals, level), {
     difficulty: level,

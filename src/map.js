@@ -3,13 +3,28 @@ import { c } from "./state.js";
 import { lotFacing, mapHalf, roadHalf, roads, shoulderHalf } from "./town.js";
 import { BUILDING_FOOTPRINT, LAYOUT } from "./layout.js";
 import { isNewTown, wallSegments } from "./terrain.js";
-import { fib, houseLabel, incoming, node } from "./network.js";
+import {
+  cableReach,
+  cableRun,
+  fib,
+  houseLabel,
+  incoming,
+  node,
+} from "./network.js";
 
 // A térkép színei (a rajz és a jelmagyarázat közös forrása).
 export const NODE = { live: "#04785d", dark: "#344960", bad: "#c73541" },
   CABLE = { live: "#00a46e", dark: "#d69a16", bad: "#f12035" },
   ME = "#066aff",
-  VAN_LABEL = "#93552c";
+  VAN_LABEL = "#93552c",
+  FAR_AWAY = "#8b9097",
+  REACH = "#e07a00";
+// Húzás közben a légkábellel el nem érhető célpont szürke.
+const labelColor = (n) => {
+  if (!n.t) return VAN_LABEL;
+  const reach = cableReach(n);
+  return reach && !reach.ok ? FAR_AWAY : color(n);
+};
 export function color(n) {
   return incoming(n).some((e) => e.bad)
     ? NODE.bad
@@ -25,7 +40,7 @@ export const mapFoot = (won) => [
 const CABLE_NAMES = ["1×1", "1×4", "2×6", "4×6"];
 // Jelmagyarázat: {swatch, color, mark?, text}; swatch: head (alcím), label
 // (színes címke a jellel), line (kábel), dash (tervkábel), box, arrow.
-export function mapLegend(won) {
+export function mapLegend(won, limited = false) {
   const head = (text) => ({ swatch: "head", color: "", text });
   return [
     head("Pontok"),
@@ -42,6 +57,13 @@ export function mapLegend(won) {
     { swatch: "line", color: CABLE.bad, text: "szakadás" },
     { swatch: "arrow", color: ME, text: "a szerelő" },
     { swatch: "label", color: VAN_LABEL, text: "a szerelőautó (Autó)" },
+    ...(limited
+      ? [
+          head("Kábelhúzás"),
+          { swatch: "dash", color: REACH, text: "légkábel hatóköre" },
+          { swatch: "label", color: FAR_AWAY, text: "légkábelnek messze van" },
+        ]
+      : []),
     ...(won
       ? [
           head("Referenciaterv (R)"),
@@ -64,14 +86,14 @@ export function setupLegend() {
   document.body.append(legend);
 }
 // Képkockánként: csak térképnézetben látszik, és csak változáskor épül újra.
-export function renderLegend(visible, won) {
+export function renderLegend(visible, won, limited = false) {
   if (!legend) return;
   legend.hidden = !visible;
-  const key = visible + "" + won;
+  const key = visible + "" + won + limited;
   if (!visible || key == legendKey) return;
   legendKey = key;
   legend.replaceChildren();
-  for (const e of mapLegend(won)) {
+  for (const e of mapLegend(won, limited)) {
     const row = document.createElement(e.swatch == "head" ? "h3" : "div");
     if (e.swatch != "head") {
       const sw = document.createElement("span");
@@ -281,9 +303,21 @@ export function map() {
     c.stroke();
   }
   if (G.planLayer && G.g.won && G.g.plan) drawPlan(X, Y);
+  // húzás közben a légkábel hatóköre a kezdőpont körül
+  const run = cableRun();
+  if (run?.limit) {
+    c.save();
+    c.setLineDash([8, 6]);
+    c.lineWidth = 3;
+    c.strokeStyle = REACH;
+    c.beginPath();
+    c.arc(X(run.from.x), Y(run.from.y), run.limit * s, 0, 2 * Math.PI);
+    c.stroke();
+    c.restore();
+  }
   if (fresh)
     for (let { n, text, x, y, w, h } of mapLabels()) {
-      c.fillStyle = n.t ? color(n) : VAN_LABEL;
+      c.fillStyle = labelColor(n);
       c.fillRect(x, y, w, h);
       c.fillStyle = "white";
       c.fillText(text, x + w / 2, y + 16);
@@ -292,7 +326,7 @@ export function map() {
     for (let n of [...G.g.nodes, { ...G.van, id: "Autó" }]) {
       let label = n.t == "H" ? houseLabel(n) : n.id,
         width = Math.max(32, c.measureText(label).width + 10);
-      c.fillStyle = n.t ? color(n) : VAN_LABEL;
+      c.fillStyle = labelColor(n);
       c.fillRect(X(n.x) - width / 2, Y(n.y) - 11, width, 22);
       c.fillStyle = "white";
       c.fillText(label, X(n.x), Y(n.y) + 5);

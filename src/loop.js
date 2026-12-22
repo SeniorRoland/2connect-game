@@ -3,6 +3,7 @@ import { keyIcon } from "./keyicons.js";
 import { VAN } from "./van.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
+import { NAME } from "./name.js";
 import { c, cv, ui } from "./state.js";
 import { cos, dist, hypot, say, sin } from "./runtime.js";
 import { watchFrame } from "./quality.js";
@@ -24,6 +25,8 @@ import { map, mapFoot, renderLegend } from "./map.js";
 import { LEVELS, lotDistance, mapHalf, solidDistance } from "./town.js";
 import { canMove, groundH, isNewTown, rampAt } from "./terrain.js";
 import { vanAllows, vanCorners, walkVanAllows } from "./collide.js";
+import { cableRun } from "./network.js";
+import { metres, metresUp } from "./span.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
@@ -268,8 +271,11 @@ export function frame(time) {
     c.fillStyle = G.near || cargo ? "#ffd84a" : "white";
     c.fillText("+", G.W / 2, G.H / 2);
   }
+  const run = cableRun();
   document.querySelector("header").innerHTML =
-    "<strong>2Connect</strong>" +
+    "<strong>" +
+    NAME +
+    "</strong>" +
     '<b class="clock">' +
     clockText() +
     "</b>" +
@@ -287,7 +293,16 @@ export function frame(time) {
       ? ""
       : '<small class="hand">' +
         (G.ride ? "Autó" : "Kézben: " + (G.hand || "üres")) +
-        (G.start ? " · " + G.start + " → ?" : "") +
+        (run
+          ? " · " +
+            G.start +
+            " → ? · " +
+            (run.over ? '<b class="warn">' : "") +
+            metresUp(run.length) +
+            (run.limit ? " / " + metres(run.limit) : "") +
+            " m" +
+            (run.over ? "</b>" : "")
+          : "") +
         "</small>");
   renderToolbar(time);
   // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
@@ -332,7 +347,7 @@ export function frame(time) {
   const footShown = footHtml.replace(/　(?! )/g, "&nbsp;&nbsp;");
   if (foot.innerHTML != footShown) foot.innerHTML = footShown;
   foot.hidden = !footHtml;
-  renderLegend(G.view == "map" && ui.hidden, !!G.g.won);
+  renderLegend(G.view == "map" && ui.hidden, !!G.g.won, !!run?.limit);
   renderHelp(
     {
       view: G.view,

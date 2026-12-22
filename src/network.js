@@ -3,6 +3,7 @@ import { HUB, isFiber, isSplitter } from "./ids.js";
 import { types } from "./state.js";
 import { say } from "./runtime.js";
 import { shortage } from "./planner.js";
+import { distance, fits } from "./span.js";
 
 export const node = (id) => G.g.nodes.find((n) => n.id == id),
   incoming = (n) => G.g.edges.filter((e) => e.b == n.id),
@@ -18,6 +19,26 @@ export const node = (id) => G.g.nodes.find((n) => n.id == id),
         "·Sz" +
         (1 + (j % types[e.k][1])),
     );
+// Engedett kábelvégpárok (indulás → cél): KP oszlopra vagy aknára, oszlop és
+// akna egymásra vagy házra. A planner.js allowed függvénye ezt követi.
+export const CABLE_PAIRS = ["KO", "KA", "OO", "OA", "AO", "AA", "OH", "AH"];
+// Húzás közben: a pont lehet-e a kábel másik vége, és milyen messze van a
+// kezdőponttól; null, ha nincs húzás, vagy a pont eleve nem lehet cél.
+export function cableReach(n) {
+  const from = G.start && node(G.start);
+  if (!from || !CABLE_PAIRS.includes(from.t + n.t) || incoming(n).length)
+    return null;
+  return { ok: fits(G.g.span, from, n), distance: distance(from, n) };
+}
+// A húzott kábel hossza a kezdőponttól a szerelőig; `limit` a légkábel
+// korlátja (aknából indulva és korlát nélküli játékban null).
+export function cableRun() {
+  const from = G.start && node(G.start);
+  if (!from) return null;
+  const length = distance(from, G.me),
+    limit = from.t == "A" ? null : G.g.span || null;
+  return { from, length, limit, over: limit != null && length > limit };
+}
 export const signalKey = (n, f) => (isSplitter(f) ? n.id + "/" + f : f);
 export const apartmentCount = (n) => (n.t == "H" ? n.apartments || 1 : 1);
 export const houseFloors = (n) =>

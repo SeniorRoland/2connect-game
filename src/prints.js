@@ -97,6 +97,7 @@ export function stepPrints(dt) {
     if (
       o.hidden ||
       o.sit ||
+      o.noPrints ||
       !G.me ||
       Math.hypot(o.x - G.me.x, o.y - G.me.y) > PRINT_NEAR
     )

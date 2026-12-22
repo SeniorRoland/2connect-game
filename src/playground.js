@@ -4,7 +4,8 @@
 // (drawPlayground) a props.js játszótér-modelljéből hívódik. A szerelő
 // egyetlen interakciója: az üres hintához lépve meglöki (meglendül).
 import { G } from "./state.js";
-import { LAYOUT } from "./layout.js";
+import { EQUIPMENT, LAYOUT, PROP_FOOTPRINT } from "./layout.js";
+export { EQUIPMENT };
 import { isNewTown } from "./terrain.js";
 import { cube } from "./renderer.js";
 
@@ -36,6 +37,14 @@ export function toWorld(u, v, p = playgroundProp()) {
   const c = Math.cos(p.a),
     s = Math.sin(p.a);
   return { x: p.x + u * c - v * s, y: p.y + u * s + v * c };
+}
+// világ (x, y) → helyi (u, v)
+export function toLocal(q, p = playgroundProp()) {
+  const c = Math.cos(p.a),
+    s = Math.sin(p.a),
+    dx = q.x - p.x,
+    dy = q.y - p.y;
+  return { u: dx * c + dy * s, v: -dx * s + dy * c };
 }
 export function freshPlayground() {
   return {
@@ -115,8 +124,9 @@ export function stepPlayground(dt) {
     else s.amp *= Math.exp(-0.35 * dt);
     // a szerelő meglöki az üres hintát
     if (!rider && !G.ride && G.me) {
-      const seat = swingSeat(i);
-      if (Math.hypot(seat.x - G.me.x, seat.y - G.me.y) < 0.14)
+      // (a hinta szilárd: a szerelő az ülés előtt vagy mögött áll meg)
+      const q = toLocal(G.me, p);
+      if (Math.abs(q.u - SWING_U[i]) < 0.15 && Math.abs(q.v - SWING_V) < 0.3)
         s.amp = Math.max(s.amp, 0.5);
     }
     s.phase += dt * 3.1;
@@ -144,7 +154,169 @@ function release(o) {
     z: 0,
     crouch: 0,
     legsOut: false,
+    path: null,
   });
+}
+// ---- Kerülőút: a gyerek a tárgyak, a szülők és a szerelő körül megy ----
+// Rácsos (CELL) szélességi keresés a játszótér helyi síkján; a tárgyban levő
+// kezdő- és végpontot egyenes lépés köti a legközelebbi szabad cellához.
+const CELL = 0.05,
+  KID_CLEAR = 0.05,
+  KID_GAP = 0.12;
+const equipmentDistance = (u, v) =>
+  Math.min(
+    ...EQUIPMENT.map(([cu, cv, hu, hv]) => {
+      const a = Math.abs(u - cu) - hu,
+        b = Math.abs(v - cv) - hv;
+      return a > 0 || b > 0
+        ? Math.hypot(Math.max(a, 0), Math.max(b, 0))
+        : Math.max(a, b);
+    }),
+  );
+// `avoid`: kikerülendő szereplők helyi pontjai. Az útpontok [u, v] listája
+// (az utolsó a cél), vagy null, ha nincs út.
+export function kidRoute(from, to, avoid = []) {
+  const [hu, hv] = PROP_FOOTPRINT.playground,
+    nu = Math.round((2 * hu) / CELL) + 1,
+    nv = Math.round((2 * hv) / CELL) + 1,
+    at = (k) => [(k % nu) * CELL - hu, Math.floor(k / nu) * CELL - hv],
+    open = ([u, v]) =>
+      equipmentDistance(u, v) >= KID_CLEAR &&
+      avoid.every((q) => Math.hypot(q.u - u, q.v - v) >= KID_GAP),
+    free = Array.from({ length: nu * nv }, (_, k) => open(at(k))),
+    nearest = ([u, v]) => {
+      let best = -1,
+        d = Infinity;
+      free.forEach((ok, k) => {
+        if (!ok) return;
+        const [a, b] = at(k),
+          e = Math.hypot(a - u, b - v);
+        if (e < d) [best, d] = [k, e];
+      });
+      return best;
+    },
+    start = nearest(from),
+    goal = nearest(to);
+  if (start < 0 || goal < 0) return null;
+  const prev = new Int32Array(nu * nv).fill(-1),
+    queue = [goal];
+  prev[goal] = goal;
+  for (let i = 0; i < queue.length && prev[start] < 0; i++) {
+    const k = queue[i],
+      cu = k % nu;
+    for (const [du, dv] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ]) {
+      const n = k + du + dv * nu;
+      if (cu + du < 0 || cu + du >= nu || n < 0 || n >= nu * nv) continue;
+      if (!free[n] || prev[n] >= 0) continue;
+      prev[n] = k;
+      queue.push(n);
+    }
+  }
+  if (prev[start] < 0) return null;
+  const cells = [at(start)];
+  for (let k = start; k != goal; ) cells.push(at((k = prev[k])));
+  // a látható szakaszok összevonása
+  const sees = (a, b) => {
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02);
+      for (let i = 1; i < n; i++)
+        if (
+          !open([
+            a[0] + ((b[0] - a[0]) * i) / n,
+            a[1] + ((b[1] - a[1]) * i) / n,
+          ])
+        )
+          return false;
+      return true;
+    },
+    out = [cells[0]];
+  for (let i = 0; i < cells.length - 1; ) {
+    let j = cells.length - 1;
+    while (j > i + 1 && !sees(cells[i], cells[j])) j--;
+    out.push(cells[(i = j)]);
+  }
+  return [...out, to];
+}
+const others = (o) =>
+  G.people.filter((q) => q !== o && q.area == "playground" && !q.hidden);
+// Más szereplő van-e közvetlenül a gyerek előtt. Két úton levő gyerek közül a
+// későbbi sorszámú enged; `all`: mindenki számít.
+function kidBlocked(o, x, y) {
+  const close = (q, r) => {
+      const d = Math.hypot(q.x - x, q.y - y);
+      return d < r && d < Math.hypot(q.x - o.x, q.y - o.y);
+    },
+    rank = (q) => G.people.indexOf(q);
+  return (
+    (!G.ride && G.me && close(G.me, 0.13)) ||
+    others(o).some(
+      (q) =>
+        !q.playing &&
+        close(q, 0.1) &&
+        !(q.child && q.moving && rank(o) < rank(q)),
+    )
+  );
+}
+function plan(o, st) {
+  const here = toLocal(o),
+    avoid = [
+      ...others(o).filter((q) => !q.playing),
+      ...(!G.ride && G.me ? [G.me] : []),
+    ].map((q) => toLocal(q));
+  o.path =
+    kidRoute([here.u, here.v], entry(st), avoid) ??
+    kidRoute([here.u, here.v], entry(st));
+}
+// Egy lépés a belépési pont felé; igaz, ha odaért.
+function approach(o, st, dt) {
+  if (!o.path) plan(o, st);
+  let step = o.speed * dt;
+  while (o.path && step > 0) {
+    const last = o.path.length < 2,
+      [u, v] = last ? entry(st) : o.path[0],
+      t = toWorld(u, v);
+    let dx = t.x - o.x,
+      dy = t.y - o.y;
+    const d = Math.hypot(dx, dy);
+    // a forgó körhinta belépési pontja közben odébb ment: utána a szélén
+    if (last && st.kind == "carousel" && d > 0.2) {
+      plan(o, st);
+      if (o.path?.length > 1) return false;
+    }
+    // az eszközre fel- és a róla lelépés a tárgyon belül halad
+    o.stepping = last || equipmentDistance(...Object.values(toLocal(o))) < 0.04;
+    const f = Math.min(1, step / (d || 1)),
+      x = o.x + dx * f,
+      y = o.y + dy * f;
+    if (d > 1e-6 && kidBlocked(o, x, y)) {
+      // egy ideig vár, utána másfelé kerül
+      if ((o.wait = (o.wait || 0) + dt) > 0.8) {
+        o.wait = 0;
+        o.path = null;
+      }
+      return false;
+    }
+    o.x = x;
+    o.y = y;
+    if (d > 1e-6) {
+      o.heading = Math.atan2(dy, dx);
+      o.moving = true;
+      o.wait = 0;
+    }
+    if (d > step) return false;
+    step -= d;
+    if (last) return true;
+    o.path.shift();
+  }
+  return false;
 }
 function place(o, u, v, heading) {
   const p = playgroundProp();
@@ -167,21 +339,10 @@ export function playKid(o, dt, leave = false) {
   }
   const st = o.station;
   if (!o.playing) {
-    // odamegy a belépési ponthoz
-    const t = toWorld(...entry(st), p),
-      dx = t.x - o.x,
-      dy = t.y - o.y,
-      d = Math.hypot(dx, dy),
-      step = o.speed * dt;
+    // a tárgyakat kikerülve odamegy a belépési ponthoz
     if (leave) return release(o);
-    if (d > step) {
-      o.x += (dx / d) * step;
-      o.y += (dy / d) * step;
-      o.heading = Math.atan2(dy, dx);
-      o.moving = true;
-      return;
-    }
-    Object.assign(o, t);
+    if (!approach(o, st, dt)) return;
+    o.path = null;
     o.playing = true;
     o.timer = 8 + Math.random() * 8;
     o.phase = st.kind == "slide" ? "climb" : null;

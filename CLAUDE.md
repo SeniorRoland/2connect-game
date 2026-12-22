@@ -1,4 +1,4 @@
-# 2Connect – útmutató Claude Code számára
+# GTMR (korábban 2Connect) – útmutató Claude Code számára
 
 Magyarul kommunikálj. A felület, súgó és dokumentáció magyar. A kódban tartsd meg a rövid angol függvényneveket és a meglévő magyar távközlési fogalmakat. A felhasználó kérése szerinti funkciót módosítsd, a fejlesztési ötleteket önmagukban ne kezeld megrendelésként.
 
@@ -28,7 +28,7 @@ A GitHub Pagesre **csak verzió-tag** tesz ki új változatot (`.github/workflow
 1. **Verziószám emelése** feature ágon (ha kell): `git switch develop` → `git switch -c feature/kiadas-X.Y.Z` → `npm version X.Y.Z --no-git-tag-version` (a lockot is frissíti) → commit → merge a `develop`-ba.
 2. **Ellenőrzés a develop-on:** `npm test`, `npm run build`, `npm run test:browser`.
 3. **develop → main:** `git switch main` → `git merge --no-ff develop -m "Kiadás: vX.Y.Z"`.
-4. **Tag a main-en:** `git tag -a vX.Y.Z -m "2Connect X.Y.Z"` (a tag a `main` merge-commitjára kerül).
+4. **Tag a main-en:** `git tag -a vX.Y.Z -m "GTMR X.Y.Z"` (a tag a `main` merge-commitjára kerül).
 5. **Push:** `git push origin main develop` → `git push origin vX.Y.Z` – a tag indítja a kiadást. Utána `git switch develop`.
 6. **Ellenőrzés:** *Actions → Deploy to GitHub Pages* zöld; az élő oldal (https://seniorroland.github.io/2connect-game/) betölt. A workflow leáll, ha a tag nem a `main`-en van, vagy nem egyezik a `package.json` verziójával.
 

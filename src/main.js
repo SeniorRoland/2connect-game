@@ -1,5 +1,5 @@
 import { zoomStep } from "./camera.js";
-// 2Connect – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
+// GTMR – belépési pont: modulok betöltése, mentés visszaállítása, indítás.
 import "@fontsource/patrick-hand/latin.css";
 import "@fontsource/patrick-hand/latin-ext.css";
 import "./style.css";
@@ -9,6 +9,7 @@ import { cv, ui } from "./state.js";
 import { save, world3 } from "./runtime.js";
 import { loadSaved, recordWin, setupStart, startScreen } from "./start.js";
 import * as startModule from "./start.js";
+import * as nameModule from "./name.js";
 import * as radialModule from "./radial.js";
 import { setupRadial } from "./radial.js";
 
@@ -51,8 +52,10 @@ import { setupCharacters } from "./characters.js";
 import * as rigModule from "./rig.js";
 import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
+import * as spanModule from "./span.js";
 import * as propsModule from "./props.js";
 import * as playgroundModule from "./playground.js";
+import * as kidsModule from "./kids.js";
 import * as skyModule from "./sky.js";
 import * as qualityModule from "./quality.js";
 import * as helpModule from "./help.js";
@@ -80,6 +83,7 @@ import * as winterModule from "./winter.js";
 import * as printsModule from "./prints.js";
 import * as snowfallModule from "./snowfall.js";
 import { setupAudio } from "./audio.js";
+import * as cheatModule from "./cheat.js";
 
 startRenderer();
 setupStreetLights(world3);
@@ -116,6 +120,7 @@ setupLegend();
 toolbarModule.setupToolbar(setupActions);
 setupAudio();
 setupKeyboard();
+cheatModule.setupCheat(); // a setupKeyboard után: a gyorsbillentyű fut előbb
 setupPointer();
 setupFullscreen();
 setupLoop();
@@ -178,8 +183,12 @@ window.__game = Object.assign(
   terrainModule,
   propsModule,
   playgroundModule,
+  kidsModule,
   startModule,
+  nameModule,
   radialModule,
+  cheatModule,
+  spanModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

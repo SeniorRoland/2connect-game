@@ -1,10 +1,14 @@
 // Útmutató (U, jobb felső ikonsor): tömör összefoglaló a játékról és a billentyűkről.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { installDom } from "./dom-shim.mjs";
 
 installDom();
-const { G, ui } = await import("../src/state.js");
+const { G, sizes, types, ui } = await import("../src/state.js");
+const { LEVELS } = await import("../src/town.js");
+const { WEIGHT } = await import("../src/planner.js");
+const { metres } = await import("../src/span.js");
 const { guideSections, guide } = await import("../src/guide.js");
 const { actions } = await import("../src/actions.js");
 
@@ -19,6 +23,31 @@ test("három rész: cél, működés, irányítás", () => {
   const keys = parts[2].groups.flatMap((g) => g.keys.map(([k]) => k));
   for (const k of ["V", "H", "M", "O", "U", "E nyomva", "I", "K"])
     assert.ok(keys.includes(k), k);
+});
+
+// A kézikönyv szabályai a kód értékeivel egyeznek: változáskor ez jelez.
+test("kézikönyv: a kábeltípusok, osztók, légkábel-korlátok és XP-súlyok naprakészek", () => {
+  const manual = readFileSync(
+    new URL("../docs/JATEK.md", import.meta.url),
+    "utf8",
+  );
+  assert.match(manual, /^## Szabályok\r?$/m);
+  for (const [p, s] of types)
+    assert.match(manual, new RegExp(`\\| ${p}×${s} +\\| ${p * s} +\\|`));
+  for (const size of sizes) assert.ok(manual.includes("1:" + size));
+  for (const { name, span } of Object.values(LEVELS))
+    assert.match(
+      manual,
+      new RegExp(`\\| ${name} +\\|.*\\| ${metres(span)} m +\\|`),
+    );
+  assert.ok(
+    manual.includes(
+      WEIGHT.map((w) => String(w).replace(".", ","))
+        .join(", ")
+        .replace(/, (?=[^ ]+$)/, " és "),
+    ),
+  );
+  assert.doesNotMatch(manual, /visszakerül a raktárba/);
 });
 
 test("a panel tömör, ikonos billentyűkkel", () => {

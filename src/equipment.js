@@ -5,6 +5,7 @@ import { aimGap } from "./aim.js";
 import { boxTypes, sizes, splitterTypes, types, ui } from "./state.js";
 import {
   apartmentCount,
+  cableReach,
   fib,
   incoming,
   litApartments,
@@ -14,6 +15,8 @@ import {
   signalPath,
   trace,
 } from "./network.js";
+import { metres, metresUp } from "./span.js";
+export { CABLE_PAIRS, cableReach } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
 import { itemIcon, slotGroups, slotLabel, slotOfHand } from "./slots.js";
 import { cargoLabels, cargoTarget } from "./vehicle.js";
@@ -344,9 +347,6 @@ export function take(i) {
   transfer(kind, index, 0, 1);
   equip(kind, index);
 }
-// Engedett kábelvégpárok (indulás → cél): KP oszlopra vagy aknára, oszlop és
-// akna egymásra vagy házra. A planner.js allowed függvénye ezt követi.
-export const CABLE_PAIRS = ["KO", "KA", "OO", "OA", "AO", "AA", "OH", "AH"];
 export function act() {
   if (G.ride || !G.near) return;
   ensureInventory();
@@ -369,8 +369,16 @@ export function act() {
       G.start = n.id;
       say("Első vég rögzítve. X: lehelyezés megszakítása.");
     } else {
-      if (!CABLE_PAIRS.includes(node(G.start).t + n.t) || incoming(n).length)
-        return say("Másik, szabad végpontot válassz.");
+      const reach = cableReach(n);
+      if (!reach) return say("Másik, szabad végpontot válassz.");
+      if (!reach.ok)
+        return say(
+          "Túl messze van: a légkábel legfeljebb " +
+            metres(G.g.span) +
+            " m, ez " +
+            metresUp(reach.distance) +
+            " m. Föld alatt, aknán át bármilyen hosszú lehet.",
+        );
       if (!G.g.carried.cables[G.g.tool])
         return say("Nincs kiválasztott kábel az inventoriban.");
       if (
@@ -432,9 +440,16 @@ export function actLabel(n) {
       return n.t == "H" || (n.t != "K" && !incoming(n).length)
         ? "Itt nem használható"
         : "Kábel indítása";
-    return CABLE_PAIRS.includes(node(G.start).t + n.t) && !incoming(n).length
-      ? "Kábel rögzítése"
-      : "Itt nem használható";
+    const reach = cableReach(n);
+    if (reach && !reach.ok)
+      return (
+        "Túl messze (" +
+        metresUp(reach.distance) +
+        " / " +
+        metres(G.g.span) +
+        " m)"
+      );
+    return reach ? "Kábel rögzítése" : "Itt nem használható";
   }
   return usableHere(n) ? "Kézbe vétel" : "Vizsgálat";
 }
@@ -719,7 +734,7 @@ export function askCut(id) {
       e.a +
       ", " +
       e.b +
-      ") megszűnnek a szálkötései, a ráépülő osztók visszakerülnek az inventoriba. A kábeldob a raktárba kerül.</p>" +
+      ") megszűnnek a szálkötései, a ráépülő osztók visszakerülnek az inventoriba. A kábeldob is az inventoriba kerül.</p>" +
       withAttrs(btn("Törlés", "cut", e.id), 'class="danger"') +
       btn("Mégse", "inspectSel"),
   );

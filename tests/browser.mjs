@@ -93,6 +93,155 @@ const newPage = async ({ manualStart = false, ...options } = {}) => {
   return bridge(page);
 };
 try {
+  // A kezdőképernyő elrendezése: minden méretben kitölti a képet, semmi nem
+  // lóg ki, a szövegek a képen is olvashatók; kép nélkül is használható.
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+    [844, 390],
+    [390, 844],
+  ]) {
+    const page = await newPage({
+        viewport: { width, height },
+        manualStart: true,
+      }),
+      at = width + "×" + height + ": ";
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(() => window.__game && view == "start");
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "2connect.eredmenyek",
+        JSON.stringify(
+          Array.from({ length: 10 }, (_, i) => ({
+            date: "2026-12-20T10:00:00.000Z",
+            level: ["easy", "normal", "hard"][i % 3],
+            town: "Homokdomb",
+            xp: 1460,
+            percent: 121,
+            playMs: 3725000,
+          })),
+        ),
+      );
+      startGame("normal", true);
+      toStart();
+    });
+    const image = () =>
+      page.evaluate(() => {
+        const img = document.querySelector("#start .start-image");
+        return img.complete && img.naturalWidth;
+      });
+    await page.waitForFunction(
+      () => document.querySelector("#start .start-image").complete,
+    );
+    assert.equal(await image(), 1920, at + "a kép betölt");
+    const look = await page.evaluate(() => {
+      const start = document.querySelector("#start"),
+        card = document.querySelector(".start-card"),
+        box = (el) => el.getBoundingClientRect(),
+        rgba = (c) => c.match(/[\d.]+/g).map(Number),
+        over = ([r, g, b, a = 1], under) =>
+          [r, g, b].map((v, i) => v * a + under[i] * (1 - a)),
+        lum = (c) =>
+          c
+            .map((v) =>
+              v / 255 <= 0.03928
+                ? v / 255 / 12.92
+                : ((v / 255 + 0.055) / 1.055) ** 2.4,
+            )
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0),
+        // a legrosszabb eset: a kártya mögött a kép fehér
+        behind = (el) => {
+          const chain = [];
+          for (let e = el; e != start; e = e.parentElement) chain.unshift(e);
+          return chain.reduce(
+            (under, e) =>
+              over(rgba(getComputedStyle(e).backgroundColor), under),
+            [255, 255, 255],
+          );
+        },
+        worst = [...card.querySelectorAll("*")]
+          .filter(
+            (el) =>
+              !el.closest("svg") &&
+              el.checkVisibility() &&
+              [...el.childNodes].some(
+                (n) => n.nodeType == 3 && n.textContent.trim(),
+              ),
+          )
+          .map((el) => {
+            const bg = behind(el),
+              [a, b] = [
+                lum(over(rgba(getComputedStyle(el).color), bg)),
+                lum(bg),
+              ].sort((p, q) => q - p);
+            return [(a + 0.05) / (b + 0.05), el.textContent];
+          })
+          .sort((p, q) => p[0] - q[0])[0],
+        results = card.querySelector(".results");
+      return {
+        overflowX: start.scrollWidth - start.clientWidth,
+        overflowY: start.scrollHeight - start.clientHeight,
+        out: [...card.querySelectorAll("button, h1, h2, p, table")]
+          .filter(
+            (el) =>
+              el.checkVisibility() &&
+              (box(el).left < box(card).left - 1 ||
+                box(el).right > box(card).right + 1),
+          )
+          .map((el) => el.textContent),
+        clipped: results.scrollWidth - results.clientWidth,
+        resultsHeight: box(results).height,
+        imageWidth: box(document.querySelector(".start-image")).width,
+        imageHeight: box(document.querySelector(".start-image")).height,
+        worst,
+      };
+    });
+    assert.ok(look.overflowX <= 0, at + "vízszintes görgetés");
+    assert.deepEqual(look.out, [], at + "kilógó elem");
+    assert.ok(look.clipped <= 0, at + "az eredménytábla nem fér ki");
+    assert.ok(
+      look.resultsHeight >= 90,
+      at + "eredmények: " + look.resultsHeight,
+    );
+    assert.ok(look.imageWidth >= width - 20, at + "a kép szélessége");
+    assert.ok(look.worst[0] >= 4.5, at + "kontraszt: " + look.worst);
+    // asztali és fekvő nézetben görgetés nélkül minden látszik
+    if (width > height) {
+      assert.ok(look.overflowY <= 0, at + "függőleges görgetés");
+      assert.ok(look.imageHeight >= height - 1, at + "a kép magassága");
+    }
+    await page.close();
+  }
+  // nem betöltő kép: a képernyő ugyanúgy használható, törött kép nem látszik
+  {
+    const page = await newPage({ manualStart: true });
+    await page.route("**/images/*", (route) => route.abort());
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(() => window.__game && view == "start");
+    await page.waitForFunction(
+      () => document.querySelector("#start .start-image").hidden,
+    );
+    await page.click("#start [data-args='[\"easy\"]']");
+    await page.waitForFunction(() => view == "play" && cursor > 0);
+    await page.close();
+  }
+  // a kép az évszak témáját követi, az O menüben átállítva is
+  {
+    const page = await newPage({ manualStart: true }),
+      src = () =>
+        page.evaluate(() =>
+          document.querySelector("#start .start-image").getAttribute("src"),
+        );
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(() => window.__game && view == "start");
+    assert.match(await src(), /^\.\/images\/start-summer\.webp$/);
+    await page.evaluate(() => {
+      setTheme("on");
+      toStart();
+    });
+    assert.match(await src(), /start-winter/);
+    await page.close();
+  }
   // Kezdőképernyő: mentés nélkül nincs település; szintválasztás, folytatás,
   // kész mentés, régi mentés, eredmények.
   {
@@ -119,6 +268,14 @@ try {
       levels: 3,
       resume: false,
     });
+    assert.equal(
+      await startPage.title(),
+      "GTMR – Gigabites Türelmet Megkövetelő Rendszer",
+    );
+    assert.equal(
+      await startPage.textContent("#start .version"),
+      "v" + JSON.parse(readFileSync("package.json", "utf8")).version,
+    );
     // a szintgomb felirata rámutatva és billentyűvel kijelölve is jól olvasható
     const contrastOf = () =>
       startPage.evaluate(() => {
@@ -169,6 +326,11 @@ try {
     assert.deepEqual(
       { ...started, town: undefined },
       { level: "normal", hidden: true, saved: true, mode: 1, town: undefined },
+    );
+    assert.equal(
+      await startPage.textContent("header strong"),
+      "GTMR",
+      "a fejlécben is az új név áll",
     );
     // újratöltve a félbehagyott játék folytatható
     await startPage.reload();
@@ -2806,14 +2968,17 @@ try {
     ride = false;
     await wait(150);
     const holder = figures.worker.root.parent,
-      humans = people.filter((p) => !p.kind);
+      humans = people.filter((p) => !p.kind),
+      // a kamerától távoli figura nem rajzolódik (characters.js)
+      seen = (p) =>
+        !p.hidden && (!isNewTown() || window.__game.near(p.x, p.y, 0.8, 20));
     out.place = {
       visible: holder.visible,
       at: [holder.position.x - me.x, -holder.position.y - me.y],
       ...height(),
       // minden látható emberi szereplő a saját (o.fig) figuráján
       people: humans
-        .filter((p) => !p.hidden)
+        .filter(seen)
         .map((p) =>
           Math.hypot(
             figures.people[p.fig].root.parent.position.x - p.x,
@@ -2822,7 +2987,7 @@ try {
         ),
       shown: figures.people.map((r) => r.root.parent.visible),
       want: figures.people.map((r, i) =>
-        humans.some((p) => p.fig === i && !p.hidden),
+        humans.some((p) => p.fig === i && seen(p)),
       ),
     };
     out.cubeVest = colorsInScene().has(0xff8126);
@@ -3139,7 +3304,11 @@ try {
     Object.assign(van, { x: 1.7, y: 12.2, a: -Math.PI / 2 });
     populationMap = null;
     walk(0);
+    // távoli nézetben minden járókelő figurája a helyén van (kiválogatás nélkül)
+    const zoom = { scale, mode };
+    Object.assign(G, { scale: 30, mode: 2 });
     updateCharacters(0.016);
+    Object.assign(G, zoom);
     out.people = people
       .filter((p) => !p.kind && !p.hidden)
       .map(
@@ -3776,6 +3945,34 @@ try {
     assert.equal(await page.evaluate(() => g.difficulty), "normal");
     await page.evaluate(() => actions.newGame("easy"));
     assert.equal(await page.evaluate(() => g.difficulty), "easy");
+    // légkábel-korlát: a távoli oszlop elutasítva, a fejléc a hosszt mutatja
+    const span = await page.evaluate(() => {
+      const hub = node("KP"),
+        far = g.nodes
+          .filter((n) => n.t == "O")
+          .sort((a, b) => dist(b, hub) - dist(a, hub))[0];
+      g.carried.cables[1] = 1;
+      equip("cable", 1);
+      near = hub;
+      act();
+      near = far;
+      const label = actLabel(far);
+      act();
+      return { label, edges: g.edges.length, start: G.start };
+    });
+    assert.match(span.label, /^Túl messze \(\d+ \/ 44 m\)$/);
+    assert.deepEqual([span.edges, span.start], [0, "KP"]);
+    await page.waitForFunction(() =>
+      /KP → \? · \d+ \/ 44 m/.test(
+        document.querySelector("header").textContent,
+      ),
+    );
+    await page.evaluate(() => {
+      G.start = null;
+      G.hand = "";
+      near = null;
+      g.carried.cables[1] = 0;
+    });
     // hiány: elvont készlet mellett a J a tipp panelt nyitja
     await page.evaluate(() => {
       g.stock = [0, 0, 0, 0];
@@ -3811,6 +4008,73 @@ try {
     await page.close();
     console.log("Nehézség, tipp, győzelem, referenciaterv-réteg OK");
   }
+
+  // Rejtett kód valódi leütésekkel: félbehagyott kábellel, dobozos oszlopnál
+  // (a T közben a tálcát nyitja), FPS-ben és izometrikusan; újratöltés után is.
+  for (const mode of [1, 2]) {
+    const page = await newPage({ viewport: { width: 1000, height: 700 } }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    await page.evaluate((m) => {
+      const pole = g.nodes.find((n) => n.t == "O"),
+        house = g.nodes.find((n) => n.t == "H");
+      g.edges.push({ a: HUB, b: pole.id, id: ++g.serial, k: 1 });
+      g.edges.push({ a: pole.id, b: house.id, id: ++g.serial, k: 0 });
+      g.stock[1]--;
+      g.stock[0]--;
+      Object.assign(pole, { box: true, boxType: "Kötődoboz", boxId: "P1" });
+      g.boxes--;
+      start = pole.id;
+      mode = m;
+      me = { x: pole.x + 0.12, y: pole.y };
+      angle = Math.PI;
+      trace();
+    }, mode);
+    await page.waitForFunction(() => near?.box);
+    await page.keyboard.type("GT", { delay: 40 });
+    assert.equal(await page.evaluate(() => view), "tray");
+    await page.keyboard.type("MR2026", { delay: 40 });
+    await page.waitForFunction(() =>
+      ui.innerHTML.includes("Minden ház bekötve!"),
+    );
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path: process.env.SHOTS + "/kod-" + mode + ".png",
+      });
+    const state = () =>
+      page.evaluate(() => [
+        g.nodes.every((n) => n.t != "H" || active.has(n.id)),
+        costPercent(),
+        g.edges.length == g.plan.edges.length,
+        start,
+        hand,
+      ]);
+    assert.deepEqual(await state(), [true, 100, true, null, ""]);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("2connect.eredmenyek")),
+      null,
+    );
+    await page.keyboard.press("Escape");
+    // kész pályán a kód csak lezár: az M térképe nem marad nyitva
+    await page.keyboard.type("gtmr2026", { delay: 40 });
+    assert.deepEqual(await page.evaluate(() => [view, ui.hidden, planLayer]), [
+      "play",
+      true,
+      false,
+    ]);
+    await page.reload();
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    assert.deepEqual(await state(), [true, 100, true, null, ""]);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Rejtett kód OK");
 } finally {
   await browser.close();
   await server.close();

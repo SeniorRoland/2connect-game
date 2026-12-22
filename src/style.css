@@ -1281,47 +1281,96 @@ button.use-slot:focus-visible {
   color: #d6e3ec;
 }
 
-/* Kezdőképernyő: az élő éjszakai égbolt fölött áttetsző kártya. */
+/* Kezdőképernyő: a teljes képernyős kép (hiányában az éjszakai égbolt) fölött
+   bal oldalt keskeny kártya. A méretek em-ben: nagy képernyőn együtt nőnek. */
 #start {
   position: fixed;
   inset: 0;
   z-index: 5;
-  display: grid;
-  place-items: center;
   overflow: auto;
-  padding: 24px;
-  background: radial-gradient(ellipse at 50% 110%, #0b182cdd, #0b182c33 70%);
 }
-#start[hidden] {
+#start[hidden],
+.start-image[hidden] {
   display: none;
 }
 /* a kezdőképernyő alatt a játék felülete (fejléc, üzenetek, sávok) nem látszik */
 body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
   display: none !important;
 }
+.start-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+.start-panel {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  box-sizing: border-box;
+  padding: 20px 28px;
+  font-size: 16px;
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .start-panel {
+    font-size: 20px;
+    padding: 40px 56px;
+  }
+}
 .start-card {
-  width: min(720px, 100%);
-  background: #0f2236e6;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(27em, 100%);
+  max-height: 100%;
+  background: #0f2236f2;
   border: 1px solid #65efc540;
-  border-radius: 18px;
-  padding: 20px 26px;
+  border-radius: 1em;
+  padding: 1em 1.25em;
   box-shadow: 0 10px 48px #000a;
-  backdrop-filter: blur(4px);
 }
 .start-card h1 {
   margin: 0;
-  font-size: 38px;
+  font-size: 2.6em;
+  line-height: 1;
   letter-spacing: 2px;
   color: #fff;
   text-shadow: 0 0 18px #65efc5aa;
 }
+/* a verziószám a cím sorában, jobbra */
+.start-main {
+  position: relative;
+}
+.start-card .version {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: #c4d4e2;
+  font-size: 0.95em;
+}
+/* a teljes név, télen alatta a télapós alcím */
+.start-card .full {
+  margin: 0.15em 0 0;
+  font-size: 1.25em;
+  line-height: 1.2;
+}
 .start-card .sub {
-  margin: 2px 0 10px;
-  color: #b9c8d6;
+  margin: 0.1em 0 0;
+  color: #c4d4e2;
+}
+.start-card .joke {
+  margin: 0.2em 0 0.4em;
+  font-size: 1.12em;
+  color: #ffd84a;
 }
 .start-card h2 {
-  margin: 14px 0 6px;
-  font-size: 17px;
+  margin: 0.6em 0 0.25em;
+  font-size: 1.06em;
 }
 /* fénylő optikai szál: végigfutó fényimpulzus */
 .start-card .fiber {
@@ -1361,31 +1410,45 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
     animation: none;
   }
 }
-.start-card .resume {
-  border: 1px solid #ffd84a66;
-  border-radius: 12px;
-  padding: 4px 16px 14px;
-  margin-top: 16px;
-  background: #ffd84a10;
+/* a félbehagyott játék folytatása: a legfeltűnőbb gomb */
+.start-card .resume button {
+  display: grid;
+  width: 100%;
+  margin: 0.65em 0 0;
+  padding: 0.4em 0.9em;
+  text-align: left;
+  font-size: 1em;
+  background: #ffd84a;
+  border-color: #ffd84a;
+  color: #14263a;
 }
-.start-card .resume h2 {
-  color: #ffd84a;
+.start-card .resume b {
+  color: inherit;
+  font-size: 1.25em;
+  line-height: 1.15;
+}
+.start-card .resume button:hover,
+.start-card .resume button:focus-visible {
+  background: #ffe680;
+  outline: 2px solid #fff;
 }
 .start-card .levels {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 0.45em;
 }
-/* szintkártya: ikon fölül, alatta a név és egy tömör adatsor; kijelölve és
-   rámutatáskor sem vált a globális világos gombszínre, így olvasható marad */
+/* szintkártya: balra az ikon, mellette a név, a tömör adatsor és egy
+   félmondat; kijelölve és rámutatáskor sem vált a globális világos
+   gombszínre, így olvasható marad */
 .start-card .level-card button {
   width: 100%;
   margin: 0;
   display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 9px 8px 8px;
-  font-size: 15px;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.9em;
+  align-items: center;
+  text-align: left;
+  padding: 0.3em 0.8em;
+  font-size: 1em;
 }
 .start-card .level-card button:hover,
 .start-card .level-card button:focus-visible {
@@ -1396,12 +1459,18 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
   outline: none;
 }
 .start-card .level-card b {
-  font-size: 19px;
+  font-size: 1.2em;
   line-height: 1.1;
 }
 .start-card .level-card small {
-  color: #c4d4e2;
-  font-size: 13px;
+  color: #d3e0ec;
+  font-size: 0.88em;
+  line-height: 1.2;
+}
+.start-card .level-card .quip {
+  color: #ffe9a0;
+  font-size: 0.88em;
+  line-height: 1.2;
 }
 .start-card .level-card button:hover small,
 .start-card .level-card button:focus-visible small {
@@ -1410,36 +1479,101 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
 /* a globális svg-szabály (abszolút, teljes méret) itt nem kell */
 .start-card .level-icon {
   position: static;
-  width: 54px;
-  height: 18px;
+  grid-row: 1 / 4;
+  width: 3.4em;
+  height: 1.13em;
 }
 .start-card .level-icon .hz {
   fill: #ffd84a;
 }
 .start-card .level-icon .hz0 {
   fill: none;
-  stroke: #ffffff40;
+  stroke: #ffffff60;
   stroke-width: 1.2;
+}
+/* a hosszú eredménylista a kártyán belül görög, a fejléce fent marad */
+.start-results {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.start-card .results {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #65efc580 transparent;
 }
 .start-card .results table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.85em;
 }
 .start-card .results th,
 .start-card .results td {
   text-align: left;
-  padding: 4px 6px;
+  padding: 0.2em 0.3em;
   border-bottom: 1px solid #ffffff14;
+  white-space: nowrap;
+}
+.start-card .results th {
+  position: sticky;
+  top: 0;
+  background: #0f2236;
+}
+/* hosszú településnév: tördelhető, hogy a tábla ne lógjon ki */
+.start-card .results td:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .start-card .results tr.best td {
   color: #ffd84a;
 }
 .start-card .none {
+  margin: 0;
   color: #b9c8d6;
 }
 .start-card.confirm button {
   margin-right: 8px;
+}
+/* mobil, álló: a kép felül, a kártya alatta, az oldal görög */
+@media (max-width: 640px) {
+  .start-image {
+    height: 36vh;
+    object-position: 66% 50%;
+  }
+  .start-panel {
+    height: auto;
+    padding: 30vh 10px 10px;
+  }
+  .start-card {
+    max-height: none;
+    padding: 0.8em 0.9em;
+  }
+}
+/* mobil, fekvő: két hasáb, félmondatok nélkül */
+@media (min-width: 641px) and (max-height: 560px) {
+  .start-panel {
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+  .start-card:not(.confirm) {
+    flex-direction: row;
+    gap: 1.4em;
+    width: auto;
+    max-width: 100%;
+  }
+  .start-main {
+    flex: 0 0 23em;
+  }
+  .start-card h1 {
+    font-size: 2em;
+  }
+  .start-card .level-card button {
+    grid-template-columns: auto 3.2em 1fr;
+  }
+  .start-card .level-card .quip {
+    display: none;
+  }
 }
 
 /* Kompakt inventori (I): keskeny panel jobbra, kijelölés és kézben levő elem. */

@@ -1,21 +1,24 @@
 // Referenciaterv: jó, de nem bizonyítottan optimális bekötési terv a pálya
 // összes házához. Költsége az XP-képlettel azonos (network.js
 // awardConnections): kábel hossz × típussúly, doboz 0,8, osztó 0,6 + 0,2 ×
-// kimenetszám. Tiszta logika (DOM nélkül), a G.g-t nem módosítja.
+// kimenetszám. Tiszta logika (DOM nélkül), a G.g-t nem módosítja; a kapott
+// pályát csak az applyPlan építi át.
 import { HUB } from "./ids.js";
 import { G, types, sizes } from "./state.js";
 import { apartmentCount, fib } from "./network.js";
+import { distance as dist, fits } from "./span.js";
 
 export const WEIGHT = [1, 1.3, 1.8, 2.4];
 const BOX = 0.8,
   MAX_FIBERS = 24,
   splitterCost = (size) => 0.6 + 0.2 * size,
   capacity = (k) => types[k][0] * types[k][1],
-  dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   isDist = (n) => n.t == "O" || n.t == "A",
-  // engedett élek: KO KA OO OA AO AA OH AH (equipment.js CABLE_PAIRS)
-  allowed = (from, to) =>
-    from.t == "K" ? isDist(to) : isDist(from) && to.t != "K";
+  // engedett élek: KO KA OO OA AO AA OH AH (network.js CABLE_PAIRS), a
+  // légkábel a `span` korlátig (span.js)
+  allowed = (from, to, span) =>
+    (from.t == "K" ? isDist(to) : isDist(from) && to.t != "K") &&
+    fits(span, from, to);
 
 // A legkisebb kábeltípus, amelyben legalább `fibers` szál van (-1: nincs ilyen).
 export function cableFor(fibers) {
@@ -178,9 +181,6 @@ function prune(byId, parent) {
         parent.delete(id), (again = true);
   }
 }
-// A még nem a fában levő pont csatolása a legközelebbi engedett fa-csúcshoz;
-// ha nincs ilyen (csak a KP van a fában, a pont akna), a KP-hoz legközelebbi
-// olyan oszlopon át, amely a pontot is legolcsóbban éri el.
 // A KP-ból elérhető fa-csúcsok (árva részfa nélkül).
 function reachable(parent) {
   const out = new Set([HUB]);
@@ -192,7 +192,41 @@ function reachable(parent) {
   }
   return out;
 }
-function attach(byId, parent, id) {
+// Légkábel-korlátnál: a legrövidebb út (szakaszonként a hossz és egy doboz
+// ára) a KP-ból elérhető fától a pontig, bekötetlen oszlopokon és aknákon át.
+// Hamis, ha a korláttal nem érhető el.
+function route(byId, parent, id, span) {
+  const cost = new Map([...reachable(parent)].map((t) => [t, 0])),
+    prev = new Map(),
+    open = new Set(cost.keys());
+  while (open.size) {
+    let u = null;
+    for (const x of open) if (u == null || cost.get(x) < cost.get(u)) u = x;
+    if (u == id) break;
+    open.delete(u);
+    const from = byId.get(u);
+    for (const n of byId.values()) {
+      if (!isDist(n) || (n.id != id && parent.has(n.id))) continue;
+      if (!allowed(from, n, span)) continue;
+      const c = cost.get(u) + dist(from, n) + BOX;
+      if (c < (cost.get(n.id) ?? Infinity)) {
+        cost.set(n.id, c);
+        prev.set(n.id, u);
+        open.add(n.id);
+      }
+    }
+  }
+  if (!prev.has(id)) return false;
+  for (let x = id; prev.has(x); x = prev.get(x)) parent.set(x, prev.get(x));
+  return true;
+}
+// A még nem a fában levő pont csatolása a legközelebbi engedett fa-csúcshoz;
+// ha nincs ilyen (csak a KP van a fában, a pont akna), a KP-hoz legközelebbi
+// olyan oszlopon át, amely a pontot is legolcsóbban éri el. Korlátnál a
+// route útján; ha úgy nem érhető el, korlát nélkül (a pályákon van akna, így
+// ez csak kézzel összerakott térképen fordulhat elő).
+function attach(byId, parent, id, span) {
+  if (span && route(byId, parent, id, span)) return;
   const n = byId.get(id),
     tree = [...reachable(parent)].map((t) => byId.get(t));
   let best = null;
@@ -211,6 +245,15 @@ function attach(byId, parent, id) {
   parent.set(id, via.o.id);
 }
 
+// A ház bekötési pontjai közelség szerint: a korláton belüli oszlopok és az
+// aknák; ha nincs ilyen, az összes pont.
+function nearestTo(dists, h, span) {
+  const near = dists.filter((d) => fits(span, d, h));
+  return (near.length ? near : [...dists]).sort(
+    (a, b) => dist(a, h) - dist(b, h),
+  );
+}
+
 export function planReference(g) {
   const byId = new Map(g.nodes.map((n) => [n.id, n])),
     dists = g.nodes.filter(isDist),
@@ -218,11 +261,19 @@ export function planReference(g) {
     parent = new Map();
   if (!homes.length || !dists.length || !byId.has(HUB))
     return toPlan(byId, parent);
-  const nearest = (h, count) =>
-    [...dists].sort((a, b) => dist(a, h) - dist(b, h)).slice(0, count);
+  const { span } = g,
+    nearest = (h, count) => nearestTo(dists, h, span).slice(0, count);
   // 1. bekötési pontok, 2. gerinc a KP-tól (mohó, legközelebbi fa-csúcs)
   const terminals = new Set(homes.map((h) => nearest(h, 1)[0].id));
   const pending = new Set(terminals);
+  // korláttal a gerinc a KP-tól kifelé, pontonként a legrövidebb úton épül
+  if (span) {
+    const hub = byId.get(HUB),
+      far = (id) => dist(hub, byId.get(id));
+    for (const t of [...terminals].sort((a, b) => far(a) - far(b)))
+      if (!parent.has(t)) attach(byId, parent, t, span);
+    pending.clear();
+  }
   while (pending.size) {
     let best = null;
     const tree = [HUB, ...parent.keys()].map((t) => byId.get(t));
@@ -262,7 +313,7 @@ export function planReference(g) {
       for (const d of nearest(h, 4))
         if (parent.get(h.id) != d.id)
           tryMove((next) => {
-            if (!next.has(d.id)) attach(byId, next, d.id);
+            if (!next.has(d.id)) attach(byId, next, d.id, span);
             next.set(h.id, d.id);
           });
     for (const id of [...parent.keys()]) {
@@ -270,7 +321,11 @@ export function planReference(g) {
       if (!isDist(n) || !parent.has(id)) continue;
       const below = subtree(parent, id);
       for (const u of [HUB, ...parent.keys()])
-        if (u != parent.get(id) && !below.has(u) && allowed(byId.get(u), n))
+        if (
+          u != parent.get(id) &&
+          !below.has(u) &&
+          allowed(byId.get(u), n, span)
+        )
           tryMove((next) => {
             // a korábbi lépés elhagyhatta a jelölt szülőt
             if (u != HUB && !next.has(u)) return false;
@@ -281,33 +336,34 @@ export function planReference(g) {
   return toPlan(byId, parent);
 }
 
-// A terv megépítése a pálya mélymásolatán: kábelek, dobozok, osztók és
-// szálkötések, ahogyan a játékos építené. Az eredeti `g` érintetlen marad.
-export function buildPlan(g, plan) {
-  const g2 = structuredClone(g),
-    byId = new Map(g2.nodes.map((n) => [n.id, n]));
-  g2.edges = [];
-  g2.serial = 0;
-  g2.boxSerial = 0;
-  for (const n of g2.nodes) {
+// A terv megépítése a pálya mélymásolatán; az eredeti `g` érintetlen marad.
+export const buildPlan = (g, plan) => applyPlan(structuredClone(g), plan);
+// A meglévő hálózat helyére a terv épül, helyben: kábelek, dobozok, osztók és
+// szálkötések, ahogyan a játékos építené. A készletet nem módosítja.
+export function applyPlan(g, plan) {
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  g.edges = [];
+  g.serial = 0;
+  g.boxSerial = 0;
+  for (const n of g.nodes) {
     Object.assign(n, { links: [], sp: [], splitters: [], box: false });
     delete n.boxType;
     delete n.boxId;
   }
   const edgeTo = new Map();
   for (const { a, b, k } of plan.edges) {
-    const e = { a, b, id: ++g2.serial, k };
-    g2.edges.push(e);
+    const e = { a, b, id: ++g.serial, k };
+    g.edges.push(e);
     edgeTo.set(b, e);
   }
   const box = (n, type) =>
     Object.assign(n, {
       box: true,
       boxType: type,
-      boxId: "P" + ++g2.boxSerial,
+      boxId: "P" + ++g.boxSerial,
     });
   for (const id of plan.boxes) box(byId.get(id), "Kötődoboz");
-  for (const n of g2.nodes)
+  for (const n of g.nodes)
     if (n.t == "H" && edgeTo.has(n.id)) box(n, "Lakáselosztó");
   for (const id of plan.boxes) {
     const n = byId.get(id),
@@ -346,7 +402,7 @@ export function buildPlan(g, plan) {
       }
     });
   }
-  return g2;
+  return g;
 }
 
 // Betöltéskor: a terv nélküli (régi) mentés referenciatervet kap; a készlet,
@@ -388,8 +444,7 @@ export function completionNeeds(g) {
       x = p;
     }
     if (!parent.has(h.id)) {
-      const d = [...dists].sort((a, b) => dist(a, h) - dist(b, h))[0];
-      parent.set(h.id, d.id);
+      parent.set(h.id, nearestTo(dists, h, g.span)[0].id);
     }
   }
   // árva részfa (a felső kábelét törölték, vagy a terv útja megszakadt): a
@@ -410,7 +465,8 @@ export function completionNeeds(g) {
       existing.delete(root);
       caps.delete(root);
     }
-    if (root != HUB && isDist(byId.get(root))) attach(byId, parent, root);
+    if (root != HUB && isDist(byId.get(root)))
+      attach(byId, parent, root, g.span);
   }
   const { kind, need, split, children } = evaluate(byId, parent, caps);
   for (const id of reachable(parent)) {
@@ -529,6 +585,6 @@ export function hintText(g) {
         missing.map(([name, v]) => v + " db " + name).join(", ") +
         ".",
     );
-  lines.push("A bontott kábel és osztó visszakerül a raktárba.");
+  lines.push("A bontott kábel, kötődoboz és osztó visszakerül az inventoriba.");
   return lines;
 }
