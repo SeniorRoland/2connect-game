@@ -4638,6 +4638,85 @@ try {
     await page.close();
   }
   console.log("Térképes tervezés OK");
+  // Osztó szabad kimenetei egy menüponttal, 2D-ben és 3D-ben.
+  {
+    const page = await browser.newPage({
+        viewport: { width: 1100, height: 720 },
+      }),
+      errors = [];
+    page.setDefaultTimeout(10000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.click("#start [data-args='[\"normal\"]']");
+    await page.waitForFunction(() => window.__game.G.view == "intro");
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.__game.G.view == "play");
+    // a referenciaterv egy társasház előtti osztós pontja, kimenetek nélkül
+    const want = await page.evaluate(() => {
+      const g = window.__game,
+        { G } = g;
+      g.applyPlan(G.g, g.ensurePlan(G.g).plan);
+      for (const n of G.g.nodes) {
+        const e = G.g.edges.find(
+          (e) => e.a == n.id && (g.node(e.b).apartments || 1) >= 8,
+        );
+        if (!e || !n.sp.length) continue;
+        n.links = n.links.filter(
+          (l) => !/^S\d+·/.test(l[0]) || /^S\d+$/.test(l[1]),
+        );
+        n.tray = { right: e.id };
+        const free = Array.from(
+          { length: n.sp[n.sp.length - 1] },
+          (_, i) => `S${n.sp.length}·${i + 1}`,
+        );
+        G.sel = n.id;
+        G.chosen = "";
+        g.trace();
+        g.tray();
+        return { port: free[0], count: free.length };
+      }
+    });
+    const shot = async (name) =>
+        process.env.SHOTS &&
+        (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` })),
+      outputs = () =>
+        page.evaluate(
+          () =>
+            window.__game
+              .node(window.__game.G.sel)
+              .links.filter((l) => /^S\d+·/.test(l[0]) && l[1][0] == "K")
+              .length,
+        ),
+      item = page.locator('aside [data-action="trayFanout"]');
+    await page.locator(`[id="${want.port}"]`).click();
+    assert.match(await item.innerText(), new RegExp(want.count + " szál"));
+    await shot("sorban2d");
+    await item.click();
+    assert.equal(await outputs(), want.count);
+    await shot("sorban2dkesz");
+    await page.keyboard.press("Control+z");
+    assert.equal(await outputs(), 0);
+    await page.evaluate((port) => {
+      window.__game.trayView("3d");
+      window.__game.trayPort(port, 2);
+    }, want.port);
+    await page.waitForTimeout(400);
+    await shot("sorban3d");
+    // az új sor görgetés nélkül is látszik
+    assert.ok(
+      await item.evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom <=
+          document.querySelector("aside").getBoundingClientRect().bottom,
+      ),
+      "a menü kilóg a panelből",
+    );
+    await item.click();
+    assert.equal(await outputs(), want.count);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Osztókimenetek sorban OK");
 } finally {
   await browser.close();
   await server.close();
