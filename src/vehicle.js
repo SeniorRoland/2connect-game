@@ -1,3 +1,4 @@
+import { NAME } from "./name.js";
 import * as THREE from "three";
 import { VAN_SCALE } from "./van.js";
 import { vanPose } from "./vanpose.js";
@@ -250,8 +251,8 @@ for (let s of [-1, 1]) {
   vehicleDoors.push({ hinge, sign: s });
 }
 // Fényezés a fotó szerint: a fehér oldalon alul a hátsó rész felé emelkedő kék ív, fekete
-// oldalvédő léc, sötét küszöb, a raktér oldalán kék „2CONNECT” felirat, a kék íven fehér
-// webcím. Oldalanként egy vászon-matrica a karosszéria előtt; a front mindkét oldalon elöl van,
+// oldalvédő léc, sötét küszöb, a raktér oldalán kék „GTMR” felirat, alatta
+// „türelmet kérünk”. Oldalanként egy vászon-matrica a karosszéria előtt; a front mindkét oldalon elöl van,
 // a szöveg kívülről olvasható. Az átlátszó részeket az alphaTest dobja el (a fülke ablaka).
 const LIVERY = { x0: -0.447, x1: 0.345, z0: 0.07, z1: 0.46, W: 1024, H: 512 };
 function drawLivery(ctx, frontLeft) {
@@ -280,10 +281,9 @@ function drawLivery(ctx, frontLeft) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#1a36b4";
   ctx.font = `bold ${Math.round(0.05 * k)}px sans-serif`;
-  ctx.fillText("2CONNECT", X(-0.215), Z(0.37));
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `bold ${Math.round(0.027 * k)}px sans-serif`;
-  ctx.fillText("www.2connect.hu", X(-0.25), Z(0.112));
+  ctx.fillText(NAME, X(-0.215), Z(0.37));
+  ctx.font = `bold ${Math.round(0.024 * k)}px sans-serif`;
+  ctx.fillText("türelmet kérünk", X(-0.215), Z(0.33));
 }
 export const livery = [1, -1].map((side) => {
   const { x0, x1, z0, z1, W, H } = LIVERY,

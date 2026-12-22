@@ -1342,8 +1342,14 @@ body:has(#start:not([hidden])) :is(header, footer, nav, #toast, #help) {
   color: #fff;
   text-shadow: 0 0 18px #65efc5aa;
 }
+/* a teljes név, télen alatta a télapós alcím */
+.start-card .full {
+  margin: 0.15em 0 0;
+  font-size: 1.25em;
+  line-height: 1.2;
+}
 .start-card .sub {
-  margin: 0.2em 0 0;
+  margin: 0.1em 0 0;
   color: #c4d4e2;
 }
 .start-card .joke {

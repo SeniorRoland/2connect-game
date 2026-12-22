@@ -3,6 +3,7 @@ import { keyIcon } from "./keyicons.js";
 import { VAN } from "./van.js";
 import { updateCharacters } from "./characters.js";
 import { G } from "./state.js";
+import { NAME } from "./name.js";
 import { c, cv, ui } from "./state.js";
 import { cos, dist, hypot, say, sin } from "./runtime.js";
 import { watchFrame } from "./quality.js";
@@ -269,7 +270,9 @@ export function frame(time) {
     c.fillText("+", G.W / 2, G.H / 2);
   }
   document.querySelector("header").innerHTML =
-    "<strong>2Connect</strong>" +
+    "<strong>" +
+    NAME +
+    "</strong>" +
     '<b class="clock">' +
     clockText() +
     "</b>" +

@@ -1,4 +1,4 @@
-// Szereplők: a csontvázas figurák illesztése a 2Connect világába (Z felfelé, three-pozíció (x, −y, h)),
+// Szereplők: a csontvázas figurák illesztése a játék világába (Z felfelé, three-pozíció (x, −y, h)),
 // lépésütem, guggolás. Betöltéskor nincs mellékhatás; a modelleket a setupCharacters() tölti be.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";

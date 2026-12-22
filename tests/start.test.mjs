@@ -220,8 +220,8 @@ test("kezdőképernyő: évszakhoz illő szlogen, minden szinten egy félmondat"
   const winter = start.startHtml(null, [], true),
     summer = start.startHtml(null, [], false),
     slogan = (html) => html.match(/<p class="joke">([^<]+)<\/p>/)[1];
-  assert.match(slogan(winter), /Télapó/);
-  assert.doesNotMatch(summer, /Télapó/);
+  assert.match(slogan(winter), /Rudolf/);
+  assert.doesNotMatch(summer, /Rudolf/);
   assert.notEqual(slogan(winter), slogan(summer));
   for (const html of [winter, summer])
     assert.equal(html.match(/<span class="quip">[^<]+<\/span>/g).length, 3);

@@ -1,4 +1,4 @@
-# 2Connect – GitHub Pages kiadás. Csak akkor fut, ha a main ágra verzió-tag kerül
+# GTMR – GitHub Pages kiadás. Csak akkor fut, ha a main ágra verzió-tag kerül
 # (3 jegyű verziószám, pl. v0.0.1 – lásd a CLAUDE.md „Verzió kiadása” részét):
 # ellenőrzi, hogy a tag a main ágon van, és egyezik a package.json verziójával, lebuildeli a játékot
 # (npm run build → dist/), majd kiteszi a GitHub Pagesre.

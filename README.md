@@ -1,6 +1,6 @@
-# 2Connect | Terepszolgálat
+# GTMR – Gigabites Türelmet Megkövetelő Rendszer
 
-Magyar nyelvű, egyjátékos, voxelgrafikás optikai hálózatépítő szimulátor. A 0.4.0 a 2Connect-FPS-4 prototípus fejlesztői kiadása. A projekt Vite-tal fut és épül, a forrás ES-modulokból áll (a petike-a-parkban projekttel azonos felépítés). A Node.js a fejlesztői kiszolgálót, a buildet és a teszteket futtatja. A játék a böngészőben fut. Nincs adatbázis, felhasználói fiók vagy külső API.
+A játék neve GTMR (korábban 2Connect); a tároló, a webcím és a böngészőben tárolt mentések kulcsai a régi néven maradtak. Magyar nyelvű, egyjátékos, voxelgrafikás optikai hálózatépítő szimulátor. A 0.4.0 a 2Connect-FPS-4 prototípus fejlesztői kiadása. A projekt Vite-tal fut és épül, a forrás ES-modulokból áll (a petike-a-parkban projekttel azonos felépítés). A Node.js a fejlesztői kiszolgálót, a buildet és a teszteket futtatja. A játék a böngészőben fut. Nincs adatbázis, felhasználói fiók vagy külső API.
 
 ## Gyorsindítás Windows alatt
 

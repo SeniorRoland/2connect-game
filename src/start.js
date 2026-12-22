@@ -19,6 +19,7 @@ import { migrateIds } from "./ids.js";
 import { costPercent } from "./menu.js";
 import { release } from "./pointer.js";
 import { winterOn } from "./winter.js";
+import { FULL_NAME, NAME, WINTER_NAME } from "./name.js";
 
 export const RESULTS_KEY = "2connect.eredmenyek";
 export const MAX_RESULTS = 10;
@@ -215,13 +216,13 @@ function levelIcon(n) {
 // adatai (név, házszám, tartalék) mellettük mindig kiírva maradnak.
 const JOKES = {
   winter: {
-    slogan: "A Télapó már gigabites. És a te utcád?",
+    slogan: "Rudolf jelszintje: kiváló. Orra: piros.",
     easy: "Bemelegítés, forró teával",
     normal: "Rendes munkanap, rendes létrával",
     hard: "A főnök szerint „csak egy délután”",
   },
   summer: {
-    slogan: "Süt a nap. A szálban is fény megy, csak kösd be!",
+    slogan: "A hiba ismert. A határidő is.",
     easy: "Bemelegítés, hideg limonádéval",
     normal: "Rendes munkanap, rendes létrával",
     hard: "A főnök szerint „csak egy délután”",
@@ -291,7 +292,13 @@ function resultsHtml(list) {
 export function startHtml(resume, results, winter = winterOn()) {
   const joke = jokes(winter);
   return (
-    '<div class="start-card"><div class="start-main"><h1>2Connect</h1><p class="sub">Optikai hálózatépítő terepszolgálat</p><p class="joke">' +
+    '<div class="start-card"><div class="start-main"><h1>' +
+    NAME +
+    '</h1><p class="full">' +
+    FULL_NAME +
+    "</p>" +
+    (winter ? '<p class="sub">' + WINTER_NAME + "</p>" : "") +
+    '<p class="joke">' +
     joke.slogan +
     '</p><div class="fiber" aria-hidden="true"></div>' +
     (resume
