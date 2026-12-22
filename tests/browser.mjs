@@ -4406,6 +4406,28 @@ try {
       process.env.SHOTS &&
       (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` }));
     await shot("elso1");
+    // a térképen a kártya nem lóg rá a pályára
+    for (const [width, height] of [
+      [1000, 700],
+      [1280, 800],
+      [1100, 720],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.keyboard.press("m");
+      await page.waitForTimeout(250);
+      // ahogy a tervező panel sem
+      await page.keyboard.press("p");
+      await page.waitForTimeout(150);
+      const [card, panel, left] = await page.evaluate(() => [
+        document.querySelector("#tutor").getBoundingClientRect().right,
+        document.querySelector("#draft").getBoundingClientRect().right,
+        window.__game.mapLeft(),
+      ]);
+      assert.ok(card < left, `${width}×${height}: ${card} / ${left}`);
+      assert.ok(panel < left, `${width}×${height}: ${panel} / ${left}`);
+      await shot("kartya" + width);
+      await page.keyboard.press("m");
+    }
     // a nyíl melletti távolság egész méter
     await page.evaluate(() => {
       const { G } = window.__game;

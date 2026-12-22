@@ -2192,7 +2192,6 @@ body:has(#radial:not([hidden])) #tutor {
 }
 #draft.on {
   box-sizing: border-box;
-  width: 240px;
   padding: 8px 10px 10px;
   color: #e8eef4;
   border-radius: 12px;
