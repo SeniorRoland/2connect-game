@@ -53,12 +53,8 @@ export function helpEntries(s) {
     if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
     if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
     out.push(["I", "inventori, más elem kézbe vétele"]);
-    if (!s.start)
-      out.push(["1 2 3 4 · 5 · 0", "kábeltípusok · kötődoboz · üres kéz"]);
-    out.push([
-      "E nyomva",
-      "gyorsmenü: egérrel vagy A/D körbe, W kifelé az elem funkcióihoz, az E elengedése választ",
-    ]);
+    if (!s.start) out.push(["1 2 3 4 · 5 · 0", "kábelek · doboz · üres kéz"]);
+    out.push(["E nyomva", "gyorsmenü: A/D körbe, W kifelé, elengedve választ"]);
     if (iso && !s.hand)
       out.push(["Kattintás", "alapakció (az alsó sáv mutatja, mit csinál)"]);
   }
@@ -105,11 +101,13 @@ export function setupHelp() {
   document.body.append(box);
   // az alsó sáv (footer) fölött, akármilyen magas; csak méretváltozáskor mér
   const foot = document.querySelector("footer"),
-    place = () =>
-      (box.style.bottom = foot.hidden
+    place = () => {
+      box.style.bottom = foot.hidden
         ? "15px"
         : Math.round(innerHeight - foot.getBoundingClientRect().top + 10) +
-          "px");
+          "px";
+      fit();
+    };
   if (foot && typeof ResizeObserver == "function") {
     new ResizeObserver(place).observe(foot);
     addEventListener("resize", place);
@@ -120,6 +118,18 @@ export function setupHelp() {
   } catch {}
   G.helpOn = stored != "0";
 }
+// Ha a lista nem fér el a felső ikonsor alatt, előbb sűrűbb lesz (tight), és ha
+// úgy is hosszú, kéthasábos (cols).
+function fit() {
+  if (!box || box.hidden) return;
+  box.classList.remove("tight", "cols");
+  const tools = document.querySelector("#tools"),
+    top = (tools?.getBoundingClientRect().bottom || 0) + 8;
+  for (const cls of ["tight", "cols"]) {
+    if (box.getBoundingClientRect().top >= top) return;
+    box.classList.add(cls);
+  }
+}
 export function toggleHelp() {
   G.helpOn = !G.helpOn;
   try {
@@ -129,11 +139,15 @@ export function toggleHelp() {
 // Képkockánként: csak akkor építi újra, ha a lista változott.
 export function renderHelp(s, visible) {
   if (!box) return;
+  const was = box.hidden;
   box.hidden = !visible || !G.helpOn;
   if (box.hidden) return;
   const entries = helpEntries(s),
     key = JSON.stringify(entries);
-  if (key == shown) return;
+  if (key == shown) {
+    if (was) fit(); // újra látszik: közben változhatott az ablak
+    return;
+  }
   shown = key;
   const dl = document.createElement("dl");
   for (const [k, d] of entries) {
@@ -145,4 +159,5 @@ export function renderHelp(s, visible) {
     dl.append(dt, dd);
   }
   box.replaceChildren(dl);
+  fit();
 }
