@@ -1,14 +1,14 @@
-// Dezső: a rejtett kódjára (cheat.js) tíz másodpercre megmutatja a térképen a
+// Dezső: a rejtett kódjára (cheat.js) húsz másodpercre megmutatja a térképen a
 // referenciatervet, és közben nagyon sajnálja, hogy szólnia kell. A hálózathoz
-// és a készlethez nem nyúl. Tíz másodperc után, vagy ha a játékos közben
+// és a készlethez nem nyúl. Húsz másodperc után, vagy ha a játékos közben
 // bezárja a térképet, minden visszaáll.
 import { G } from "./state.js";
 import { hide } from "./runtime.js";
 import { release } from "./pointer.js";
 import { ensurePlan } from "./planner.js";
 
-export const DEZSO_MS = 10000;
-// Állapotonként négy sor, egyenként 2,5 másodpercig.
+export const DEZSO_MS = 20000;
+// Állapotonként négy sor, egyenként 5 másodpercig.
 export const SORRY = {
   // még semmi sincs megépítve
   empty: [
@@ -29,7 +29,7 @@ export const SORRY = {
     "Jaj, elnézést! Dezső vagyok. Azt jöttem mondani, hogy nem jó a megoldás… de hát jó. Istenem, de sajnálom!",
     "Hogy kételkedhettem Önben?! Az én hibám, mindig az enyém. Bocsásson meg, ha tud. Én nem tudok magamnak.",
     "Azért itt a terv, ha már kihoztam. Elnézést, biztosan rosszul is tartom. Ne is nézzen ide, úgy szégyellem!",
-    "Már megyek is, bocsánat, hogy zavartam! És hogy tíz másodpercig tartott. Tényleg, végtelenül sajnálom!",
+    "Már megyek is, bocsánat, hogy zavartam! És hogy húsz másodpercig tartott. Tényleg, végtelenül sajnálom!",
   ],
 };
 export function sorryKind(g, active) {

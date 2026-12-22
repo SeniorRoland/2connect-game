@@ -1,5 +1,5 @@
 // Rejtett kódok: az egyik a referenciaterv szerint megépíti a pályát, a másik
-// Dezsőt hívja (dezso.js), aki tíz másodpercre megmutatja a tervet.
+// Dezsőt hívja (dezso.js), aki húsz másodpercre megmutatja a tervet.
 // A keyboard.js-től független figyelő, így a gyorsbillentyűk változatlanok;
 // ami gépelés közben megnyílt, azt a kód végén a finish zárja be.
 import { G, sizes, splitterTypes } from "./state.js";
