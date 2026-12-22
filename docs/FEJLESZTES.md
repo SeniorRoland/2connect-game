@@ -53,8 +53,8 @@ A kezdőképernyő feliratait, képválasztását és gombjait a tests/start.tes
 | Kereszteződésnél egy teljes lámpaciklus megfigyelése                                   | Az autók pirosnál a stopvonal előtt sorban állnak, a gyalogosok csak a zebrán, gyalogos zöldnél kelnek át                                                                        |
 | Furgonnal nekihajtás házfalnak, fának, oszlopnak, lámpának, parkoló autónak            | Az autó megáll, ferdén a fal mentén csúszik; a karosszéria nem lóg bele a tárgyba                                                                                                |
 | `__game.G.clockOverride = new Date(2026, 11, 20, 21, 40)`, majd `null`                 | Éjjel sötét ég, égő utcai lámpák fénykörrel, a toronyóra és a HUD 21:40-et mutat; `null` után a valós idő                                                                        |
-| Mentés nélküli első indulás (localhost:5173, üres tárhely)                             | Kezdőképernyő képpel (télen szán, egyébként zöld település furgonnal), településkészítés nélkül; szint választása után indul a játék                                                                                               |
-| Félbehagyott játék, újratöltés; Nehéz, Mégse, Folytatás                                | Sárga „Folytatás” gomb; az új szint megerősítést kér; Mégse után ugyanaz a település folytatódik                                                                                     |
+| Mentés nélküli első indulás (localhost:5173, üres tárhely)                             | Kezdőképernyő képpel (télen szán, egyébként zöld település furgonnal), településkészítés nélkül; szint választása után indul a játék                                             |
+| Félbehagyott játék, újratöltés; Nehéz, Mégse, Folytatás                                | Sárga „Folytatás” gomb; az új szint megerősítést kér; Mégse után ugyanaz a település folytatódik                                                                                 |
 | Győzelem után Új játék                                                                 | A kezdőképernyő eredménytáblájában az új sor, szintenként a legjobb sárgán                                                                                                       |
 | Kezdőképernyő (O → Új játék…), majd Könnyű, végigépítés                                | A fejlécben „Könnyű”; az utolsó ház bekötésekor egyszer a győzelmi panel, a költség százalékban                                                                                  |
 | Győzelmi panel: Referenciaterv a térképen, R kétszer                                   | Szaggatott, típusszínű tervréteg a saját kábelek mellett; R ki- és bekapcsolja                                                                                                   |
@@ -69,6 +69,15 @@ A kezdőképernyő feliratait, képválasztását és gombjait a tests/start.tes
 - Ha egy új modul nem jelenik meg a buildben, ellenőrizd, hogy valamelyik modul (végső soron a main.js) importálja-e.
 - Eltűnt jel esetén vizsgáld a konzolban a `__game.node('O2')`, `__game.incoming(__game.node('O2'))`, `__game.G.g.edges`, `__game.G.live` és `__game.G.active` értékeit. A dist fájl szerkesztése helyett javítsd a megfelelő src fájlt.
 - Teljesítményproblémánál mérd a frame és scene futását a böngésző Performance lapján. A terep és a HUD jelenleg minden képkockában újraépül.
+
+## Rejtett kód
+
+A `GTMR2026` begépelése (kis- vagy nagybetűvel) a referenciaterv szerint megépíti a teljes pályát (`src/cheat.js`). Szándékosan nem szerepel a H súgóban, az Útmutatóban, az O menüben és a JATEK.md-ben; ezt teszt is őrzi.
+
+- Külön `keydown` figyelő, a keyboard.js után fut. A betűk közben a szokásos gyorsbillentyűk is lefutnak, a kód végén minden panel, térkép, gyorsmenü és félbehagyott kábel lezárul. Szövegmezőben, a kezdőképernyőn és nyomva tartás ismétlésénél nem figyel; Esc, nyíl vagy Ctrl/Alt/Meta kombináció újrakezdi a sorozatot.
+- A meglévő hálózat lebomlik, az anyaga a raktérbe kerül, és a `planner.js` `applyPlan` függvénye helyben megépíti a tervet a raktér, majd az inventori anyagából. Régi mentésnél, ha nincs elég anyag, a készlet nulláig fogy.
+- A győzelem és az XP a szokásos, de a játék nem kerül az eredménytáblába (`g.recorded`). Ha már minden ház aktív, a kód nem épít és nem jutalmaz.
+- Tesztek: `tests/cheat.test.mjs`, valódi leütésekkel a `tests/browser.mjs` „Rejtett kód” szakasza. Kézzel csak a localhost címen próbáld, mert a teljes pályát átírja.
 
 ## Elvégzendő javítások
 

@@ -3969,6 +3969,73 @@ try {
     await page.close();
     console.log("Nehézség, tipp, győzelem, referenciaterv-réteg OK");
   }
+
+  // Rejtett kód valódi leütésekkel: félbehagyott kábellel, dobozos oszlopnál
+  // (a T közben a tálcát nyitja), FPS-ben és izometrikusan; újratöltés után is.
+  for (const mode of [1, 2]) {
+    const page = await newPage({ viewport: { width: 1000, height: 700 } }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(server.url + "?quality=low");
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    await page.evaluate((m) => {
+      const pole = g.nodes.find((n) => n.t == "O"),
+        house = g.nodes.find((n) => n.t == "H");
+      g.edges.push({ a: HUB, b: pole.id, id: ++g.serial, k: 1 });
+      g.edges.push({ a: pole.id, b: house.id, id: ++g.serial, k: 0 });
+      g.stock[1]--;
+      g.stock[0]--;
+      Object.assign(pole, { box: true, boxType: "Kötődoboz", boxId: "P1" });
+      g.boxes--;
+      start = pole.id;
+      mode = m;
+      me = { x: pole.x + 0.12, y: pole.y };
+      angle = Math.PI;
+      trace();
+    }, mode);
+    await page.waitForFunction(() => near?.box);
+    await page.keyboard.type("GT", { delay: 40 });
+    assert.equal(await page.evaluate(() => view), "tray");
+    await page.keyboard.type("MR2026", { delay: 40 });
+    await page.waitForFunction(() =>
+      ui.innerHTML.includes("Minden ház bekötve!"),
+    );
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path: process.env.SHOTS + "/kod-" + mode + ".png",
+      });
+    const state = () =>
+      page.evaluate(() => [
+        g.nodes.every((n) => n.t != "H" || active.has(n.id)),
+        costPercent(),
+        g.edges.length == g.plan.edges.length,
+        start,
+        hand,
+      ]);
+    assert.deepEqual(await state(), [true, 100, true, null, ""]);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("2connect.eredmenyek")),
+      null,
+    );
+    await page.keyboard.press("Escape");
+    // kész pályán a kód csak lezár: az M térképe nem marad nyitva
+    await page.keyboard.type("gtmr2026", { delay: 40 });
+    assert.deepEqual(await page.evaluate(() => [view, ui.hidden, planLayer]), [
+      "play",
+      true,
+      false,
+    ]);
+    await page.reload();
+    await page.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    assert.deepEqual(await state(), [true, 100, true, null, ""]);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Rejtett kód OK");
 } finally {
   await browser.close();
   await server.close();
