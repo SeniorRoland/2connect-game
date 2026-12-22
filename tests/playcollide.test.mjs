@@ -153,6 +153,52 @@ test("témaváltás: a szánkódomb helyén álló szerelő kikerül a dombból"
   G.theme = "off";
 });
 
+test("a gyerek nem száll le az eszközről, amíg más gyerek van mellette", () => {
+  for (const kind of ["swing", "slide"]) {
+    setup();
+    G.playground = PG.freshPlayground();
+    const kid = (extra) => ({
+        child: true,
+        area: "playground",
+        speed: 0.24,
+        pause: 1e9,
+        ...extra,
+      }),
+      st = PG.STATIONS.find((x) => x.kind == kind),
+      o = kid({
+        x: 0,
+        y: 0,
+        station: st,
+        playing: true,
+        timer: 0,
+        clock: 60,
+        runs: 1,
+      });
+    G.people = [o];
+    // egy lépés után az eszköz a helyére teszi; a másik gyerek mellette áll
+    if (kind == "slide") o.clock = 3.2;
+    o.timer = 1;
+    PG.playKid(o, 0.01);
+    const other = kid({ x: o.x + 0.04, y: o.y });
+    G.people.push(other);
+    o.timer = 0;
+    o.clock = 60;
+    for (let i = 0; i < 10; i++) PG.playKid(o, 0.05);
+    assert.equal(o.playing, true, kind + ": leszállt a másik gyerek mellé");
+    other.x += 1;
+    PG.playKid(o, 0.05);
+    PG.playKid(o, 0.05);
+    assert.equal(o.playing, false, kind + ": szabad helyen sem száll le");
+    // hazamenéskor nem vár
+    Object.assign(o, { station: st, playing: true, timer: 5, clock: 0 });
+    other.x = o.x + 0.04;
+    if (kind == "swing") {
+      PG.playKid(o, 0.05, true);
+      assert.equal(o.playing, false);
+    }
+  }
+});
+
 test("a gyerekek kikerülik a tárgyakat és egymást, mégis játszanak rajtuk", () => {
   setup();
   G.populationMap = undefined;
