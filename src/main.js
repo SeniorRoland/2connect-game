@@ -54,6 +54,7 @@ import * as layoutModule from "./layout.js";
 import * as terrainModule from "./terrain.js";
 import * as propsModule from "./props.js";
 import * as playgroundModule from "./playground.js";
+import * as kidsModule from "./kids.js";
 import * as skyModule from "./sky.js";
 import * as qualityModule from "./quality.js";
 import * as helpModule from "./help.js";
@@ -181,6 +182,7 @@ window.__game = Object.assign(
   terrainModule,
   propsModule,
   playgroundModule,
+  kidsModule,
   startModule,
   nameModule,
   radialModule,

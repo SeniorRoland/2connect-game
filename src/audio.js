@@ -216,6 +216,73 @@ function honk(gain, twice) {
       o.stop(t + dur + 0.02);
     }
 }
+// Varjú: 2–4 rekedt „káá”. Két, kissé elhangolt fűrészfog (a hangmagasság ívben
+// emelkedik, majd lehajlik) 70 Hz körüli remegéssel és zajjal, a torok
+// rezonanciáit adó sávszűrőkön át. A környezet (ac, out, zaj) paraméter, így
+// a hang külön (OfflineAudioContext) is lejátszható.
+export function crowCall(ac, out, noise, gain, at = ac.currentTime) {
+  const calls = 2 + Math.floor(Math.random() * 3),
+    pitch = 400 + Math.random() * 90;
+  for (let i = 0, t = at; i < calls; i++) {
+    const dur = 0.26 + Math.random() * 0.12,
+      vol = gain * (1 - 0.12 * i),
+      env = ac.createGain(),
+      rough = ac.createGain(),
+      mix = ac.createGain(),
+      end = t + dur + 0.05;
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(vol, t + 0.035);
+    env.gain.setValueAtTime(vol, t + dur * 0.6);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    rough.gain.value = 0.62;
+    const lfo = ac.createOscillator(),
+      depth = ac.createGain();
+    lfo.type = "triangle";
+    lfo.frequency.value = 62 + Math.random() * 18;
+    depth.gain.value = 0.38;
+    lfo.connect(depth).connect(rough.gain);
+    lfo.start(t);
+    lfo.stop(end);
+    for (const [ratio, level] of [
+      [1, 0.5],
+      [1.035, 0.4],
+    ]) {
+      const o = ac.createOscillator(),
+        g = ac.createGain(),
+        f = pitch * ratio;
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f * 0.82, t);
+      o.frequency.linearRampToValueAtTime(f, t + dur * 0.3);
+      o.frequency.linearRampToValueAtTime(f * 0.76, t + dur);
+      g.gain.value = level;
+      o.connect(g).connect(mix);
+      o.start(t);
+      o.stop(end);
+    }
+    const hiss = ac.createBufferSource(),
+      hissGain = ac.createGain();
+    hiss.buffer = noise;
+    hissGain.gain.value = 0.55;
+    hiss.connect(hissGain).connect(mix);
+    hiss.start(t, Math.random() * 1.5);
+    hiss.stop(end);
+    for (const [freq, q, level] of [
+      [1150, 3, 1],
+      [1700, 4, 0.9],
+      [2700, 5, 0.35],
+    ]) {
+      const band = ac.createBiquadFilter(),
+        g = ac.createGain();
+      band.type = "bandpass";
+      band.frequency.value = freq;
+      band.Q.value = q;
+      g.gain.value = level;
+      mix.connect(band).connect(g).connect(rough);
+    }
+    rough.connect(env).connect(out);
+    t += dur + 0.13 + Math.random() * 0.1;
+  }
+}
 let birdClock = 1.5,
   stepClock = 0;
 // Képkockánként: a környezet hangjai a szerelő (vezetés közben az autó) helyéhez.
@@ -228,7 +295,10 @@ export function audioTick(dt) {
     t = ctx.currentTime;
   for (const e of events)
     if (e.type == "flap") flap(distanceGain(dist(e, here), 4));
-    else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
+    else if (e.type == "caw") {
+      const gain = 0.16 * distanceGain(dist(e, here), 9);
+      if (gain > 0.002) crowCall(ctx, master, noiseBuffer, gain);
+    } else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
   // a télapó szánjának csengője, amíg a település fölött repül
   const sleigh = winterOn() && sleighAt(performance.now() / 1000);
   // megjelenéskor (repülésenként egyszer) a télapó „Hohohó”-ja

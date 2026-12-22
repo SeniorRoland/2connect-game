@@ -242,7 +242,8 @@ test("főtér: a fa és a bódék csak télen szilárdak, a telekindexek maradna
   G.theme = "on";
   const on = town.solidBoxes();
   assert.ok(town.solidDistance(tree.x, tree.y) < 0);
-  assert.equal(on.length, off.length + WINTER_PROPS.length);
+  // a díszletek és a szánkódomb
+  assert.equal(on.length, off.length + WINTER_PROPS.length + 1);
   assert.deepEqual(on.slice(0, off.length), off);
   G.theme = "off";
 });
@@ -275,7 +276,10 @@ test("főtér: télen két árus áll a bódéban, egyébként nincsenek kint", 
     const s = WINTER_PROPS.find((p) => p.goods == v.vendor);
     assert.ok(Math.hypot(v.x - s.x, v.y - s.y) < 0.3);
   }
-  assert.ok(G.people.filter((o) => !o.kind).length <= P.MAX_HUMANS);
+  // a téli és a nyári szereplők osztoznak a figurákon
+  assert.ok(
+    G.people.every((o) => o.kind || (o.fig >= 0 && o.fig < P.MAX_HUMANS)),
+  );
   G.theme = "off";
   P.walk(0.1);
   assert.ok(vendors.every((v) => v.hidden));
@@ -309,7 +313,10 @@ test("főtér: télen jóval több járókelő (vásárlók, sétálók a fenyő
   const winter = plaza();
   assert.ok(winter >= summer + 7, `télen ${winter}, egyébként ${summer}`);
   assert.ok(G.people.filter((o) => o.buyer).length >= 2, "vásárlók a bódénál");
-  assert.ok(G.people.filter((o) => !o.kind).length <= P.MAX_HUMANS);
+  // a téli és a nyári szereplők osztoznak a figurákon
+  assert.ok(
+    G.people.every((o) => o.kind || (o.fig >= 0 && o.fig < P.MAX_HUMANS)),
+  );
   G.theme = "off";
 });
 

@@ -9,7 +9,13 @@ import {
   shoulderHalf,
   SMALL_PINE,
 } from "./town.js";
-import { BUILDING_FOOTPRINT, LAYOUT, PROP_FOOTPRINT } from "./layout.js";
+import {
+  BUILDING_FOOTPRINT,
+  LAYOUT,
+  loopDistance,
+  PATH_HALF,
+  PROP_FOOTPRINT,
+} from "./layout.js";
 import { isNewTown, rampAt, wallSegments } from "./terrain.js";
 import { apartmentCount, houseFloors } from "./network.js";
 import { cos, sin } from "./runtime.js";
@@ -435,6 +441,7 @@ function newTownGrass() {
         roads().some(
           (road) => roadDistance(x, y, road) < shoulderHalf + 0.04,
         ) ||
+        loopDistance(x, y) < PATH_HALF + 0.04 ||
         rampAt(x, y) ||
         rampAt(x + 0.15, y) ||
         rampAt(x - 0.15, y) ||

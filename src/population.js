@@ -11,6 +11,8 @@ import { dayLight, clockNow } from "./daytime.js";
 import { PROP_FOOTPRINT, WINTER_PROPS } from "./layout.js";
 import { winterOn } from "./winter.js";
 import { winterColors } from "./winterwear.js";
+import { settle } from "./collide.js";
+import { makeKids, stepKids } from "./kids.js";
 import {
   freshPlayground,
   playgroundProp,
@@ -106,8 +108,9 @@ const pedGreenFor = (z, other, need) =>
   pedGreen(z.j, other) && untilGreen(z.j, other) > need + 0.5;
 // A szereplők legfeljebb ennyi GLB-figurát kapnak (characters.js).
 // a karácsonyi árusokkal együtt (a figurák száma ennyi)
-// (télen a főtéri vásárlókkal és sétálókkal)
-export const MAX_HUMANS = 35;
+// (télen a főtéri vásárlókkal, sétálókkal, szánkózókkal és hógolyózókkal; a
+// nyári gyerekek a csak téli szereplők figuráit kapják, lásd assignFigures)
+export const MAX_HUMANS = 45;
 // Az utcai járókelők: [fajta, sebesség, műszak, egyszerűbb grafikában is].
 // A műszak a napszak (daylight 0…1) küszöbe: ennél világosabbnál van kint.
 // A két kutyasétáltató és az állatok éjjel is kint vannak.
@@ -316,7 +319,24 @@ function playgroundPeople() {
 const wanted = (o, daylight) =>
   daylight >= (o.shift || 0) &&
   !(o.extra && G.quality?.level === 0) &&
-  (!o.winter || winterOn());
+  inSeason(o);
+// Az évszakhoz kötött szereplők (`winter`, `summer`) a másikban nincsenek kint.
+const inSeason = (o) => (!o.winter || winterOn()) && !(o.summer && winterOn());
+// A figurák kiosztása állandó (elrejtéskor sem cserélődnek). A csak télen és
+// a csak nyáron kint levő szereplők osztoznak a figurákon: egyszerre soha
+// nincsenek kint, így a letöltött figurák száma nem nő.
+function assignFigures() {
+  const people = G.people.filter((o) => !o.kind),
+    shared = [];
+  let next = 0;
+  for (const o of people)
+    if (!o.summer) {
+      o.fig = next++;
+      if (o.winter) shared.push(o.fig);
+    }
+  for (const o of people) if (o.summer) o.fig = shared.shift() ?? next++;
+}
+let season;
 export function walk(dt) {
   const daylight = dayLight(clockNow()).daylight;
   if (G.populationMap !== G.g) {
@@ -328,13 +348,24 @@ export function walk(dt) {
     plazaPeople();
     vendors();
     playgroundPeople();
-    // a figurák kiosztása (állandó: elrejtéskor sem cserélődnek)
-    G.people.filter((o) => !o.kind).forEach((o, i) => (o.fig = i));
-    for (const o of G.people) o.hidden = !wanted(o, daylight);
+    G.people.push(...makeKids());
+    assignFigures();
+    // a játszó gyerekek szabad helyen jelennek meg (kids.js)
+    for (const o of G.people) o.hidden = !!o.play || !wanted(o, daylight);
+    season = winterOn();
+  }
+  // témaváltás: a másik évszak szereplői azonnal eltűnnek, és a megjelenő
+  // téli tárgyakból (domb, fenyő, bódé) a szerelő kikerül
+  for (const o of G.people) if (!inSeason(o)) o.hidden = true;
+  if (season !== winterOn()) {
+    season = winterOn();
+    settle();
   }
   if (G.view != "play") return;
   stepPlayground(dt);
+  stepKids(dt, (o) => wanted(o, daylight));
   for (let o of G.people) {
+    if (o.play) continue;
     const want = wanted(o, daylight);
     o.moving = false;
     if (o.hidden) {
