@@ -4406,6 +4406,17 @@ try {
       process.env.SHOTS &&
       (await page.screenshot({ path: process.env.SHOTS + `/${name}.png` }));
     await shot("elso1");
+    // a nyíl melletti távolság egész méter
+    await page.evaluate(() => {
+      const { G } = window.__game;
+      G.g.carried.cables = [5, 5, 5, 5];
+    });
+    await page.waitForFunction(() =>
+      / · \d+ m$/.test(document.querySelector(".tutor-way span").textContent),
+    );
+    await page.evaluate(() => {
+      window.__game.G.g.carried.cables = [0, 0, 0, 0];
+    });
     await page.keyboard.press("v");
     const step = () => page.evaluate(() => window.__game.tutorStep());
     const press = (key) => page.keyboard.press(key);
