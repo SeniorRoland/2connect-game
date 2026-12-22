@@ -186,6 +186,14 @@ test("játékidő: csak az új (playMs-es) mentésnél nő, a régi „–” ma
   assert.equal(fresh.playMs, 1500);
 });
 
+test("kezdőképernyő: a verziószám látszik, ismeretlen verziónál kimarad", () => {
+  assert.match(
+    start.startHtml(null, [], false, "1.2.3"),
+    /<span class="version"[^>]*>v1\.2\.3<\/span>/,
+  );
+  assert.doesNotMatch(start.startHtml(null, [], false, ""), /class="version"/);
+});
+
 test("kezdőképernyő: a szintkártyán a nehézséget 1–3 házikó-ikon jelzi, egy sorban", () => {
   const html = start.startHtml(null, []),
     cards = html.split('<div class="level-card">').slice(1);

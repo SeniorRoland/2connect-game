@@ -272,6 +272,10 @@ try {
       await startPage.title(),
       "GTMR – Gigabites Türelmet Megkövetelő Rendszer",
     );
+    assert.equal(
+      await startPage.textContent("#start .version"),
+      "v" + JSON.parse(readFileSync("package.json", "utf8")).version,
+    );
     // a szintgomb felirata rámutatva és billentyűvel kijelölve is jól olvasható
     const contrastOf = () =>
       startPage.evaluate(() => {
