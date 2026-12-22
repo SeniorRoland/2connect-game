@@ -110,7 +110,11 @@ function onKeyDown(e) {
     } else hide();
     return;
   }
-  if (e.repeat || !ui.hidden) return;
+  if (e.repeat) return;
+  // I: az inventorit be is zárja, a raktárképernyőről pedig oda vált
+  if (k == "i" && G.view == "inventory") return hide();
+  if (k == "i" && G.view == "bag") return showCarried();
+  if (!ui.hidden) return;
   if (k == "m") {
     toggleMap();
     return;

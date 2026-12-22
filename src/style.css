@@ -513,8 +513,7 @@ footer,
   text-align: center;
   user-select: none;
 }
-.slot[draggable="true"],
-.slot[data-dbl] {
+.slot[draggable="true"] {
   cursor: grab;
 }
 .slot.empty {

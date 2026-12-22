@@ -43,7 +43,7 @@ export function helpEntries(s) {
             ? ": kezelés (jel, kábelek, törlés, javítás)"
             : s.near.t == "H"
               ? ": vizsgálat"
-              : ": kézbe vétel az inventoriból vagy vizsgálat"),
+              : ": kezelés (kábel indítása, doboz, törlés)"),
       ]);
     if (s.hand && !s.start)
       out.push(["Kattintás", "a kézben levő eszköz használata a ponton"]);
