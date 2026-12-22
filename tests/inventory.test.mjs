@@ -23,10 +23,7 @@ function setup() {
   G.g.carried = {
     cables: [2, 3, 0, 1],
     boxes: [1],
-    splitters: [
-      [1, 0, 0],
-      [0, 0, 0],
-    ],
+    splitters: [1, 0, 0],
   };
 }
 
@@ -55,7 +52,7 @@ test("kompakt inventori: egy kattintásra kézbe és bezárás", () => {
   assert.match(slotOf(html, "1×1"), /data-action="equipSlot"/);
   assert.match(slotOf(html, "KD"), /data-action="equipSlot"/);
   // az osztó és az elfogyott kábel nem vehető kézbe, csak leírást ad
-  assert.match(slotOf(html, "PLC 1:2"), /data-action="selectSlot"/);
+  assert.match(slotOf(html, "1:2"), /data-action="selectSlot"/);
   assert.match(slotOf(html, "2×6"), /data-action="selectSlot"/);
   assert.doesNotMatch(html, /data-dbl/);
   actions.equipSlot("cable", 0);

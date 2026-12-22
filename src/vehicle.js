@@ -521,9 +521,7 @@ export function updateVehicle(fade) {
   let stocked = {
     cable: G.g.stock.some((count) => count > 0),
     box: G.g.boxes > 0,
-    splitter:
-      G.g.split.some((count) => count > 0) ||
-      G.g.splitFBT.some((count) => count > 0),
+    splitter: G.g.split.some((count) => count > 0),
   };
   for (let [kind, parts] of Object.entries(cargoItems))
     for (let part of parts) part.visible = stocked[kind];

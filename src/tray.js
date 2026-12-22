@@ -1,7 +1,7 @@
 import { dropSplitter } from "./draft.js";
 import { G } from "./state.js";
 import { isFiber, isSplitter } from "./ids.js";
-import { $, sizes, splitterTypes, types, ui } from "./state.js";
+import { $, sizes, types, ui } from "./state.js";
 import {
   apartmentCount,
   fib,
@@ -131,13 +131,10 @@ export function trayUndo(n) {
   ensureInventory();
   let before = traySplitterCounts(n),
     after = traySplitterCounts(snap);
-  for (let t = 0; t < splitterTypes.length; t++)
-    for (let i = 0; i < sizes.length; i++)
-      if (G.g.carried.splitters[t][i] + before[t][i] - after[t][i] < 0)
-        return say("A visszavonáshoz szükséges osztó nincs az inventoriban.");
-  for (let t = 0; t < splitterTypes.length; t++)
-    for (let i = 0; i < sizes.length; i++)
-      G.g.carried.splitters[t][i] += before[t][i] - after[t][i];
+  const left = G.g.carried.splitters.map((v, i) => v + before[i] - after[i]);
+  if (left.some((v) => v < 0))
+    return say("A visszavonáshoz szükséges osztó nincs az inventoriban.");
+  G.g.carried.splitters = left;
   n.history.pop();
   n.links = JSON.parse(JSON.stringify(snap.links));
   n.sp = JSON.parse(JSON.stringify(snap.sp));
@@ -147,13 +144,7 @@ export function trayUndo(n) {
   tray();
 }
 export function traySplitterCounts(n) {
-  let counts = splitterTypes.map(() => sizes.map(() => 0));
-  (n.sp || []).forEach((size, i) => {
-    let s = sizes.indexOf(size),
-      t = splitterTypes.indexOf(n.splitters?.[i]?.tech);
-    if (s >= 0) counts[t < 0 ? 0 : t][s]++;
-  });
-  return counts;
+  return sizes.map((s) => (n.sp || []).filter((size) => size == s).length);
 }
 export function traySnapshot(n) {
   n.history ||= [];
@@ -242,23 +233,17 @@ export function tray() {
     );
   }
   function splitterChoices(source, level) {
-    let options = splitterTypes
-      .map((tech, t) =>
-        sizes
-          .map((s, i) =>
-            G.g.carried.splitters[t][i]
-              ? '<span class="splitter-add" data-action="trayInstall" data-args=\'' +
-                attrJson([level, source, i, t]) +
-                "' data-source=\"" +
-                source +
-                '">' +
-                tech +
-                " 1:" +
-                s +
-                "</span>"
-              : "",
-          )
-          .join(""),
+    let options = sizes
+      .map((s, i) =>
+        G.g.carried.splitters[i]
+          ? '<span class="splitter-add" data-action="trayInstall" data-args=\'' +
+            attrJson([level, source, i]) +
+            "' data-source=\"" +
+            source +
+            '">1:' +
+            s +
+            "</span>"
+          : "",
       )
       .join("");
     return options
@@ -385,7 +370,6 @@ export function tray() {
         "</button>"
       );
     }).join("");
-    let meta = n.splitters?.[i] || { id: d, tech: "OSZTÓ", size: s };
     return (
       '<section class="splitter level-' +
       depth +
@@ -395,9 +379,7 @@ export function tray() {
       root +
       '"><h3><span class="level-badge">' +
       d +
-      "</span>" +
-      meta.tech +
-      " 1:" +
+      "</span>1:" +
       s +
       '<span class="unlink" data-action="trayRemoveSplitter" data-args="[' +
       i +
@@ -619,7 +601,6 @@ function tray3dState(n, st, leftEdge, left, rightEdge, right) {
         return {
           id,
           size,
-          tech: n.splitters[i]?.tech || splitterTypes[0],
           level: splitterDepth(n, id),
         };
       })
@@ -668,25 +649,21 @@ export function trayMenu(n) {
       );
   }
   let splits = level
-    ? splitterTypes
-        .flatMap((tech, t) =>
-          sizes.map((size, i) =>
-            G.g.carried.splitters[t][i]
-              ? menuItem(
-                  tech +
-                    " 1:" +
-                    size +
-                    " <small>" +
-                    G.g.carried.splitters[t][i] +
-                    " db</small>",
-                  "trayInstall",
-                  level,
-                  f,
-                  i,
-                  t,
-                )
-              : "",
-          ),
+    ? sizes
+        .map((size, i) =>
+          G.g.carried.splitters[i]
+            ? menuItem(
+                "Osztó 1:" +
+                  size +
+                  " <small>" +
+                  G.g.carried.splitters[i] +
+                  " db</small>",
+                "trayInstall",
+                level,
+                f,
+                i,
+              )
+            : "",
         )
         .join("")
     : "";
@@ -1289,7 +1266,7 @@ export function trayReset() {
   G.chosen = "";
   tray();
 }
-export function trayInstall(level, source, bagIndex, techIndex = 0) {
+export function trayInstall(level, source, bagIndex) {
   let n = node(G.sel);
   ensureInventory();
   if (level == 2) {
@@ -1299,11 +1276,7 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
   } else if (!isFiber(source)) {
     return say("Az első szintű osztót bal oldali kábelszálra illeszd.");
   }
-  if (
-    !splitterTypes[techIndex] ||
-    !sizes[bagIndex] ||
-    !G.g.carried.splitters[techIndex][bagIndex]
-  )
+  if (!sizes[bagIndex] || !G.g.carried.splitters[bagIndex])
     return say("Nincs ilyen osztó az inventoriban.");
   if (n.links.some((l) => l[0] == source || l[1] == source))
     return say("Ez a szál vagy kimenet már foglalt.");
@@ -1314,11 +1287,10 @@ export function trayInstall(level, source, bagIndex, techIndex = 0) {
   n.splitters ||= [];
   n.splitters[n.sp.length - 1] = {
     id: "S" + n.sp.length,
-    tech: splitterTypes[techIndex],
     size,
   };
   n.links.push([source, "S" + n.sp.length, "Csatlakozó"]);
-  G.g.carried.splitters[techIndex][bagIndex]--;
+  G.g.carried.splitters[bagIndex]--;
   if (G.chosen == source) G.chosen = G.trayChosenSide = "";
   trace();
   save();
@@ -1358,9 +1330,8 @@ export function detachSplitter(n, d) {
   });
   for (let id of affected) {
     let index = +id.slice(1) - 1,
-      size = sizes.indexOf(n.sp[index]),
-      tech = splitterTypes.indexOf(n.splitters?.[index]?.tech);
-    if (size >= 0) G.g.carried.splitters[tech < 0 ? 0 : tech][size]++;
+      size = sizes.indexOf(n.sp[index]);
+    if (size >= 0) G.g.carried.splitters[size]++;
     n.sp[index] = 0;
     if (n.splitters) n.splitters[index] = null;
   }

@@ -65,8 +65,8 @@ test("állapot: kötött, vágott, szabad; kijelölt", () => {
 test("osztó: 1 bemenet balra, N kimenet jobbra, a két kábel között; 2. szint jobbrább", () => {
   const l = L({
     splitters: [
-      { id: "S1", size: 4, tech: "PLC", level: 1 },
-      { id: "S2", size: 2, tech: "PLC", level: 2 },
+      { id: "S1", size: 4, level: 1 },
+      { id: "S2", size: 2, level: 2 },
     ],
     links: [
       ["K1·P1·Sz1", "S1", "Csatlakozó"],
@@ -122,7 +122,7 @@ test("párhuzamos kivezetés: a pászma szálai egy oszlopban, sorban, egyenlő 
   assert.ok(Math.min(...ys) > Math.max(...p2.map((e) => e.y)));
 });
 test("függőlegesen középre rendezett, az osztók is", () => {
-  const l = L({ splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }] });
+  const l = L({ splitters: [{ id: "S1", size: 4, level: 1 }] });
   const b = layoutBounds(l);
   assert.ok(Math.abs(b.minY + b.maxY) < 0.05, `közép: ${b.minY}..${b.maxY}`);
   const ys = l.ports.map((p) => p.y);
@@ -140,11 +140,11 @@ test("a kötések végpontjai másolatok, nem a cső tömbjei", () => {
   assert.notEqual(tube.to[0], 99);
 });
 test("osztó teste: felirat és a portok közé eső doboz", () => {
-  const l = L({ splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }] });
+  const l = L({ splitters: [{ id: "S1", size: 4, level: 1 }] });
   assert.equal(l.splitters.length, 1);
   const s = l.splitters[0],
     ps = l.ports.filter((p) => p.splitter == "S1");
-  assert.equal(s.label, "PLC 1:4");
+  assert.equal(s.label, "1:4");
   assert.ok(ps.every((p) => p.y <= s.top && p.y >= s.bottom));
   const inX = ps.find((p) => p.kind == "in").x,
     outX = ps.find((p) => p.kind == "out").x;
@@ -153,7 +153,7 @@ test("osztó teste: felirat és a portok közé eső doboz", () => {
 
 test("kijelölt osztóport kiemelve, a többi nem", () => {
   const l = L({
-    splitters: [{ id: "S1", size: 4, tech: "PLC", level: 1 }],
+    splitters: [{ id: "S1", size: 4, level: 1 }],
     chosen: "S1·2",
   });
   assert.deepEqual(
@@ -165,8 +165,8 @@ test("kijelölt osztóport kiemelve, a többi nem", () => {
 // --- osztók: hely, magasság, kerülés ---
 const two = {
   splitters: [
-    { id: "S1", size: 4, tech: "PLC", level: 1 },
-    { id: "S2", size: 4, tech: "PLC", level: 2 },
+    { id: "S1", size: 4, level: 1 },
+    { id: "S2", size: 4, level: 2 },
   ],
   links: [
     ["K1·P1·Sz5", "S1", "Csatlakozó"],
@@ -215,8 +215,8 @@ test("az osztó bemenete a kiinduló szál (illetve osztókimenet) magasságába
 test("egymáshoz közeli forrású osztók nem fedik egymást", () => {
   const l = L({
     splitters: [
-      { id: "S1", size: 8, tech: "PLC", level: 1 },
-      { id: "S2", size: 8, tech: "PLC", level: 1 },
+      { id: "S1", size: 8, level: 1 },
+      { id: "S2", size: 8, level: 1 },
     ],
     links: [
       ["K1·P1·Sz1", "S1", "Csatlakozó"],

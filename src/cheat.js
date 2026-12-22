@@ -2,7 +2,7 @@
 // Dezsőt hívja (dezso.js), aki húsz másodpercre megmutatja a tervet.
 // A keyboard.js-től független figyelő, így a gyorsbillentyűk változatlanok;
 // ami gépelés közben megnyílt, azt a kód végén a finish zárja be.
-import { G, sizes, splitterTypes } from "./state.js";
+import { G } from "./state.js";
 import { hide, save, say } from "./runtime.js";
 import { trace } from "./network.js";
 import { ensureInventory } from "./equipment.js";
@@ -51,9 +51,7 @@ function rebuild(g) {
   old.cables.forEach((n, k) => (g.stock[k] += n));
   g.boxes += old.boxes;
   for (const n of g.nodes) {
-    const [plc, fbt] = traySplitterCounts(n);
-    plc.forEach((v, i) => (g.split[i] += v));
-    fbt.forEach((v, i) => (g.splitFBT[i] += v));
+    traySplitterCounts(n).forEach((v, i) => (g.split[i] += v));
     // a korábbi kábelekre mutató tálcaállapot és visszavonás érvénytelen
     n.history = [];
     if (n.tray) Object.assign(n.tray, { left: null, right: null });
@@ -64,16 +62,7 @@ function rebuild(g) {
   const boxes = Math.min(used.boxes, g.boxes);
   g.boxes -= boxes;
   take([carried.boxes], 0, used.boxes - boxes);
-  // a terv PLC osztókkal számol; ha az elfogy, a többi helyre FBT kerül
-  sizes.forEach((size, i) => {
-    const [a, b] = take(
-        [g.split, carried.splitters[0], g.splitFBT, carried.splitters[1]],
-        i,
-        used.split[i],
-      ),
-      all = g.nodes.flatMap((n) => n.splitters.filter((s) => s.size == size));
-    all.forEach((s, j) => (s.tech = splitterTypes[j < a + b ? 0 : 1]));
-  });
+  used.split.forEach((n, i) => take([g.split, carried.splitters], i, n));
 }
 
 // Lezárja, ami a gépelés közben vagy előtte nyitva maradt, majd épít.

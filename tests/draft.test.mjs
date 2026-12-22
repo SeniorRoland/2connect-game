@@ -114,10 +114,7 @@ test("osztók: hozzáadás, elvétel, készlet; kijelölés ki- és bekapcsolás
   assert.deepEqual(G.g.draft.splitters, { [id]: [4, 4] });
   const row = D.draftSummary().rows.find((x) => x.name == "1:4 osztó");
   assert.equal(row.need, 2);
-  assert.equal(
-    row.have,
-    G.g.split[sizes.indexOf(4)] + G.g.splitFBT[sizes.indexOf(4)],
-  );
+  assert.equal(row.have, G.g.split[sizes.indexOf(4)]);
   D.dropSplitter(id, 4);
   D.dropSplitter(id, 4);
   assert.deepEqual(G.g.draft.splitters, {});
@@ -137,7 +134,7 @@ test("az elkészült szakasz és osztó kikerül a tervből", () => {
   E.ensureInventory();
   G.g.carried.cables = [5, 5, 5, 5];
   G.g.carried.boxes = [5];
-  G.g.carried.splitters[0] = [2, 2, 2];
+  G.g.carried.splitters = [2, 2, 2];
   G.view = "play";
   E.equip("cable", 0);
   for (const n of [r[0].a, id]) {
@@ -149,7 +146,7 @@ test("az elkészült szakasz és osztó kikerül a tervből", () => {
   E.act();
   assert.ok(!D.draftBoxes().includes(id));
   G.sel = id;
-  tray.trayInstall(1, "K1·P1·Sz1", 0, 0);
+  tray.trayInstall(1, "K1·P1·Sz1", 0);
   assert.equal(N.node(id).sp.length, 1);
   assert.deepEqual(G.g.draft.splitters, {});
 });

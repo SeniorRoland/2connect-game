@@ -463,14 +463,10 @@ export function freshClassic(count) {
     stock: [30, 22, 18, 14],
     split: [14, 10, 6],
     bag: [0, 0, 0],
-    splitFBT: [14, 10, 6],
     carried: {
       cables: [0, 0, 0, 0],
       boxes: [0],
-      splitters: [
-        [0, 0, 0],
-        [0, 0, 0],
-      ],
+      splitters: [0, 0, 0],
     },
     tool: 2,
     trees: [],
@@ -584,10 +580,7 @@ export function fresh(count, opts = {}) {
     carried: {
       cables: [0, 0, 0, 0],
       boxes: [0],
-      splitters: [
-        [0, 0, 0],
-        [0, 0, 0],
-      ],
+      splitters: [0, 0, 0],
     },
     tool: 2,
     trees: [],
@@ -616,7 +609,7 @@ export function fresh(count, opts = {}) {
     if (kind == "house") n.houseSize = number % 2 ? 0.86 : 1;
   }
   let { stock, boxes, split } = stockFor(G.g.nodes);
-  Object.assign(G.g, { stock, boxes, split, splitFBT: [...split] });
+  Object.assign(G.g, { stock, boxes, split });
   applyGeometry();
   plantTrees();
   begin();
@@ -652,8 +645,7 @@ export const LEVELS = {
   },
 };
 // Kezdőkészlet a terv összesítőjéből: ceil(terv × (1 + tartalék)), de
-// legalább +1; a nem használt tételből `spare` darab. Az FBT osztó a
-// választható többlet (a terv PLC-vel számol).
+// legalább +1; a nem használt tételből `spare` darab.
 export function stockFromPlan(totals, level) {
   const { reserve, spare } = LEVELS[level],
     more = (n) =>
@@ -662,7 +654,6 @@ export function stockFromPlan(totals, level) {
     stock: totals.cables.map(more),
     boxes: more(totals.boxes),
     split: totals.split.map(more),
-    splitFBT: totals.split.map(() => spare),
   };
 }
 // Új játék a választott nehézséggel: pálya, referenciaterv, kezdőkészlet.

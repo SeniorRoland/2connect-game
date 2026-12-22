@@ -2155,7 +2155,7 @@ try {
     );
   assert.equal(
     await page.locator('aside [data-store="stock"] .slot').count(),
-    11,
+    8,
   );
   assert.equal(await stockSlot("2×6").locator("svg").count(), 1);
   // Shift + kattintás: az összes 2×6 átkerül, a gombbal egyesével vissza
@@ -2177,24 +2177,24 @@ try {
   await page.getByRole("button", { name: "Mindent felvesz" }).click();
   assert.equal(
     await page.evaluate(() =>
-      [g.stock, g.boxes, g.split, g.splitFBT].flat(2).every((n) => n === 0),
+      [g.stock, g.boxes, g.split].flat(2).every((n) => n === 0),
     ),
     true,
   );
   await page.getByRole("button", { name: "Mindent visszatesz" }).click();
   await stockSlot("2×6").getByRole("button", { name: "Felvesz" }).click();
   // húzás a raktérből az inventoriba
-  await stockSlot("FBT 1:4").dragTo(
+  await stockSlot("1:4").dragTo(
     page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
-  assert.equal(await carriedSlot("FBT 1:4").locator(".count").innerText(), "1");
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 1);
+  assert.equal(await carriedSlot("1:4").locator(".count").innerText(), "1");
   // vissza is húzható, aztán újra fel
-  await carriedSlot("FBT 1:4").dragTo(
+  await carriedSlot("1:4").dragTo(
     page.locator('aside [data-store="stock"] [data-group="splitter"]'),
   );
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
-  await stockSlot("FBT 1:4").dragTo(
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 0);
+  await stockSlot("1:4").dragTo(
     page.locator('aside [data-store="carried"] [data-group="splitter"]'),
   );
   await page
@@ -2223,7 +2223,7 @@ try {
     ),
     savedRoads,
   );
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 1);
   assert.equal(await page.evaluate(() => hand), "Kábel 2×6");
   // a tálca nézetválasztása ne szivárogjon át: a 2D tesztek 2D-ben futnak
   await page.evaluate(() => localStorage.removeItem("2connect.talca"));
@@ -2301,7 +2301,7 @@ try {
     .click();
   assert.equal(await linkCount(), before);
   await page.evaluate(() => {
-    transfer("splitter", 1, 1, 1);
+    transfer("splitter", 1, 1);
     sel = "O2";
     tray();
   });
@@ -2349,26 +2349,26 @@ try {
     1,
   );
   assert.ok(
-    (await menu2d.getByRole("menuitem", { name: /FBT 1:4/ }).count()) == 1,
+    (await menu2d.getByRole("menuitem", { name: /Osztó 1:4/ }).count()) == 1,
   );
   await page.locator('[id="K1·P1·Sz2"] .fiber-line').click();
   assert.equal(await page.locator("aside .tray-menu").count(), 0);
   await page.locator('[id="K1·P1·Sz2"] .splitter-toggle').click();
   await page
     .locator('aside .splitter-add[data-source="K1·P1·Sz2"]')
-    .filter({ hasText: "FBT 1:4" })
+    .filter({ hasText: "1:4" })
     .click();
-  assert.equal(await page.evaluate(() => node("O2").splitters[0].tech), "FBT");
+  assert.equal(await page.evaluate(() => node("O2").splitters[0].size), 4);
   // Az osztó beszerelése nem indít a szülő szálon is kötésválasztást.
   assert.equal(await page.evaluate(() => chosen), "");
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 0);
   await page.locator("aside .splitter .unlink").click();
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 1);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 1);
   await page
     .locator("aside")
     .getByRole("button", { name: "Visszavonás" })
     .click();
-  assert.equal(await page.evaluate(() => g.carried.splitters[1][1]), 0);
+  assert.equal(await page.evaluate(() => g.carried.splitters[1]), 0);
   // 2D: a második szintű osztó külön oszlopban, nem az első szintűben; a
   // bemenetek a forrás magasságában; az osztó kompakt.
   const geo2d = await page.evaluate(() => {
@@ -2379,10 +2379,9 @@ try {
       links: node("O2").links,
       carried: g.carried,
       stock: g.stock,
-      splitFBT: g.splitFBT,
     });
-    transfer("splitter", 1, 1, 1);
-    trayInstall(2, "S1·3", 1, 1);
+    transfer("splitter", 1, 1);
+    trayInstall(2, "S1·3", 1);
     const box = (id) => document.getElementById(id).getBoundingClientRect(),
       mid = (r) => (r.top + r.bottom) / 2,
       card = (id) =>
@@ -2425,7 +2424,6 @@ try {
     Object.assign(g, {
       carried: b.carried,
       stock: b.stock,
-      splitFBT: b.splitFBT,
     });
     tray();
   });
@@ -2853,7 +2851,6 @@ try {
   assert.ok(await linked("K1·P1·Sz1", "K2·P1·Sz1"));
   await page.evaluate(() => {
     delete g.carried;
-    delete g.splitFBT;
     g.bag = [3, 2, 1];
     g.tool = 2;
     hand = "Kábel 2×6";
@@ -2874,10 +2871,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => typeof cursor !== "undefined" && cursor > 0);
   await page.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
-  assert.deepEqual(
-    await page.evaluate(() => g.carried.splitters[0]),
-    [3, 2, 1],
-  );
+  assert.deepEqual(await page.evaluate(() => g.carried.splitters), [3, 2, 1]);
   assert.equal(await page.evaluate(() => g.carried.cables[2]), 1);
   assert.equal(await page.evaluate(() => start), "KP");
   assert.deepEqual(await page.evaluate(() => g.progress.rewarded), ["H1"]);
@@ -3001,7 +2995,7 @@ try {
   for (const [kind, title, row] of [
     ["cable", "Kábelek", "1×1"],
     ["box", "Kötésszerelvények", "KD"],
-    ["splitter", "Osztók", "PLC 1:2"],
+    ["splitter", "Osztók", "1:2"],
   ]) {
     await page.evaluate((kind) => {
       let target = cargoGroups[kind].userData.target;
@@ -3022,7 +3016,7 @@ try {
     );
     assert.equal(
       await page.locator('aside [data-store="stock"] .slot').count(),
-      11,
+      8,
     );
     const slot = (side) =>
       page.locator(
