@@ -1,4 +1,4 @@
-// GTA 7: a bontás sorrendje, az észlelés és a körözés szabályai, a rendőrök
+// Glincs Titkos Akciója: a bontás sorrendje, az észlelés és a körözés szabályai, a rendőrök
 // útkeresése, és hogy az eredeti pálya, a mentés és az eredmények érintetlenek.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -31,7 +31,7 @@ const W = await import("../src/wanted.js");
 const T = await import("../src/disguise.js");
 const nav = await import("../src/nav.js");
 const police = await import("../src/police.js");
-const H = await import("../src/gta7.js");
+const H = await import("../src/glincs.js");
 const { touchButtons } = await import("../src/touch.js");
 const { helpEntries, touchEntries } = await import("../src/help.js");
 const { vehicleStep } = await import("../src/vehicle-physics.js");
@@ -236,11 +236,11 @@ test("körözés: keresés közben újra észrevéve magasabb szint", () => {
   assert.equal(w.stars, 2);
 });
 
-test("a Grincs futva gyorsabb a gyalogos rendőrnél és a szerelőnél", () => {
+test("a Glincs futva gyorsabb a gyalogos rendőrnél és a szerelőnél", () => {
   assert.ok(H.SPEED.run > police.PACE.chase * 2);
   assert.ok(H.SPEED.run > police.PACE.carChase * 1.5, "a járőrautónál is");
   assert.ok(H.SPEED.van > H.SPEED.run, "az autója a leggyorsabb");
-  // a szerelő furgonja változatlan, a Grincsé eléri a saját végsebességét
+  // a szerelő furgonja változatlan, a Glincsé eléri a saját végsebességét
   const drive = (top) => {
     let v = 0;
     for (let i = 0; i < 200; i++) v = vehicleStep(v, 0, 1, 0, 0.02, top).speed;
@@ -350,7 +350,7 @@ test("indítás: csak kész, hibátlan pályán", () => {
   assert.equal(H.canHeist(), false, "félkész pályán nem");
 });
 
-// Végigjátssza a bontást: a Grincs ott áll, ahol kell, és nyomva tartja az E-t.
+// Végigjátssza a bontást: a Glincs ott áll, ahol kell, és nyomva tartja az E-t.
 function playThrough() {
   const h = G.heist;
   h.cops = [];
@@ -558,6 +558,14 @@ test("elkapás: körözés nélkül és mozgó autóban nem", () => {
   H.stopHeist();
 });
 
+test("eredmények: a mód régi nevén tároltak is megmaradnak", () => {
+  store.clear();
+  store.set("2connect.gta7", JSON.stringify([{ ms: 5, level: "easy" }]));
+  assert.equal(H.readHeists().length, 1);
+  store.set(H.RESULTS_KEY, "[]");
+  assert.equal(H.readHeists().length, 0, "az új tár az elsődleges");
+  store.clear();
+});
 test("eredmények: nehézségenként a tíz legjobb, sérült tárnál üres", () => {
   let list = [];
   for (let i = 0; i < 12; i++)
@@ -652,7 +660,7 @@ test("fa alak: csak mozdulatlanul, látás és üldözés nélkül rejt", () => 
   for (const k of ["moved", "seen", "chased"])
     assert.equal(T.disguised(on, { ...free, [k]: true }), false, k);
 });
-// Egy rendőr 8 méterre, a Grincs felé fordulva; `dog`: egy kutya 1 méterre.
+// Egy rendőr 8 méterre, a Glincs felé fordulva; `dog`: egy kutya 1 méterre.
 function watched(dog = false) {
   ready();
   H.startHeist();
@@ -760,6 +768,37 @@ test("fa alak: nem bont és nem pakol, beszálláskor és elkapáskor véget ér
   assert.equal(H.toggleTree(), false, "a módon kívül nem");
 });
 
+test("morgolódás: követi a helyzetet a módban", () => {
+  ready();
+  H.startHeist();
+  const h = G.heist,
+    m = h.mutter;
+  assert.equal(m.mood, "start");
+  assert.ok(m.text);
+  const calm = (s) => {
+    for (let i = 0; i < s * 20; i++) {
+      h.cops = [];
+      h.cars = [];
+      H.stepHeist(0.05);
+    }
+  };
+  G.near = null;
+  G.keys = {};
+  calm(12);
+  assert.equal(m.mood, "idle");
+  G.ride = true;
+  calm(12);
+  assert.equal(m.mood, "parked");
+  G.ride = false;
+  H.toggleTree();
+  assert.equal(m.mood, "toTree");
+  calm(11);
+  assert.equal(m.mood, "tree");
+  H.bust();
+  assert.equal(m.mood, "caught");
+  H.stopHeist();
+});
+
 test("érintőgombok: munka és guggolás, építőgombok nélkül", () => {
   const ids = (heist, more = {}) =>
     touchButtons({ view: "play", mode: 1, heist, ...more }).map((b) => b.id);
@@ -790,7 +829,7 @@ test("súgó: a módban a bontás billentyűi, a rejtett kódok nélkül", () =>
 });
 
 test("térkép: ami még áll, zöld; a teendő lila; a leszerelt szürke", async () => {
-  const { heistColor, HEIST_COLOR } = await import("../src/gta7ui.js"),
+  const { heistColor, HEIST_COLOR } = await import("../src/glincsui.js"),
     { NODE } = await import("../src/map.js");
   ready();
   H.startHeist();

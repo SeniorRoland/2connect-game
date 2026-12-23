@@ -1,4 +1,4 @@
-// GTA 7: panelek, kijelző (csillagok, észlelésjelző, radar, munkasáv),
+// Glincs Titkos Akciója: panelek, kijelző (csillagok, észlelésjelző, radar, munkasáv),
 // a térkép kék köre és a mód kiegészítő rajza a jelenetben.
 import { G, c } from "./state.js";
 import { btn, cos, say, sin } from "./runtime.js";
@@ -20,12 +20,11 @@ import {
   startHeist,
   stopHeist,
   zoneEdge,
-} from "./gta7.js";
+} from "./glincs.js";
 import { LOST_AFTER, MAX_STARS, STARS } from "./wanted.js";
 import { TREE } from "./disguise.js";
 
-export const HEIST_NAME = "GTMR – GTA 7",
-  HEIST_FULL = "Grincs Titkos Akciója";
+export const HEIST_NAME = "Glincs Titkos Akciója";
 const escapeHtml = (t) =>
   String(t ?? "")
     .replaceAll("&", "&amp;")
@@ -53,10 +52,10 @@ export function heistOffer() {
   if (!canHeist()) return say("Csak kész, hibátlan pályán indítható.");
   G.view = "menu";
   panel(
-    HEIST_NAME + ": " + HEIST_FULL,
-    "<p>Te vagy a Grincs. Szedd le az egész hálózatot, és vidd el a zöld autóddal, mielőtt a rendőrök elkapnak!</p><ul>" +
+    HEIST_NAME,
+    "<p>Te vagy a Glincs. Szedd le az egész hálózatot, és vidd el a zöld autóddal, mielőtt a rendőrök elkapnak!</p><ul>" +
       "<li>A házaktól indulj: előbb a kábel kötéseit bontsd, aztán a kábelt vidd. A dobozok a végén jönnek.</li>" +
-      `<li>A zsákba ${SACK} tárgy fér, a Grincs-autó hátuljánál ürítsd.</li>` +
+      `<li>A zsákba ${SACK} tárgy fér, a Glincs-autó hátuljánál ürítsd.</li>` +
       "<li>Ha észrevesznek, menekülj ki a térkép kék köréből, és várj, amíg lecseng a körözés.</li>" +
       `<li>Elkapásonként ${PENALTY / 60000} perc büntetés jár, a ${LIVES}. elkapás a vége.</li></ul>` +
       '<p class="note">A megépített pályád és a mentésed nem változik. A félbehagyott akció nem folytatható.</p>' +
@@ -91,7 +90,7 @@ export function quitHeist() {
       btn("Bezárás", "hide"),
   );
 }
-// A gta7.js jelzései: elkapás, győzelem, vereség.
+// A glincs.js jelzései: elkapás, győzelem, vereség.
 export function heistEvent(kind, r) {
   G.view = "menu";
   if (kind == "caught")
@@ -105,7 +104,7 @@ export function heistEvent(kind, r) {
     );
   const stats = `<p>${escapeHtml(r.town)} · idő: <b>${formatTime(r.ms)}</b> (büntetéssel) · észlelés: ${times(r.spotted)} · elkapás: ${times(r.caught)}</p>`;
   panel(
-    kind == "won" ? "Tiszta munka, Grincs!" : "Vége az akciónak",
+    kind == "won" ? "Tiszta munka, Glincs!" : "Vége az akciónak",
     (kind == "won"
       ? "<p>Egyetlen kábel sem maradt a településen.</p>"
       : `<p>Harmadszor is elkaptak. ${r.left} tárgy maradt a helyén vagy a zsákban.</p>`) +
@@ -119,9 +118,9 @@ export function heistEvent(kind, r) {
 // Az O menü és a győzelmi panel sora.
 export const heistRow = () =>
   G.g?.won
-    ? '<div class="row"><span>GTA 7</span>' +
+    ? '<div class="row"><span>Glincs Titkos Akciója</span>' +
       (canHeist()
-        ? btn(HEIST_FULL, "heistOffer")
+        ? btn("Akció indítása", "heistOffer")
         : "<small>Akkor indítható, ha minden ház kap jelet, és nincs nyitott hibajegy.</small>") +
       "</div>"
     : "";
@@ -130,7 +129,7 @@ export const heistRow = () =>
 export const heistHeader = () => {
   const h = G.heist;
   return (
-    "<strong>GTA 7</strong><b class=clock>" +
+    "<strong>Glincs Titkos Akciója</strong><b class=clock>" +
     formatTime(heistTime(h)) +
     "</b>" +
     escapeHtml(G.g.town) +
@@ -354,7 +353,7 @@ function radar(x, y, size) {
       c.fillRect(X(n.x) - 4, Y(n.y) - 4, 8, 8);
     }
   marks(X, Y, s, 4);
-  // a Grincs-autó: piros keretes zöld négyzet, a széléhez szorítva is látszik
+  // a Glincs-autó: piros keretes zöld négyzet, a széléhez szorítva is látszik
   const vx = Math.max(x + 8, Math.min(x + size - 8, X(G.van.x))),
     vy = Math.max(y + 8, Math.min(y + size - 8, Y(G.van.y)));
   c.fillStyle = "#4fb23a";
@@ -421,10 +420,73 @@ export function drawHeistHud(time) {
   radar(head.left, head.bottom + 8, size);
   if (!G.touch && !G.ride) treeBar(head.left, head.bottom + size + 16, h);
   if (h.work) {
-    const y = G.H / 2 + (small ? 34 : 60);
+    const y = G.H / 2 + (small ? 8 : 60);
     label(h.work.label, mid, y);
     bar(mid, y + 14, 200, 12, h.work.t / h.work.time, "#65efc5");
   }
+  drawMutter(h, small);
+  c.restore();
+}
+
+// A Glincs morgolódása: izometrikusan buborék a feje (vagy a kocsija) fölött,
+// FPS-ben felirat alul, a munkasáv és a gombok között.
+function wrap(text, width) {
+  const lines = [""];
+  for (const word of text.split(" ")) {
+    const next = (lines.at(-1) + " " + word).trim();
+    if (lines.at(-1) && c.measureText(next).width > width) lines.push(word);
+    else lines[lines.length - 1] = next;
+  }
+  return lines;
+}
+function drawMutter(h, small) {
+  const m = h.mutter;
+  if (!m.text) return;
+  const size = small ? 16 : 20,
+    row = size + 3,
+    p = G.ride ? G.van : G.me;
+  c.save();
+  c.font = `${size}px "Patrick Hand", system-ui`;
+  c.textAlign = "center";
+  c.globalAlpha = Math.min(1, m.age / 0.15, m.left / 0.3);
+  // két kar mellett telefonon keskenyebb hely marad
+  const lines = wrap(m.text, Math.min(small ? 250 : 330, G.W - 60)),
+    w = Math.max(...lines.map((l) => c.measureText(l).width)) + 26,
+    tall = lines.length * row + 12;
+  let x = G.W / 2,
+    y = G.H - (small ? 92 : 104), // a buborék alja
+    tip = null;
+  if (G.mode == 2) {
+    const [px, py, , pw] = G.project(
+      p.x,
+      p.y,
+      groundH(p.x, p.y) + (G.ride ? 0.62 : h.crouch || h.work ? 0.36 : 0.5),
+    );
+    tip = { x: ((1 + px / pw) * G.W) / 2, y: ((1 - py / pw) * G.H) / 2 };
+    x = Math.max(w / 2 + 8, Math.min(G.W - w / 2 - 8, tip.x));
+    y = Math.max(tall + 8, Math.min(G.H - 20, tip.y - 12));
+  }
+  c.fillStyle = "#f7fbe9f2";
+  c.strokeStyle = "#3f7a2a";
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.roundRect(x - w / 2, y - tall, w, tall, 12);
+  c.fill();
+  c.stroke();
+  if (tip) {
+    // a buborék csücske; a felső éle eltakarja a keretet
+    const at = Math.max(x - w / 2 + 18, Math.min(x + w / 2 - 18, tip.x));
+    c.beginPath();
+    c.moveTo(at - 8, y - 1.5);
+    c.lineTo(at, y + 11);
+    c.lineTo(at + 8, y - 1.5);
+    c.fill();
+    c.stroke();
+  }
+  c.fillStyle = "#1d3a12";
+  lines.forEach((l, i) =>
+    c.fillText(l, x, y - tall + 6 + row * (i + 1) - size * 0.25),
+  );
   c.restore();
 }
 
@@ -444,14 +506,14 @@ function cubeFigure(p, a, moving, look, t) {
   m(0, 0, 0.32 * k, 0.05, 0.052, 0.035, look.hat);
   G.lift = 0;
 }
-const GRINCH = {
+const GLINCS = {
     legs: 0x4fa53a,
     body: 0x4fa53a,
     skin: 0x6cc24a,
     hat: 0xc4202c,
   },
   COP = { legs: 0x18233f, body: 0x24386b, skin: 0xe5ab82, hat: 0x18233f };
-// A Grincs fa alakban: görbe törzs, ritka, lelógó, félig kopasz ágak, egyetlen
+// A Glincs fa alakban: görbe törzs, ritka, lelógó, félig kopasz ágak, egyetlen
 // árva gömb és lekonyult csúcs. Járás közben billeg.
 function sadTree(p, t) {
   const moving = G.walkSpeed > 0.05,
@@ -523,7 +585,7 @@ export function drawHeist(t) {
         { ...G.me, crouch: h.crouch },
         G.facing ?? G.angle,
         G.walkSpeed > 0.05,
-        GRINCH,
+        GLINCS,
         t,
       );
     for (const o of h.cops)

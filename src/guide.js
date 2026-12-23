@@ -137,9 +137,10 @@ export function guideSections(touch = G.touch) {
       ],
     },
     {
-      title: "GTA 7: Grincs Titkos Akciója",
+      title: "Glincs Titkos Akciója",
       text: [
-        "Kész, hibátlan pályán az O menüből indítható. A Grincs lebontja a hálózatot, és a zöld autójával viszi el. A megépített pályád, a mentésed és az eredményeid nem változnak.",
+        "Kész, hibátlan pályán az O menüből indítható. A Glincs lebontja a hálózatot, és a zöld autójával viszi el. A megépített pályád, a mentésed és az eredményeid nem változnak.",
+        "A Glincs közben folyton morgolódik: a megjegyzéseiből az is kiderül, ha figyelnek vagy ugat egy kutya.",
         "Győzöl, ha minden az autóban van, és senki sem üldöz. A legjobb tíz idő nehézségenként látszik.",
       ],
       rules: [
@@ -151,7 +152,7 @@ export function guideSections(touch = G.touch) {
             touch
               ? "A munkához tartsd nyomva a gombot, és közben állj egy helyben."
               : "A munkához tartsd nyomva az E-t, és közben állj egy helyben.",
-            "A zsákba 3 tárgy fér; a Grincs-autó hátuljánál ürítsd ki.",
+            "A zsákba 3 tárgy fér; a Glincs-autó hátuljánál ürítsd ki.",
           ],
         },
         {

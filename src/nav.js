@@ -1,4 +1,4 @@
-// GTA 7: útkeresés és kilátás a településen (mellékhatás nélkül). A gyalogos
+// Glincs Titkos Akciója: útkeresés és kilátás a településen (mellékhatás nélkül). A gyalogos
 // rendőr rácson, a járőrautó az utak pontjain keres utat.
 import { G } from "./state.js";
 import { LAYOUT, PROP_FOOTPRINT, SLED_HILL, WINTER_PROPS } from "./layout.js";
@@ -216,7 +216,7 @@ export function buildRoads() {
 }
 
 // A kilátást takaró tárgyak [x, y, a, hu, hv]: épületek, bódék, a szánkódomb
-// és a parkoló Grincs-autó; a pad, a szökőkút és a kocsik fölött átlátni.
+// és a parkoló Glincs-autó; a pad, a szökőkút és a kocsik fölött átlátni.
 let boxes = null,
   boxesFor = "";
 function tall() {

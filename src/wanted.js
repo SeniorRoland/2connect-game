@@ -1,4 +1,4 @@
-// GTA 7: észlelés és körözés (mellékhatás nélküli szabályok). Távolságok
+// Glincs Titkos Akciója: észlelés és körözés (mellékhatás nélküli szabályok). Távolságok
 // pályaegységben (span.js: 1 egység = 5,5 m), idők másodpercben.
 import { metres } from "./span.js";
 

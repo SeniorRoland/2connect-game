@@ -1,6 +1,6 @@
-// GTA 7 végigjátszása böngészőben: asztali (FPS és izometrikus, valódi
+// Glincs Titkos Akciója végigjátszása böngészőben: asztali (FPS és izometrikus, valódi
 // billentyűkkel) és telefonos (valódi érintéssel) bejárás. A tests/browser.mjs
-// hívja; önállóan is fut a kész dist/ mappán: node tests/gta7-run.mjs
+// hívja; önállóan is fut a kész dist/ mappán: node tests/glincs-run.mjs
 // SHOTS=<mappa> képeket is ment.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -86,7 +86,9 @@ async function desktop(browser, url) {
   page.on("pageerror", (e) => errors.push(e.message));
   const shot = async (name) =>
     process.env.SHOTS &&
-    (await page.screenshot({ path: `${process.env.SHOTS}/gta7-${name}.png` }));
+    (await page.screenshot({
+      path: `${process.env.SHOTS}/glincs-${name}.png`,
+    }));
   await finished(page, url);
   // indítás a győzelmi panelről
   await shot("gyozelmi-panel");
@@ -101,8 +103,13 @@ async function desktop(browser, url) {
   );
   await run(page, CALM);
   await page.waitForTimeout(500);
+  // a Glincs az első pillanattól morog
+  await until(page, "G.heist.mutter.mood == 'start' && G.heist.mutter.text");
   await shot("fps-kezdes");
-  assert.match(await page.innerText("header"), /GTA 7[\s\S]*Zsák: 0 \/ 3/);
+  assert.match(
+    await page.innerText("header"),
+    /Glincs Titkos Akciója[\s\S]*Zsák: 0 \/ 3/,
+  );
   // az építés billentyűi nem élnek
   for (const k of ["i", "t", "5", "j", "b"]) await page.keyboard.press(k);
   assert.deepEqual(await run(page, "return [G.view, G.hand]"), ["play", ""]);
@@ -152,6 +159,9 @@ async function desktop(browser, url) {
   await run(page, "G.me = { x: G.van.x + 0.4, y: G.van.y };");
   await page.keyboard.press("f");
   assert.equal(await run(page, "return G.ride"), true);
+  await until(page, "G.heist.mutter.mood == 'parked'");
+  await page.waitForTimeout(300);
+  await shot("izo-kocsi");
   await page.keyboard.press("f");
   assert.equal(await run(page, "return G.ride"), false);
 
@@ -215,7 +225,7 @@ async function desktop(browser, url) {
   await shot("fps-uldozes");
   // menekülés a körből: a körözés lecseng
   await run(page, `${CALM} G.me = { x: 3.4, y: 13.9 };`);
-  await until(page, "G.heist.wanted.lost > 1");
+  await until(page, "G.heist.wanted.lost > 1 && G.heist.mutter.text");
   await shot("fps-lecsenges");
   await run(page, `for (let i = 0; i < 80; i++) { ${CALM} g.stepHeist(0.2); }`);
   assert.deepEqual(
@@ -298,7 +308,7 @@ async function phone(browser, url) {
   const shot = async (name) =>
       process.env.SHOTS &&
       (await page.screenshot({
-        path: `${process.env.SHOTS}/gta7-mobil-${name}.png`,
+        path: `${process.env.SHOTS}/glincs-mobil-${name}.png`,
         scale: "css",
       })),
     touch = (type, ...touchPoints) =>
@@ -375,7 +385,7 @@ if (import.meta.url == pathToFileURL(process.argv[1]).href) {
     server = await serve("dist");
   try {
     await heistRun(browser, server.url);
-    console.log("GTA 7 OK");
+    console.log("Glincs Titkos Akciója OK");
   } finally {
     await browser.close();
     await server.close();

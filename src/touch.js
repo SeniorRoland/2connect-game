@@ -9,7 +9,7 @@ import { panBy, zoomBy } from "./camera.js";
 import { actions, argsOf } from "./actions.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { release } from "./pointer.js";
-import { heistTask } from "./gta7.js";
+import { heistTask } from "./glincs.js";
 import { TOUCH_ICON } from "./touchmode.js";
 
 export const STICK = { DEAD: 0.14, RUN: 1, LOOK_X: 2.9, LOOK_Y: 1.8 };
@@ -244,7 +244,7 @@ export function setupTouch() {
   };
   acts.addEventListener("pointerdown", (e) => e.button === 0 && run(e));
   acts.addEventListener("click", (e) => e.detail === 0 && run(e)); // billentyűzet
-  // GTA 7: a munka a gomb elengedéséig tart
+  // Glincs Titkos Akciója: a munka a gomb elengedéséig tart
   for (const type of ["pointerup", "pointercancel", "blur"])
     window.addEventListener(type, () => G.heist && (G.heist.held = false));
   // hosszú nyomásra ne nyíljon helyi menü, és ne induljon natív húzás

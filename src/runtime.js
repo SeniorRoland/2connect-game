@@ -61,7 +61,7 @@ export const { sin, cos, hypot } = Math,
       .replaceAll("<", "&lt;");
 // A mentés tartalma (field3, savefile.js).
 export const saveData = () =>
-  // GTA 7 közben (gta7.js) a mentés az eredeti, érintetlen pálya
+  // Glincs Titkos Akciója közben (glincs.js) a mentés az eredeti, érintetlen pálya
   G.heist ? JSON.parse(G.heist.saved) : currentData();
 const currentData = () => ({
   g: G.g,
@@ -74,7 +74,7 @@ const currentData = () => ({
 });
 export function save() {
   // kezdőképernyő: még nincs játék; bevezető: a furgon még úton van
-  // GTA 7: a bontás másolaton fut, az eredeti mentés érintetlen
+  // Glincs Titkos Akciója: a bontás másolaton fut, az eredeti mentés érintetlen
   if (!G.g || G.view == "intro" || G.heist) return;
   try {
     localStorage.field3 = JSON.stringify(saveData());

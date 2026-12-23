@@ -2337,7 +2337,7 @@ body:has(#radial:not([hidden])) #tutor {
 #touch-acts [data-id="act"] svg {
   color: #ffd84a;
 }
-/* GTA 7: a fa alak ereje a gomb alján */
+/* Glincs Titkos Akciója: a fa alak ereje a gomb alján */
 #touch-acts [data-id="tree"]::after {
   content: "";
   width: 54px;

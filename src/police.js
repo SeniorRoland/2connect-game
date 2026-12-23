@@ -1,5 +1,5 @@
-// GTA 7: a gyalogos rendőrök és a járőrautók mozgása. Rajzolás és szabályok
-// nélkül: az állapotot a gta7.js adja (h.wanted, h.calls), a kocsik a
+// Glincs Titkos Akciója: a gyalogos rendőrök és a járőrautók mozgása. Rajzolás és szabályok
+// nélkül: az állapotot a glincs.js adja (h.wanted, h.calls), a kocsik a
 // G.traffic végén, `patrol` jellel haladnak (ambient.js, cars.js).
 import { G } from "./state.js";
 import { cos, dist, sin } from "./runtime.js";
@@ -9,7 +9,7 @@ import { walkable } from "./nav.js";
 import { STARS, units } from "./wanted.js";
 import { CAR } from "./ambient.js";
 
-// Sebességek (egység/s): a Grincs futása 2,18 (12 m/s), autója 2,36.
+// Sebességek (egység/s): a Glincs futása 2,18 (12 m/s), autója 2,36.
 export const PACE = {
   patrol: 0.24,
   check: 0.55,
@@ -191,7 +191,7 @@ export function callCops(h, p, reach) {
     }
 }
 
-// Akadály a kocsi előtt a sávban: másik kocsi, gyalogos, a Grincs autója.
+// Akadály a kocsi előtt a sávban: másik kocsi, gyalogos, a Glincs autója.
 function blocked(car, side) {
   const ahead = (p, room, half) => {
     const dx = p.x - car.x,
@@ -261,7 +261,7 @@ export function stepCars(h, dt, p) {
         jam = stop ? (car.stuck > (chase ? 1 : 12) ? 0.5 : 0) : 1;
       target = top * jam * (Math.abs(diff) > 0.6 ? 0.45 : 1);
     }
-    // a Grincs mellett fékez (elkapni a gta7.js szabálya tudja)
+    // a Glincs mellett fékez (elkapni a glincs.js szabálya tudja)
     if (hot && dist(car, p) < 0.45) target = 0;
     car.speed +=
       Math.sign(target - car.speed) *

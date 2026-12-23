@@ -1,4 +1,4 @@
-// Kiszállás a furgonból (keyboard.js, gta7.js). Mellékhatás nélküli.
+// Kiszállás a furgonból (keyboard.js, glincs.js). Mellékhatás nélküli.
 import { G } from "./state.js";
 import { VAN } from "./van.js";
 import { cos, dist, sin } from "./runtime.js";

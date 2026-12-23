@@ -12,17 +12,11 @@ const { metres } = await import("../src/span.js");
 const { guideSections, guide } = await import("../src/guide.js");
 const { actions } = await import("../src/actions.js");
 
-test("részek: cél, működés, szabályok, GTA 7, irányítás", () => {
+test("részek: cél, működés, szabályok, Glincs Titkos Akciója, irányítás", () => {
   const parts = guideSections();
   assert.deepEqual(
     parts.map((p) => p.title),
-    [
-      "A cél",
-      "Így működik",
-      "Szabályok",
-      "GTA 7: Grincs Titkos Akciója",
-      "Irányítás",
-    ],
+    ["A cél", "Így működik", "Szabályok", "Glincs Titkos Akciója", "Irányítás"],
   );
   const steps = parts[1].steps;
   assert.ok(steps.length >= 4 && steps.length <= 6, String(steps.length));
