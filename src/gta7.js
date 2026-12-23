@@ -18,11 +18,13 @@ import { release } from "./pointer.js";
 import { buildGrid, buildRoads, clearSight } from "./nav.js";
 import { callCops, scatter, staff, stepCars, stepCops } from "./police.js";
 import { dismantle, itemsLeft, nodeTask, workTime, WORK } from "./dismantle.js";
+import { disguised, freshTree, stepTree, switchTree } from "./disguise.js";
 import {
   clearWanted,
   DOG,
   dogHears,
   freshWanted,
+  LOST_AFTER,
   sees,
   stepWanted,
   units,
@@ -98,6 +100,7 @@ export function startHeist() {
     loot: [],
     piles: [],
     crouch: false,
+    tree: freshTree(),
     held: false,
     work: null,
     grip: 0,
@@ -125,6 +128,7 @@ export function startHeist() {
     wheelTurn: 0,
     workUntil: 0,
   });
+  before = null;
   resetCamera();
   scatter(G.heist, G.me);
   trace();
@@ -156,16 +160,37 @@ export function stopHeist() {
 export const heistPace = (run) =>
   G.heist.crouch ? SPEED.crouch : run ? SPEED.run : SPEED.walk;
 export function toggleCrouch() {
-  if (!G.heist || G.ride) return;
+  if (!G.heist || G.ride || G.heist.tree.on) return;
   G.heist.crouch = !G.heist.crouch;
 }
-// Be- és kiszállás: vezetés közben nincs guggolás.
-export const heistRide = () => G.heist && (G.heist.crouch = false);
+// Karácsonyfává változás és vissza (disguise.js).
+export function toggleTree() {
+  const h = G.heist;
+  if (!h || G.ride) return false;
+  if (!switchTree(h.tree)) {
+    say("Még nincs elég erőd az átváltozáshoz.");
+    return false;
+  }
+  Object.assign(h, { crouch: false, work: null });
+  return true;
+}
+// Be- és kiszállás: vezetés közben nincs guggolás és fa alak.
+export function heistRide() {
+  if (!G.heist) return;
+  G.heist.crouch = false;
+  G.heist.tree.on = false;
+}
 
 // Mit csinálna most a nyomva tartott E: { kind, label, time } vagy { why }.
 export function heistTask() {
   const h = G.heist;
   if (!h || G.ride) return null;
+  const task = nextTask(h);
+  return h.tree.on && task?.time
+    ? { why: "Fa alakban nem tudsz dolgozni: előbb változz vissza." }
+    : task;
+}
+function nextTask(h) {
   const pile = h.piles.find((p) => dist(p, G.me) < 0.35);
   if (pile && h.sack.length < SACK)
     return { kind: "pick", label: "Zsákmány felvétele", time: 0.5, pile };
@@ -238,7 +263,7 @@ const target = (h) => {
   return { x: p.x, y: p.y, crouch: h.crouch && !G.ride };
 };
 function stepDogs(h, dt, moved, run) {
-  if (G.ride) return;
+  if (G.ride || h.tree.hid) return;
   const pace = moved ? (h.crouch ? "crouch" : run ? "run" : "walk") : "crouch";
   for (const o of G.people) {
     if (!o.dog || o.hidden) continue;
@@ -278,6 +303,7 @@ export function bust() {
     h.piles.push({ x: G.me.x, y: G.me.y, items: h.sack.splice(0) });
   clearWanted(h.wanted);
   Object.assign(h, { work: null, grip: 0, crouch: false, held: false });
+  h.tree.on = false;
   if (h.caught >= LIVES) return end(false);
   if (!G.ride) {
     G.angle = G.van.a;
@@ -319,17 +345,24 @@ export function stepHeist(dt, raw = dt, run = false) {
     moved = !!before && dist(before, p) > 0.02 * dt;
   before = p;
   G.doorOpen = !G.ride && h.sack.length > 0 && nearRear();
+  if (stepTree(h.tree, dt)) say("Elfogyott az erőd: visszaváltoztál.");
   stepWork(h, dt, moved);
   staff(h, p);
   // az ambient.js új pályánál üríti a forgalmat: a járőrautók a végén vannak
   G.traffic = [...G.traffic.filter((t) => !t.patrol), ...h.cars];
   stepCops(h, dt);
   stepCars(h, dt, p);
+  h.tree.hid = disguised(h.tree, {
+    moved,
+    // aki az előző lépésben látta, az átváltozást is látta
+    seen: [...h.cops, ...h.cars].some((c) => c.sight != null),
+    chased: !!h.wanted.stars && h.wanted.lost < LOST_AFTER,
+  });
   stepDogs(h, dt, moved, run);
   const van = [G.van.x, G.van.y, G.van.a ?? 0, ...VAN.half],
     clear = (a, b) => clearSight(a, b, G.ride ? [] : [van]),
     looks = [...h.cops, ...h.cars]
-      .map((c) => (c.sight = sees(c, p, clear)))
+      .map((c) => (c.sight = h.tree.hid ? null : sees(c, p, clear)))
       .filter((v) => v != null),
     event = stepWanted(
       h.wanted,

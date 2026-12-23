@@ -28,6 +28,7 @@ const runtime = await import("../src/runtime.js");
 const savefile = await import("../src/savefile.js");
 const D = await import("../src/dismantle.js");
 const W = await import("../src/wanted.js");
+const T = await import("../src/disguise.js");
 const nav = await import("../src/nav.js");
 const police = await import("../src/police.js");
 const H = await import("../src/gta7.js");
@@ -617,12 +618,160 @@ test("régi mentések: a kész régi pálya is indítható, és változatlanul v
   }
 });
 
+// ------------------------------------------------------- karácsonyfa-alak
+test("fa alak: 15 másodpercig tart, 30 alatt töltődik fel", () => {
+  const t = T.freshTree(),
+    run = (s) => {
+      let out = 0;
+      for (let i = 0; i < Math.round(s * 20); i++) out += T.stepTree(t, 0.05);
+      return out;
+    };
+  assert.ok(T.switchTree(t));
+  assert.equal(run(14.5), 0);
+  assert.equal(t.on, true);
+  assert.equal(run(1), 1, "elfogyva egyszer jelez");
+  assert.equal(t.on, false, "magától visszaváltozik");
+  assert.equal(T.switchTree(t), false, "üres erővel nem megy");
+  assert.equal(t.on, false);
+  run(28);
+  assert.ok(t.left > 0.9 && t.left < 1);
+  run(2);
+  assert.equal(t.left, 1);
+  // bármikor vissza, a maradék megmarad
+  T.switchTree(t);
+  run(5);
+  assert.ok(T.switchTree(t));
+  assert.equal(t.on, false);
+  assert.ok(Math.abs(t.left - 2 / 3) < 0.01);
+});
+test("fa alak: csak mozdulatlanul, látás és üldözés nélkül rejt", () => {
+  const free = { moved: false, seen: false, chased: false },
+    on = { on: true };
+  assert.equal(T.disguised(on, free), true);
+  assert.equal(T.disguised({ on: false }, free), false);
+  for (const k of ["moved", "seen", "chased"])
+    assert.equal(T.disguised(on, { ...free, [k]: true }), false, k);
+});
+// Egy rendőr 8 méterre, a Grincs felé fordulva; `dog`: egy kutya 1 méterre.
+function watched(dog = false) {
+  ready();
+  H.startHeist();
+  const h = G.heist;
+  G.near = null;
+  G.keys = {};
+  G.me = { x: 3.4, y: 11 };
+  h.cars = [];
+  if (dog)
+    G.people = [{ dog: true, x: G.me.x + 0.15, y: G.me.y, dir: 1, heading: 0 }];
+  const step = (n = 1, dx = 0) => {
+    for (let i = 0; i < n; i++) {
+      h.cars = [];
+      const c = h.cops[0];
+      h.cops = [c];
+      Object.assign(c, {
+        x: G.me.x + W.units(8),
+        y: G.me.y,
+        a: Math.PI,
+        path: [],
+        pause: 99,
+        look: 0,
+      });
+      G.me = { x: G.me.x + dx, y: G.me.y };
+      H.stepHeist(0.05);
+    }
+  };
+  return { h, step };
+}
+test("fa alak: a mozdulatlan fát nem veszi észre a rendőr, a mozgót igen", () => {
+  const { h, step } = watched();
+  assert.ok(H.toggleTree());
+  step(60);
+  assert.equal(h.tree.hid, true);
+  assert.equal(h.wanted.notice, 0);
+  assert.equal(h.wanted.spotted, 0);
+  step(40, 0.01);
+  assert.equal(h.wanted.spotted, 1, "mozogva észreveszik");
+  H.stopHeist();
+});
+test("fa alak: ha épp látják vagy üldözik, nem segít; elvesztve igen", () => {
+  const { h, step } = watched();
+  step(3);
+  assert.ok(h.wanted.notice > 0 && !h.wanted.stars, "a jelző még csak telik");
+  H.toggleTree();
+  step(40);
+  assert.equal(h.wanted.stars, 1, "az átváltozást látta");
+  assert.equal(h.tree.hid, false);
+  // szem elől tévesztve, az üldözés után már fának nézik
+  h.cops[0].sight = null;
+  h.wanted.lost = W.LOST_AFTER + 1;
+  step(20);
+  assert.equal(h.tree.hid, true);
+  assert.equal(h.wanted.spotted, 1);
+  H.stopHeist();
+});
+test("fa alak: a kutya a mozdulatlan fát nem ugatja meg", () => {
+  let { h, step } = watched(true);
+  step(1);
+  assert.equal(h.barked, 1, "fa alak nélkül ugat");
+  H.stopHeist();
+  ({ h, step } = watched(true));
+  H.toggleTree();
+  step(20);
+  assert.equal(h.barked, 0);
+  step(2, 0.01);
+  assert.equal(h.barked, 1, "a sétáló fát megugatja");
+  H.stopHeist();
+});
+test("fa alak: nem bont és nem pakol, beszálláskor és elkapáskor véget ér", () => {
+  ready();
+  H.startHeist();
+  const h = G.heist,
+    n = G.g.nodes.find((n) => D.nodeTask(G.g, n).kind == "splice"),
+    links = n.links.length;
+  G.near = n;
+  G.me = { x: n.x, y: n.y };
+  assert.ok(H.heistTask().time);
+  H.toggleTree();
+  assert.equal(H.heistTask().time, undefined);
+  assert.match(H.heistTask().why, /Fa alakban/);
+  G.keys = { e: true };
+  for (let i = 0; i < 100; i++) {
+    h.cops = [];
+    h.cars = [];
+    H.stepHeist(0.05);
+  }
+  assert.equal(n.links.length, links);
+  G.keys = {};
+  // guggolni fa alakban nem lehet, az átváltozás felállít
+  H.toggleCrouch();
+  assert.equal(h.crouch, false);
+  H.heistRide();
+  assert.equal(h.tree.on, false);
+  assert.ok(H.heistTask().time);
+  G.ride = true;
+  assert.equal(H.toggleTree(), false, "autóban nem");
+  G.ride = false;
+  h.crouch = true;
+  H.toggleTree();
+  assert.equal(h.crouch, false);
+  H.bust();
+  assert.equal(h.tree.on, false);
+  H.stopHeist();
+  assert.equal(H.toggleTree(), false, "a módon kívül nem");
+});
+
 test("érintőgombok: munka és guggolás, építőgombok nélkül", () => {
   const ids = (heist, more = {}) =>
     touchButtons({ view: "play", mode: 1, heist, ...more }).map((b) => b.id);
-  assert.deepEqual(ids({ work: "K1", crouch: false }), ["work", "crouch"]);
+  assert.deepEqual(ids({ work: "K1", crouch: false }), [
+    "work",
+    "crouch",
+    "tree",
+  ]);
+  assert.deepEqual(ids({ work: null, tree: true }), ["tree"]);
   assert.deepEqual(ids({ work: null, crouch: true }, { van: true }), [
     "crouch",
+    "tree",
     "board",
   ]);
   assert.deepEqual(ids({ work: null }, { ride: true }), ["board"]);
@@ -632,7 +781,7 @@ test("érintőgombok: munka és guggolás, építőgombok nélkül", () => {
 test("súgó: a módban a bontás billentyűi, a rejtett kódok nélkül", () => {
   const s = { view: "play", mode: 1, heist: true, nearVan: true },
     text = JSON.stringify([helpEntries(s), touchEntries(s)]);
-  for (const word of ["guggol", "nyomva", "kék kör"])
+  for (const word of ["guggol", "nyomva", "kék kör", "karácsonyfa"])
     assert.ok(text.includes(word), word);
   assert.ok(!/inventori|gyorsmenü|gtmr2026|dezso/i.test(text));
   assert.ok(

@@ -44,6 +44,10 @@ export function touchEntries(s) {
   return out;
 }
 // GTA 7 (gta7.js): a Grincs irányítása; az építés billentyűi itt nem élnek.
+const TREE_HELP = [
+  "G",
+  "karácsonyfa-alak 15 másodpercig: állj mozdulatlanul, és nem vesznek észre",
+];
 const HEIST_RULES = [
   ["Sorrend", "a házaktól befelé: kötések, kábel, a végén a dobozok"],
   ["Körözés", "a kék kör a veszélyes zóna: menj ki belőle, és várj"],
@@ -60,6 +64,7 @@ function heistTouch(s) {
         ...(s.mode == 2 ? [] : [["Jobb kar", "nézelődés"]]),
         ["E nyomva", "munka: tartsd nyomva a gombot, közben állj"],
         ["C", "guggolás: feleakkora távolságból látnak"],
+        TREE_HELP,
         ...(s.nearVan ? [["F", "beszállás"]] : []),
       ];
   if (s.mode == 2) out.push(["Húzás", "körülnézés"], ["Két ujj", "nagyítás"]);
@@ -80,9 +85,13 @@ function heistKeys(s) {
       ]
     : [
         ["W A S D", iso ? "mozgás a képernyő irányában" : "mozgás"],
-        ["Shift", "futás: sokkal gyorsabb vagy a rendőröknél, de a kutyák meghallják"],
+        [
+          "Shift",
+          "futás: sokkal gyorsabb vagy a rendőröknél, de a kutyák meghallják",
+        ],
         ["E nyomva", "bontás, pakolás az autóba, zsákmány felvétele"],
         ["C", "guggolás: feleakkora távolságból látnak"],
+        TREE_HELP,
         ...(s.nearVan ? [["F", "beszállás"]] : []),
       ];
   out.push(["V", iso ? "belső nézet (FPS)" : "izometrikus nézet"]);

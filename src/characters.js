@@ -252,7 +252,8 @@ function updateHeistFigures(dt) {
   if (!F) return;
   const holder = F.grinch.root.parent,
     s = F.state;
-  holder.visible = !!h && G.mode == 2 && !G.ride;
+  // karácsonyfa-alakban a gta7ui.js rajzolja
+  holder.visible = !!h && G.mode == 2 && !G.ride && !h.tree.on;
   if (holder.visible) {
     placeFigure(
       holder,

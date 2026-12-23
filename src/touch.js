@@ -47,7 +47,7 @@ export function lookStep(stick, dt) {
 
 // A látható gombok: az éppen végrehajtható műveletek és az állandók.
 // s: { view, panel, mode, ride, start, click, e, tray, rear, doorOpen, van,
-//      tip, won, planning, heist: { work, crouch } }
+//      tip, won, planning, heist: { work, crouch, tree } }
 export function touchButtons(s) {
   const out = [],
     add = (id, icon, label, action, ...args) =>
@@ -62,12 +62,15 @@ export function touchButtons(s) {
   if (s.ride) add("board", "car", "Kiszállás", "boardVan");
   else if (s.heist) {
     if (s.heist.work) add("work", "use", s.heist.work, "holdWork");
-    add(
-      "crouch",
-      "crouch",
-      s.heist.crouch ? "Felállás" : "Guggolás",
-      "toggleCrouch",
-    );
+    if (!s.heist.tree)
+      add(
+        "crouch",
+        "crouch",
+        s.heist.crouch ? "Felállás" : "Guggolás",
+        "toggleCrouch",
+      );
+    // alatta az erő sávja (style.css, --tree)
+    add("tree", "tree", s.heist.tree ? "Vissza" : "Fa alak", "toggleTree");
     if (s.van) add("board", "car", "Beszállás", "boardVan");
   } else {
     if (s.click) add("act", "act", s.click, "clickAction");
@@ -290,6 +293,7 @@ export function renderTouch() {
       heist: G.heist && {
         work: heistTask()?.time ? heistTask().label : null,
         crouch: G.heist.crouch,
+        tree: G.heist.tree.on,
       },
     }),
     html = list
@@ -302,4 +306,5 @@ export function renderTouch() {
       )
       .join("");
   if (html != shown) acts.innerHTML = shown = html;
+  if (G.heist) acts.style.setProperty("--tree", G.heist.tree.left.toFixed(2));
 }

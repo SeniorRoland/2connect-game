@@ -268,16 +268,18 @@ Kész pályán (minden ház él, nincs nyitott hibajegy) a győzelmi panelről v
 
 **Rendőrök.** A gyalogos rendőr 22 méterről, 100 fokos szögben lát, a járőrautó 27 méterről, 70 fokosban. Épület, bódé, támfal és a parkoló Grincs-autó takar. Guggolva (C) feleakkora távolságból vesznek észre. A csillagok alatti jelző közelről 0,6, messziről 1,5 másodperc alatt telik meg. A kutya futásra 14, sétára 6, guggolásra 3 méterről ugat; az 55 méteren belüli rendőrök odamennek, de csillag ettől még nem jár.
 
+**Karácsonyfa-alak.** A G (telefonon a „Fa alak” gomb) ronda, száraz, de még zöld karácsonyfává változtatja a Grincset, és ugyanez változtatja vissza. Mozdulatlanul állva a rendőrök nem veszik észre, és a kutya sem ugatja meg; ha fa létére mozog, ugyanúgy meglátják. Ha egy rendőr épp látja (az észlelésjelző már telik), vagy üldözi (amíg látják, és még 3 másodpercig utána), az átváltozás nem segít. Teli erővel 15 másodpercig tart, üresről 30 másodperc alatt töltődik fel; ha elfogy, magától visszaváltozik. Az átváltozáshoz legalább 10% erő kell. Fa alakban nem lehet bontani, pakolni és guggolni; a beszállás visszaváltoztat. Az erő sávja a radar alatt, telefonon a gomb alján látszik.
+
 **Körözés.** Minden új észlelés eggyel több csillag, legfeljebb öt. A kék kör közepe az a hely, ahol utoljára láttak; a radaron és a térképen is látszik. A körözés csak a körön kívül cseng le, és csak addig, amíg senki sem lát.
 
 | Csillag | A kör sugara | Lecsengés | Gyalogos rendőr | Járőrautó |
-|---|---|---|---|---|
-| 0 | – | – | 2 | 1 |
-| 1 | 40 m | 10 s | 2 | 1 |
-| 2 | 55 m | 20 s | 3 | 2 |
-| 3 | 70 m | 35 s | 4 | 2 |
-| 4 | 85 m | 50 s | 5 | 3 |
-| 5 | 100 m | 70 s | 6 | 3 |
+| ------- | ------------ | --------- | --------------- | --------- |
+| 0       | –            | –         | 2               | 1         |
+| 1       | 40 m         | 10 s      | 2               | 1         |
+| 2       | 55 m         | 20 s      | 3               | 2         |
+| 3       | 70 m         | 35 s      | 4               | 2         |
+| 4       | 85 m         | 50 s      | 5               | 3         |
+| 5       | 100 m        | 70 s      | 6               | 3         |
 
 A régi, kisebb településeken a kör arányosan kisebb. A Grincs futva 12, sétálva 3,5, guggolva 2 m/s-mal megy, az autója 13-mal. A gyalogos rendőr 4,4, a járőrautó 6,6 m/s-mal üldöz, és az utóbbi csak az úton jár.
 
@@ -285,7 +287,7 @@ A régi, kisebb településeken a kör arányosan kisebb. A Grincs futva 12, sé
 
 **Győzelem.** Minden tárgy az autóban van, és nincs körözés. Az idő a büntetéssel együtt számít; nehézségenként a tíz legjobb marad meg, a többi eredménytől külön.
 
-**Kezelés.** W A S D és Shift, E nyomva: munka, C: guggolás, F: be- és kiszállás, V, M, H, N, U, K a szokásos, O: szünet és feladás. Telefonon a bal kar (a peremén futás), a munka és a guggolás gombja. A térképnél és a paneleknél áll az idő.
+**Kezelés.** W A S D és Shift, E nyomva: munka, C: guggolás, G: karácsonyfa-alak, F: be- és kiszállás, V, M, H, N, U, K a szokásos, O: szünet és feladás. Telefonon a bal kar (a peremén futás), a munka, a guggolás és a fa alak gombja. A térképnél és a paneleknél áll az idő.
 
 ## Grafika
 
