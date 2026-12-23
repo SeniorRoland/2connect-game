@@ -9,7 +9,7 @@ import { VAN } from "../src/van.js";
 installDom();
 const { G } = await import("../src/state.js");
 const town = await import("../src/town.js");
-const { LAYOUT } = await import("../src/layout.js");
+const { LAYOUT, PROP_FOOTPRINT } = await import("../src/layout.js");
 const { groundH, levelAt, rampAt } = await import("../src/terrain.js");
 const { moveTo, reach, terrainAllows } = await import("../src/loop.js");
 const { updateVehicle, vehicle } = await import("../src/vehicle.js");
@@ -136,8 +136,8 @@ test("rámpákon gyalog és autóval fel és le", () => {
 });
 
 test("lépcsőn gyalog fel és le", () => {
-  for (const from of [2, 1]) {
-    const r = stairs(from),
+  for (const r of ramps.filter((r) => r.stairs)) {
+    const from = r.from,
       x = midX(r),
       [, y0, , y1] = r.rect;
     stage({ x, y: y1 + 0.5 }, NORTH, false);
@@ -149,6 +149,33 @@ test("lépcsőn gyalog fel és le", () => {
     end = go(220);
     assert.equal(levelAt(end.x, end.y), from - 1, "lépcsőn le " + from);
   }
+});
+
+test("a parkolóból két lépcsősor vezet le a lakótelepre", () => {
+  const p = LAYOUT.props.find((p) => p.type == "parking"),
+    [hu, hv] = PROP_FOOTPRINT.parking,
+    from = ramps.filter(
+      (r) =>
+        r.stairs &&
+        Math.abs(r.rect[1] - p.y - hv) < 0.1 &&
+        r.rect[0] >= p.x - hu &&
+        r.rect[2] <= p.x + hu,
+    );
+  assert.equal(from.length, 2);
+  for (const r of from) {
+    // a parkoló járósávjától egyenesen lefelé, parkoló autóba nem ütközve
+    stage({ x: midX(r), y: p.y }, SOUTH, false);
+    assert.equal(levelAt(go(260).x, G.me.y), 0);
+  }
+  // a két lépcső között továbbra is a támfal állít meg
+  stage({ x: 8.5, y: 3.5 }, SOUTH, false);
+  assert.equal(levelAt(go(100).x, G.me.y), 1);
+  // régi mentés: a lépcső helyén álló fa betöltéskor eltűnik, a távoli marad
+  G.g.trees = from
+    .map((r) => [midX(r), 4.5, 0.8, 0])
+    .concat([[13.6, 5.4, 0.8, 0]]);
+  town.upgradeTrees();
+  assert.deepEqual(G.g.trees, [[13.6, 5.4, 0.8, 0]]);
 });
 
 test("autó lépcsőn nem megy fel és le, de a lépcső felé elindul", () => {

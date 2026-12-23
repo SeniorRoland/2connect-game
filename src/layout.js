@@ -270,6 +270,9 @@ export const LAYOUT = {
       stairs: true,
     },
     { rect: [-6.75, 2.3, -6.05, 5.7], axis: "y", from: 1, to: 0, stairs: true },
+    // a bevásárlóközpont parkolójának két végéből a lakótelep keleti felébe
+    { rect: [6.4, 2.95, 7.1, 6.25], axis: "y", from: 1, to: 0, stairs: true },
+    { rect: [9.9, 2.95, 10.6, 6.25], axis: "y", from: 1, to: 0, stairs: true },
   ],
   roads: [MAIN, U1, W1, E1, AVENUE, SIDE, L1, L2].map((points) =>
     dense(points),
