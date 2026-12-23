@@ -478,7 +478,7 @@ function rearLabel() {
 }
 // A bal kattintás (alapakció) felirata: a kézben levő eszköz használata.
 export function clickLabel() {
-  if (G.ride) return null;
+  if (G.ride || G.heist) return null;
   let cargo = cargoHere();
   if (cargo) return cargoLabels[cargo];
   if (G.near) return actLabel(G.near);
@@ -495,6 +495,7 @@ export function eLabel() {
 // Bal kattintás: a célzott raktári tároló (FPS), a közeli pont (a kézben
 // levő eszköz használata), végül az autó hátulja.
 export function primaryAction() {
+  if (G.heist) return say("Tartsd nyomva az E-t a munkához.");
   if (G.ride) return;
   let cargo = cargoHere();
   if (cargo) return inventory(cargo);

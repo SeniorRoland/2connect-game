@@ -216,6 +216,18 @@ function honk(gain, twice) {
       o.stop(t + dur + 0.02);
     }
 }
+// Kutyaugatás: két-három rövid, lefelé hajló vakkantás.
+function bark(gain) {
+  for (let i = 0; i < 3; i++) {
+    tone(520, 210, 0.13, 0.22 * gain, i * 0.24);
+    burst(900, 0.11, 0.35 * gain, i * 0.24);
+  }
+}
+// Rendőrsziréna: két hang váltakozva.
+function siren() {
+  for (let i = 0; i < 6; i++)
+    tone(i % 2 ? 580 : 435, i % 2 ? 580 : 435, 0.32, 0.07, i * 0.34);
+}
 // Varjú: 2–4 rekedt „káá”. Két, kissé elhangolt fűrészfog (a hangmagasság ívben
 // emelkedik, majd lehajlik) 70 Hz körüli remegéssel és zajjal, a torok
 // rezonanciáit adó sávszűrőkön át. A környezet (ac, out, zaj) paraméter, így
@@ -304,7 +316,9 @@ export function audioTick(dt) {
     else if (e.type == "door") {
       burst(260, 0.09, 0.3, 0, "lowpass");
       burst(170, 0.12, 0.4, 0.75, "lowpass");
-    } else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
+    } else if (e.type == "bark") bark(0.3 + distanceGain(dist(e, here), 5));
+    else if (e.type == "siren") siren();
+    else if (e.type == "honk") honk(distanceGain(dist(e, here), 8), e.twice);
   // a télapó szánjának csengője, amíg a település fölött repül
   const sleigh = winterOn() && sleighAt(performance.now() / 1000);
   // megjelenéskor (repülésenként egyszer) a télapó „Hohohó”-ja

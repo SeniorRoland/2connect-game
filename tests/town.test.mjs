@@ -293,12 +293,19 @@ test("régi (treeLayout 1) mentés: a régi fák megmaradnak, fajtát kapnak, ú
   town.applyGeometry();
   town.upgradeTrees();
   assert.equal(G.g.treeLayout, 2);
-  // a KP előtti fa kikerül (kpFront), a többi régi fa sorrendben megmarad
+  // a KP előtti (kpFront) és az utólag épült lépcsők helyén álló fa kikerül,
+  // a többi régi fa sorrendben megmarad
+  const onStairs = (x, y) =>
+    LAYOUT.ramps.some(
+      ({ stairs, rect: [x0, y0, x1, y1] }) =>
+        stairs && x > x0 - 0.3 && x < x1 + 0.3 && y > y0 - 0.3 && y < y1 + 0.3,
+    );
   const [hx, hy] = LAYOUT.hub,
     staying = before
       .map((t, i) => [t, i])
-      .filter(([[x, y]]) => !town.kpFront(x - hx, y - hy));
-  assert.ok(staying.length >= before.length - 2);
+      .filter(([[x, y]]) => !town.kpFront(x - hx, y - hy) && !onStairs(x, y));
+  assert.equal(before.filter(([x, y]) => onStairs(x, y)).length, 1);
+  assert.ok(staying.length >= before.length - 3);
   const kept = G.g.trees.slice(0, staying.length);
   staying.forEach(([[x, y, k]], j) => {
     assert.deepEqual(kept[j].slice(0, 3), [x, y, k]);

@@ -97,6 +97,16 @@ import * as installModule from "./install.js";
 import * as dezsoModule from "./dezso.js";
 import { setupIntro } from "./intro.js";
 import { setupDezso } from "./dezso.js";
+import * as aimModule from "./aim.js";
+import * as dismantleModule from "./dismantle.js";
+import * as mutterModule from "./mutter.js";
+import * as disguiseModule from "./disguise.js";
+import * as wantedModule from "./wanted.js";
+import * as navModule from "./nav.js";
+import * as policeModule from "./police.js";
+import * as glincsModule from "./glincs.js";
+import * as glincsuiModule from "./glincsui.js";
+import * as glincslookModule from "./glincslook.js";
 
 startRenderer();
 setupStreetLights(world3);
@@ -123,6 +133,8 @@ G.onTicketDone = (t) => {
   save();
   setTimeout(() => ticketDonePanel(t), 0);
 };
+G.onHeist = (kind, result) =>
+  setTimeout(() => glincsuiModule.heistEvent(kind, result), 0);
 touchModule.setupTouch(); // a kezdőképernyő előtt: a body osztálya
 installModule.setupInstall();
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
@@ -223,6 +235,16 @@ window.__game = Object.assign(
   touchmodeModule,
   touchModule,
   installModule,
+  aimModule,
+  dismantleModule,
+  mutterModule,
+  disguiseModule,
+  wantedModule,
+  navModule,
+  policeModule,
+  glincsModule,
+  glincsuiModule,
+  glincslookModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

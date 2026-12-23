@@ -2337,6 +2337,15 @@ body:has(#radial:not([hidden])) #tutor {
 #touch-acts [data-id="act"] svg {
   color: #ffd84a;
 }
+/* Glincs Titkos Akciója: a fa alak ereje a gomb alján */
+#touch-acts [data-id="tree"]::after {
+  content: "";
+  width: 54px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(#8fd14f, #8fd14f) left /
+    calc(var(--tree, 1) * 100%) 100% no-repeat #ffffff33;
+}
 .touch-key {
   display: inline-grid;
   place-items: center;

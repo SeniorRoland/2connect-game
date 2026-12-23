@@ -137,6 +137,39 @@ export function guideSections(touch = G.touch) {
       ],
     },
     {
+      title: "Glincs Titkos Akciója",
+      text: [
+        "Kész, hibátlan pályán az O menüből indítható. A Glincs lebontja a hálózatot, és a zöld autójával viszi el. A megépített pályád, a mentésed és az eredményeid nem változnak.",
+        "A Glincs közben folyton morgolódik: a megjegyzéseiből az is kiderül, ha figyelnek vagy ugat egy kutya.",
+        "Győzöl, ha minden az autóban van, és senki sem üldöz. A legjobb tíz idő nehézségenként látszik.",
+      ],
+      rules: [
+        {
+          name: "Bontás",
+          items: [
+            "A házaktól haladj befelé: előbb a kábel összes kötését bontsd (mindkét végén), aztán vidd a kábelt. Az a kábel, amelyikből még megy tovább másik, nem bontható.",
+            "A dobozok az osztóikkal együtt az összes kábel után jönnek. A ház doboza a bekötőkábellel jön le.",
+            touch
+              ? "A munkához tartsd nyomva a gombot, és közben állj egy helyben."
+              : "A munkához tartsd nyomva az E-t, és közben állj egy helyben.",
+            "A zsákba 3 tárgy fér; a Glincs-autó hátuljánál ürítsd ki.",
+          ],
+        },
+        {
+          name: "Rendőrök",
+          items: [
+            "A gyalogos rendőr 22, a járőrautó 27 méterről vesz észre, ha feléd néz. Épület és támfal mögött nem látszol, guggolva feleakkora a távolság.",
+            "A kutya futásra 14, sétára 6, guggolásra 3 méterről ugat, és odahívja a közeli rendőröket.",
+            (touch ? "A „Fa alak” gombbal" : "G-vel") +
+              " ronda, száraz karácsonyfává változol: mozdulatlanul állva a rendőrök nem vesznek észre, és a kutya sem ugat. Ha mozogsz, vagy épp látnak vagy üldöznek, nem segít. Teli erővel 15 másodpercig tart, 30 alatt töltődik fel; közben nem bonthatsz és nem pakolhatsz.",
+            "Üldözéskor a kék kör a veszélyes zóna, 1 csillagnál 40, 5 csillagnál 100 méteres sugárral. A körözés csak a körön kívül cseng le.",
+            "Minden újabb észlelés eggyel több csillag: nagyobb kör, több rendőr, lassabb lecsengés.",
+            "Elkapáskor +1 perc jár, a zsák tartalma ott marad (felveheted), és az autódnál kezdesz újra. A harmadik elkapás a vége.",
+          ],
+        },
+      ],
+    },
+    {
       title: "Irányítás",
       groups: touch
         ? TOUCH_CONTROLS

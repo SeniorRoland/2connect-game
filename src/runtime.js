@@ -60,7 +60,10 @@ export const { sin, cos, hypot } = Math,
       .replaceAll("'", "&#39;")
       .replaceAll("<", "&lt;");
 // A mentés tartalma (field3, savefile.js).
-export const saveData = () => ({
+export const saveData = () =>
+  // Glincs Titkos Akciója közben (glincs.js) a mentés az eredeti, érintetlen pálya
+  G.heist ? JSON.parse(G.heist.saved) : currentData();
+const currentData = () => ({
   g: G.g,
   me: G.me,
   van: G.van,
@@ -71,7 +74,8 @@ export const saveData = () => ({
 });
 export function save() {
   // kezdőképernyő: még nincs játék; bevezető: a furgon még úton van
-  if (!G.g || G.view == "intro") return;
+  // Glincs Titkos Akciója: a bontás másolaton fut, az eredeti mentés érintetlen
+  if (!G.g || G.view == "intro" || G.heist) return;
   try {
     localStorage.field3 = JSON.stringify(saveData());
   } catch {}

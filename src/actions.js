@@ -82,6 +82,8 @@ import {
   pickSave,
 } from "./savefile.js";
 import { toggleFullscreen } from "./fullscreen.js";
+import { toggleCrouch, toggleTree } from "./glincs.js";
+import { beginHeist, heistOffer, quitHeist } from "./glincsui.js";
 
 export const actions = {
   hide,
@@ -212,6 +214,14 @@ export const actions = {
     if (G.view == "menu") menu();
   },
   installApp,
+  // Glincs Titkos Akciója (glincs.js, glincsui.js)
+  heistOffer,
+  startHeist: beginHeist,
+  quitHeist,
+  toggleCrouch,
+  toggleTree,
+  // nyomva tartott gomb: a felengedést a touch.js figyeli
+  holdWork: () => G.heist && (G.heist.held = true),
 };
 
 export const argsOf = (element) =>

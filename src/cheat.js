@@ -120,7 +120,8 @@ const CODES = { gtmr2026: finish, dezso };
 export function setupCheat() {
   let buffer = "";
   addEventListener("keydown", (e) => {
-    if (G.view == "start" || G.view == "intro" || !G.g) return (buffer = "");
+    if (G.view == "start" || G.view == "intro" || !G.g || G.heist)
+      return (buffer = "");
     buffer = typed(buffer, e);
     if (e.key.toLowerCase() == "e" && !e.repeat && buffer.endsWith("de"))
       before = snapshot();

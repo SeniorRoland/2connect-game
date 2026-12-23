@@ -7,6 +7,8 @@ import { isNewTown, wallSegments } from "./terrain.js";
 import { cableReach, cableRun, houseLabel, node } from "./network.js";
 import { draftReach } from "./draft.js";
 import { cableLook, nodeLook } from "./ticket.js";
+import { drawHeistMap, HEIST_COLOR, heistColor } from "./glincsui.js";
+import { endCables } from "./dismantle.js";
 
 // A térkép színei (a rajz és a jelmagyarázat közös forrása).
 export const NODE = {
@@ -34,10 +36,10 @@ const labelColor = (n) => {
   return reach && !reach.ok ? FAR_AWAY : color(n);
 };
 // Nyitott hibajegynél a hiba helye, nehezebb szinten a jel is rejtett (ticket.js).
-export const color = (n) => NODE[nodeLook(n)];
+export const color = (n) => (G.heist ? heistColor(n) : NODE[nodeLook(n)]);
 // Az alsó sáv térképnézetben: csak a használható billentyűk.
-export const mapFoot = (won, planning = false) => [
-  ["P", planning ? "Tervezés vége" : "Tervezés"],
+export const mapFoot = (won, planning = false, heist = false) => [
+  ...(heist ? [] : [["P", planning ? "Tervezés vége" : "Tervezés"]]),
   ...(won && !planning ? [["R", "Referenciaterv"]] : []),
   ["M", "Vissza"],
 ];
@@ -115,6 +117,26 @@ export function mapLegend(
       : []),
   ];
 }
+// Glincs Titkos Akciója: a bontás és a körözés jelei.
+export const heistLegend = () => [
+  { swatch: "label", color: HEIST_COLOR.now, text: "itt most van munka" },
+  {
+    swatch: "label",
+    color: HEIST_COLOR.later,
+    text: "még áll, később jön sorra",
+  },
+  {
+    swatch: "label",
+    color: HEIST_COLOR.done,
+    text: "üres vagy már leszerelted",
+  },
+  { swatch: "line", color: HEIST_COLOR.now, text: "most bontható kábel" },
+  { swatch: "line", color: CABLE.live, text: "később bontható kábel" },
+  { swatch: "arrow", color: ME, text: "a Glincs" },
+  { swatch: "label", color: VAN_LABEL, text: "a Glincs-autó (Autó)" },
+  { swatch: "label", color: "#2f6dff", text: "kék kör: itt keresnek" },
+  { swatch: "label", color: "#e0242f", text: "elhagyott zsákmány" },
+];
 let legend = null,
   legendKey = "";
 export function setupLegend() {
@@ -134,11 +156,14 @@ export function renderLegend(
 ) {
   if (!legend) return;
   legend.hidden = !visible;
-  const key = visible + "" + won + limited + hidden + planned + planning;
+  const key =
+    !!G.heist + "" + visible + won + limited + hidden + planned + planning;
   if (!visible || key == legendKey) return;
   legendKey = key;
   legend.replaceChildren();
-  for (const e of mapLegend(won, limited, hidden, planned, planning)) {
+  for (const e of G.heist
+    ? heistLegend()
+    : mapLegend(won, limited, hidden, planned, planning)) {
     const row = document.createElement(e.swatch == "head" ? "h3" : "div");
     if (e.swatch != "head") {
       const sw = document.createElement("span");
@@ -368,13 +393,16 @@ export function map() {
   }
   c.restore();
   if (fresh) terrain(X, Y, s, true);
+  const ends = G.heist && new Set(endCables(G.g));
   for (let e of G.g.edges) {
     let a = node(e.a),
       b = node(e.b);
     c.beginPath();
     c.moveTo(X(a.x), Y(a.y));
     c.lineTo(X(b.x), Y(b.y));
-    c.strokeStyle = CABLE[cableLook(e)];
+    c.strokeStyle = ends?.has(e)
+      ? HEIST_COLOR.now
+      : CABLE[ends ? "live" : cableLook(e)];
     c.lineWidth = 5;
     c.stroke();
   }
@@ -419,6 +447,7 @@ export function map() {
       c.fillText(label, X(n.x), Y(n.y) + 5);
     }
   if (!reference) marks?.();
+  if (G.heist) drawHeistMap(X, Y, s);
   c.translate(X(G.me.x), Y(G.me.y));
   c.rotate(G.angle);
   c.fillStyle = ME;

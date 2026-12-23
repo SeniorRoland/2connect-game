@@ -15,6 +15,8 @@ import {
 } from "./ticket.js";
 import { formatTime } from "./start.js";
 import { canInstall } from "./install.js";
+import { heistMenu, heistRow, HEIST_NAME } from "./glincsui.js";
+import { canHeist } from "./glincs.js";
 
 const THEMES = [
   ["auto", "Automatikus"],
@@ -29,6 +31,7 @@ const TOUCH = [
 // O menü: csak a beállítások (hangerő, téma), az új játék és a bezárás; a
 // játék leírása az Útmutatóban (guide.js, U) van.
 export function menu() {
+  if (G.heist) return heistMenu();
   G.view = "menu";
   const themes = THEMES.map(([v, t]) =>
     btn(t, "setTheme", v).replace(
@@ -66,6 +69,7 @@ export function menu() {
           "</div>"
         : "") +
       ticketRow() +
+      heistRow() +
       '<div class="row"><span>Mentés</span><div class="opts">' +
       btn("Fájlba", "downloadSave") +
       btn("Betöltés fájlból…", "pickSave") +
@@ -136,6 +140,7 @@ export function winPanel() {
       balance() +
       ticketStats() +
       (canOpenTicket() ? btn("Hibajegyet kérek", "requestTicket") : "") +
+      (canHeist() ? btn(HEIST_NAME, "heistOffer") : "") +
       btn("Referenciaterv a térképen", "showPlanMap") +
       btn("Új játék", "toStart") +
       btn("Tovább építek", "keepBuilding"),

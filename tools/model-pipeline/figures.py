@@ -1,4 +1,4 @@
-"""A 2Connect szereplői: a szerelő és négy járókelő kockás (4 cm-es voxel) modellje, 27 csontos Mixamo-csontvázzal.
+"""A 2Connect szereplői: a szerelő, négy járókelő, a Glincs és a rendőr kockás (4 cm-es voxel) modellje, 27 csontos Mixamo-csontvázzal.
 
 Futtatás (a projekt gyökeréből):  python tools/model-pipeline/figures.py
 Eredmény: public/models/<név>.glb – T-póz, Y felfelé, előre +Z, a talp y = 0-n, méterben.
@@ -27,6 +27,11 @@ FIGURES = {
     'jarokelo2': dict(n=42, tw=4, zd=3, lw=4, aw=4, skin=0xc98d68, shirt=0x697ada, pants=0x6b705c, shoes=DARK, hair=0x292c33, sleeve=5),
     'jarokelo3': dict(n=44, tw=5, zd=3, lw=4, aw=4, skin=0x9c6a4d, shirt=0xffb536, pants=0x264653, shoes=DARK, hair=0x71533c, sleeve=6),
     'jarokelo4': dict(n=47, tw=4, zd=3, lw=4, aw=3, skin=0xe7b08c, shirt=0x07a695, pants=0x22223b, shoes=0x1d3557, hair=0x342b28, sleeve=99),
+    # Glincs Titkos Akciója: saját tervezésű zöld, szőrös Glincs (piros sapka, csíkos sál, pocak) és egyenruhás rendőr
+    'glincs': dict(n=49, tw=4, zd=3, lw=3, aw=3, skin=0x7ccb4f, shirt=0x55a83a, pants=0x4b9a33, shoes=0xb3202c, hair=0x55a83a, sleeve=99,
+                   fur=0x3f862b, belly=0x8fd65f, hat=0xc4202c, trim=0xf6f3ee, eyes=0xffe14a),
+    'rendor': dict(n=46, tw=4, zd=3, lw=4, aw=4, skin=0xe5ab82, shirt=0x2d4a8f, pants=0x1b2746, shoes=DARK, hair=0x1b2746, sleeve=99,
+                   cap=0x1b2746, badge=0xffd23a, belt=0xf2f2f2),
 }
 
 
@@ -74,6 +79,8 @@ def body(f):
         for i in (-2, 2): box(vox, i, i, top - 2, top, -2, 0, col['hair'])
         if f.get('long'):                                               # hosszú haj a tarkón, a vállig
             box(vox, -2, 2, L['neck'], L['head'], -3, -3, col['hair'])
+    if 'fur' in col: glincs(vox, col, L, tw, zd, lw, top, ey)
+    if 'cap' in col: police(vox, col, L, tw, zd, top)
     # a csonthatárok méterben (a petike rig.skeleton / bone_at kulcsai)
     c = dict(ankle=L['ankle'] * S, knee=L['knee'] * S, hip=L['hip'] * S, hipsTop=L['hipsTop'] * S, spineTop=L['spineTop'] * S,
              spine1Top=L['spine1Top'] * S, neck=L['neck'] * S, head=L['head'] * S, top=n * S,
@@ -82,6 +89,38 @@ def body(f):
     c['wrist'] = c['tip'] - 2 * S
     c['elbow'] = (tw + 0.5 + round((L['arm'] - 2) / 2)) * S
     return vox, c
+
+
+def glincs(vox, col, L, tw, zd, lw, top, ey):
+    """sötétebb szőrcsomók, világos pocak, sárga szem, sál és hátrabillenő bojtos sapka"""
+    for (x, y, z), c in list(vox.items()):                              # szőr: szabályos, de szórt minta
+        if c in (col['shirt'], col['pants']) and (x * 7 + y * 5 + z * 3) % 11 < 2: vox[(x, y, z)] = col['fur']
+    box(vox, -3, 3, L['hipsTop'], L['spine1Top'] - 1, zd + 1, zd + 1, col['belly'])          # pocak
+    for y in range(L['neck'] - 2, L['neck']):                           # piros-fehér csíkos sál
+        for x in range(-tw, tw + 1):
+            for z in range(-zd, zd + 1):
+                if abs(x) == tw or abs(z) == zd: vox[(x, y, z)] = col['hat'] if (x + z) // 2 % 2 else col['trim']
+    box(vox, 2, 3, L['neck'] - 7, L['neck'] - 3, zd + 1, zd + 1, col['hat'])                 # a sál lelógó vége
+    for i in (-1, 1):                                                   # sárga szem, sötét, befelé lejtő szemöldök
+        vox[(i, ey, 2)] = col['eyes']; vox[(i * 2, ey + 1, 2)] = col['fur']; vox[(i, ey + 1, 2)] = srgb(0x1f4214)
+    box(vox, -1, 1, ey - 2, ey - 2, 2, 2, srgb(0x1f4214))                # száj
+    box(vox, -1, 1, ey - 1, ey - 1, 3, 3, col['belly'])                  # pofa
+    box(vox, -3, 3, top - 3, top - 3, -3, 3, col['trim'])                # sapka: szegély, kúp, hátul a bojt
+    box(vox, -2, 2, top - 2, top - 1, -3, 2, col['hat'])
+    box(vox, -1, 1, top, top, -4, 1, col['hat'])
+    box(vox, -1, 1, top - 2, top - 1, -5, -4, col['hat'])
+    box(vox, -1, 1, top - 4, top - 3, -6, -5, col['trim'])
+
+
+def police(vox, col, L, tw, zd, top):
+    """tányérsapka ellenzővel, jelvény, öv és vállpánt"""
+    box(vox, -tw, tw, L['hipsTop'], L['hipsTop'], -zd, zd, col['belt'])
+    box(vox, 2, 3, L['spine1Top'], L['spine1Top'] + 1, zd, zd, col['badge'])
+    for s in (1, -1): box(vox, s * 2, s * 2, L['hipsTop'] + 1, L['neck'] - 1, zd, zd, col['belt'] if s < 0 else col['shirt'])
+    box(vox, -2, 2, top - 2, top - 2, -2, 2, col['cap'])
+    box(vox, -3, 3, top - 1, top, -3, 3, col['shirt'])
+    box(vox, -2, 2, top - 2, top - 2, 3, 4, srgb(0x10131a))              # ellenző
+    vox[(0, top - 1, 3)] = col['badge']
 
 
 def build(name):
