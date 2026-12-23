@@ -99,13 +99,14 @@ import { setupIntro } from "./intro.js";
 import { setupDezso } from "./dezso.js";
 import * as aimModule from "./aim.js";
 import * as dismantleModule from "./dismantle.js";
+import * as mutterModule from "./mutter.js";
 import * as disguiseModule from "./disguise.js";
 import * as wantedModule from "./wanted.js";
 import * as navModule from "./nav.js";
 import * as policeModule from "./police.js";
-import * as gta7Module from "./gta7.js";
-import * as gta7uiModule from "./gta7ui.js";
-import * as gta7lookModule from "./gta7look.js";
+import * as glincsModule from "./glincs.js";
+import * as glincsuiModule from "./glincsui.js";
+import * as glincslookModule from "./glincslook.js";
 
 startRenderer();
 setupStreetLights(world3);
@@ -133,7 +134,7 @@ G.onTicketDone = (t) => {
   setTimeout(() => ticketDonePanel(t), 0);
 };
 G.onHeist = (kind, result) =>
-  setTimeout(() => gta7uiModule.heistEvent(kind, result), 0);
+  setTimeout(() => glincsuiModule.heistEvent(kind, result), 0);
 touchModule.setupTouch(); // a kezdőképernyő előtt: a body osztálya
 installModule.setupInstall();
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
@@ -236,13 +237,14 @@ window.__game = Object.assign(
   installModule,
   aimModule,
   dismantleModule,
+  mutterModule,
   disguiseModule,
   wantedModule,
   navModule,
   policeModule,
-  gta7Module,
-  gta7uiModule,
-  gta7lookModule,
+  glincsModule,
+  glincsuiModule,
+  glincslookModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

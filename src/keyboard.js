@@ -30,7 +30,7 @@ import {
   releaseE,
   releaseRadial,
 } from "./radial.js";
-import { heistRide, toggleCrouch, toggleTree } from "./gta7.js";
+import { heistRide, toggleCrouch, toggleTree } from "./glincs.js";
 import { exitPoint } from "./exit.js";
 export { exitPoint } from "./exit.js";
 
@@ -152,7 +152,7 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "+") zoomStep(-1);
   if (G.mode == 2 && k == "-") zoomStep(1);
   if (G.mode == 2 && k == "z" && !e.ctrlKey) zoomReset();
-  // GTA 7: az E nyomva tartva dolgozik (gta7.js), az építés billentyűi alszanak
+  // Glincs Titkos Akciója: az E nyomva tartva dolgozik (glincs.js), az építés billentyűi alszanak
   if (G.heist) {
     if (k == "c") toggleCrouch();
     if (k == "g") toggleTree();

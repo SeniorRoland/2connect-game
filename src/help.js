@@ -43,7 +43,7 @@ export function touchEntries(s) {
   if (s.ticket || s.shortage) out.push(["J", "tipp"]);
   return out;
 }
-// GTA 7 (gta7.js): a Grincs irányítása; az építés billentyűi itt nem élnek.
+// Glincs Titkos Akciója (glincs.js): a Glincs irányítása; az építés billentyűi itt nem élnek.
 const TREE_HELP = [
   "G",
   "karácsonyfa-alak 15 másodpercig: állj mozdulatlanul, és nem vesznek észre",

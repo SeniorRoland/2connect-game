@@ -40,8 +40,8 @@ import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
 import { guide, playingFPS, release } from "./pointer.js";
-import { heistPace, SPEED, stepHeist } from "./gta7.js";
-import { drawHeistHud, heistFoot, heistHeader } from "./gta7ui.js";
+import { heistPace, SPEED, stepHeist } from "./glincs.js";
+import { drawHeistHud, heistFoot, heistHeader } from "./glincsui.js";
 import { fullscreenSupported } from "./fullscreen.js";
 
 export function vehiclePersonDistance(person, position, heading) {

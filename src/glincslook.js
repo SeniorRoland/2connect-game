@@ -1,4 +1,4 @@
-// GTA 7: a Grincs-autó zöld fényezése és a mód külső megjelenése. A furgon
+// Glincs Titkos Akciója: a Glincs-autó zöld fényezése és a mód külső megjelenése. A furgon
 // anyagait (vehicle.js) festi át, kilépéskor vissza.
 import * as THREE from "three";
 import { livery, vehicleMaterials } from "./vehicle.js";
@@ -12,7 +12,7 @@ const PAINT = {
   0xe9f0ee: 0x388c2a,
 };
 let sides = null;
-function grinchSides() {
+function glincsSides() {
   return (sides ??= livery.map(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 1024;
@@ -29,12 +29,12 @@ function grinchSides() {
   }));
 }
 function drawSides() {
-  return grinchSides().map(({ canvas, ctx, map }, i) => {
+  return glincsSides().map(({ canvas, ctx, map }, i) => {
     if (map) return map;
     // a raktér oldala: a front a +y oldalon balra esik (vehicle.js livery)
     const x = i ? 300 : 724;
     ctx.font = "bold 92px sans-serif";
-    ctx.fillText("GRINCS", x, 150);
+    ctx.fillText("GLINCS", x, 150);
     ctx.font = "bold 40px sans-serif";
     ctx.fillText("visszük, ami világít", x, 225);
     return (sides[i].map = new THREE.CanvasTexture(canvas));

@@ -1,4 +1,4 @@
-"""A 2Connect szereplői: a szerelő, négy járókelő, a Grincs és a rendőr kockás (4 cm-es voxel) modellje, 27 csontos Mixamo-csontvázzal.
+"""A 2Connect szereplői: a szerelő, négy járókelő, a Glincs és a rendőr kockás (4 cm-es voxel) modellje, 27 csontos Mixamo-csontvázzal.
 
 Futtatás (a projekt gyökeréből):  python tools/model-pipeline/figures.py
 Eredmény: public/models/<név>.glb – T-póz, Y felfelé, előre +Z, a talp y = 0-n, méterben.
@@ -27,8 +27,8 @@ FIGURES = {
     'jarokelo2': dict(n=42, tw=4, zd=3, lw=4, aw=4, skin=0xc98d68, shirt=0x697ada, pants=0x6b705c, shoes=DARK, hair=0x292c33, sleeve=5),
     'jarokelo3': dict(n=44, tw=5, zd=3, lw=4, aw=4, skin=0x9c6a4d, shirt=0xffb536, pants=0x264653, shoes=DARK, hair=0x71533c, sleeve=6),
     'jarokelo4': dict(n=47, tw=4, zd=3, lw=4, aw=3, skin=0xe7b08c, shirt=0x07a695, pants=0x22223b, shoes=0x1d3557, hair=0x342b28, sleeve=99),
-    # GTA 7: saját tervezésű zöld, szőrös Grincs (piros sapka, csíkos sál, pocak) és egyenruhás rendőr
-    'grincs': dict(n=49, tw=4, zd=3, lw=3, aw=3, skin=0x7ccb4f, shirt=0x55a83a, pants=0x4b9a33, shoes=0xb3202c, hair=0x55a83a, sleeve=99,
+    # Glincs Titkos Akciója: saját tervezésű zöld, szőrös Glincs (piros sapka, csíkos sál, pocak) és egyenruhás rendőr
+    'glincs': dict(n=49, tw=4, zd=3, lw=3, aw=3, skin=0x7ccb4f, shirt=0x55a83a, pants=0x4b9a33, shoes=0xb3202c, hair=0x55a83a, sleeve=99,
                    fur=0x3f862b, belly=0x8fd65f, hat=0xc4202c, trim=0xf6f3ee, eyes=0xffe14a),
     'rendor': dict(n=46, tw=4, zd=3, lw=4, aw=4, skin=0xe5ab82, shirt=0x2d4a8f, pants=0x1b2746, shoes=DARK, hair=0x1b2746, sleeve=99,
                    cap=0x1b2746, badge=0xffd23a, belt=0xf2f2f2),
@@ -79,7 +79,7 @@ def body(f):
         for i in (-2, 2): box(vox, i, i, top - 2, top, -2, 0, col['hair'])
         if f.get('long'):                                               # hosszú haj a tarkón, a vállig
             box(vox, -2, 2, L['neck'], L['head'], -3, -3, col['hair'])
-    if 'fur' in col: grinch(vox, col, L, tw, zd, lw, top, ey)
+    if 'fur' in col: glincs(vox, col, L, tw, zd, lw, top, ey)
     if 'cap' in col: police(vox, col, L, tw, zd, top)
     # a csonthatárok méterben (a petike rig.skeleton / bone_at kulcsai)
     c = dict(ankle=L['ankle'] * S, knee=L['knee'] * S, hip=L['hip'] * S, hipsTop=L['hipsTop'] * S, spineTop=L['spineTop'] * S,
@@ -91,7 +91,7 @@ def body(f):
     return vox, c
 
 
-def grinch(vox, col, L, tw, zd, lw, top, ey):
+def glincs(vox, col, L, tw, zd, lw, top, ey):
     """sötétebb szőrcsomók, világos pocak, sárga szem, sál és hátrabillenő bojtos sapka"""
     for (x, y, z), c in list(vox.items()):                              # szőr: szabályos, de szórt minta
         if c in (col['shirt'], col['pants']) and (x * 7 + y * 5 + z * 3) % 11 < 2: vox[(x, y, z)] = col['fur']

@@ -7,7 +7,7 @@ import { isNewTown, wallSegments } from "./terrain.js";
 import { cableReach, cableRun, houseLabel, node } from "./network.js";
 import { draftReach } from "./draft.js";
 import { cableLook, nodeLook } from "./ticket.js";
-import { drawHeistMap, HEIST_COLOR, heistColor } from "./gta7ui.js";
+import { drawHeistMap, HEIST_COLOR, heistColor } from "./glincsui.js";
 import { endCables } from "./dismantle.js";
 
 // A térkép színei (a rajz és a jelmagyarázat közös forrása).
@@ -117,7 +117,7 @@ export function mapLegend(
       : []),
   ];
 }
-// GTA 7: a bontás és a körözés jelei.
+// Glincs Titkos Akciója: a bontás és a körözés jelei.
 export const heistLegend = () => [
   { swatch: "label", color: HEIST_COLOR.now, text: "itt most van munka" },
   {
@@ -132,8 +132,8 @@ export const heistLegend = () => [
   },
   { swatch: "line", color: HEIST_COLOR.now, text: "most bontható kábel" },
   { swatch: "line", color: CABLE.live, text: "később bontható kábel" },
-  { swatch: "arrow", color: ME, text: "a Grincs" },
-  { swatch: "label", color: VAN_LABEL, text: "a Grincs-autó (Autó)" },
+  { swatch: "arrow", color: ME, text: "a Glincs" },
+  { swatch: "label", color: VAN_LABEL, text: "a Glincs-autó (Autó)" },
   { swatch: "label", color: "#2f6dff", text: "kék kör: itt keresnek" },
   { swatch: "label", color: "#e0242f", text: "elhagyott zsákmány" },
 ];

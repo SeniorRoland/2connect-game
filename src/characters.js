@@ -201,8 +201,8 @@ export async function setupCharacters() {
   }
 }
 
-// GTA 7 (gta7.js): a Grincs és a rendőrök modellje; csak a mód indításakor
-// töltődik le. Hibánál a gta7ui.js kockás figurái rajzolódnak.
+// Glincs Titkos Akciója (glincs.js): a Glincs és a rendőrök modellje; csak a mód indításakor
+// töltődik le. Hibánál a glincsui.js kockás figurái rajzolódnak.
 const COPS = 6;
 G.heistFigures = null;
 G.heistFiguresFailed = false;
@@ -211,8 +211,8 @@ export const loadHeistFigures = () =>
   (heistLoading ??= (async () => {
     try {
       const loader = new GLTFLoader(),
-        [grinch, cop] = await Promise.all(
-          ["grincs", "rendor"].map((n) =>
+        [glincs, cop] = await Promise.all(
+          ["glincs", "rendor"].map((n) =>
             fetch(import.meta.env.BASE_URL + "models/" + n + ".glb").then(
               (r) => {
                 if (!r.ok) throw Error(n + ": " + r.status);
@@ -222,7 +222,7 @@ export const loadHeistFigures = () =>
           ),
         ),
         rigs = await Promise.all(
-          [grinch, ...Array(COPS).fill(cop)].map((d) =>
+          [glincs, ...Array(COPS).fill(cop)].map((d) =>
             loader.parseAsync(d.slice(0), ""),
           ),
         ).then((list) =>
@@ -236,23 +236,26 @@ export const loadHeistFigures = () =>
           }),
         );
       G.heistFigures = {
-        grinch: rigs[0],
+        glincs: rigs[0],
         cops: rigs.slice(1),
         state: { amt: 0, phase: 0, crouch: 0 },
       };
     } catch (e) {
       G.heistFiguresFailed = true;
       heistLoading = null;
-      console.warn("A GTA 7 figurái nem töltődtek be, kockásak lesznek.", e);
+      console.warn(
+        "A Glincs Titkos Akciója figurái nem töltődtek be, kockásak lesznek.",
+        e,
+      );
     }
   })());
 function updateHeistFigures(dt) {
   const F = G.heistFigures,
     h = G.heist;
   if (!F) return;
-  const holder = F.grinch.root.parent,
+  const holder = F.glincs.root.parent,
     s = F.state;
-  // karácsonyfa-alakban a gta7ui.js rajzolja
+  // karácsonyfa-alakban a glincsui.js rajzolja
   holder.visible = !!h && G.mode == 2 && !G.ride && !h.tree.on;
   if (holder.visible) {
     placeFigure(
@@ -269,7 +272,7 @@ function updateHeistFigures(dt) {
       8,
       dt,
     );
-    pose(F.grinch, s, dt, G.walkSpeed, s.crouch);
+    pose(F.glincs, s, dt, G.walkSpeed, s.crouch);
   }
   F.cops.forEach((r, i) => {
     const o = h?.cops[i],

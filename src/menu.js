@@ -15,8 +15,8 @@ import {
 } from "./ticket.js";
 import { formatTime } from "./start.js";
 import { canInstall } from "./install.js";
-import { heistMenu, heistRow, HEIST_FULL } from "./gta7ui.js";
-import { canHeist } from "./gta7.js";
+import { heistMenu, heistRow, HEIST_NAME } from "./glincsui.js";
+import { canHeist } from "./glincs.js";
 
 const THEMES = [
   ["auto", "Automatikus"],
@@ -140,7 +140,7 @@ export function winPanel() {
       balance() +
       ticketStats() +
       (canOpenTicket() ? btn("Hibajegyet kérek", "requestTicket") : "") +
-      (canHeist() ? btn("GTA 7: " + HEIST_FULL, "heistOffer") : "") +
+      (canHeist() ? btn(HEIST_NAME, "heistOffer") : "") +
       btn("Referenciaterv a térképen", "showPlanMap") +
       btn("Új játék", "toStart") +
       btn("Tovább építek", "keepBuilding"),

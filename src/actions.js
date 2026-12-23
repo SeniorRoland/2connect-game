@@ -82,8 +82,8 @@ import {
   pickSave,
 } from "./savefile.js";
 import { toggleFullscreen } from "./fullscreen.js";
-import { toggleCrouch, toggleTree } from "./gta7.js";
-import { beginHeist, heistOffer, quitHeist } from "./gta7ui.js";
+import { toggleCrouch, toggleTree } from "./glincs.js";
+import { beginHeist, heistOffer, quitHeist } from "./glincsui.js";
 
 export const actions = {
   hide,
@@ -214,7 +214,7 @@ export const actions = {
     if (G.view == "menu") menu();
   },
   installApp,
-  // GTA 7 (gta7.js, gta7ui.js)
+  // Glincs Titkos Akciója (glincs.js, glincsui.js)
   heistOffer,
   startHeist: beginHeist,
   quitHeist,

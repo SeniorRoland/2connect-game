@@ -74,14 +74,15 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 | draft.js                 | térképes tervezés: szabályok, összesítő, elkészült részek; mentés: `G.g.draft` (szakaszok, osztók)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | draftui.js               | a térképes tervezés panelje, kattintásai és rajza (`setDraftLayer` köti a map.js-hez)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | intro.js                 | az új játék bevezető jelenete (`G.view = "intro"`, `#intro` réteg): érkezés, tolatás, kiszállás; a `startGame` indítja, a loop.js lépteti, közben nincs mentés                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| dismantle.js | GTA 7: a bontás sorrendje és ideje (mellékhatás nélküli szabályok) |
-| wanted.js | GTA 7: látás, észlelésjelző, csillagok, kék kör, lecsengés, kutya (mellékhatás nélküli) |
-| nav.js | GTA 7: gyalogos rács és útgráf (A\*), kilátás épületen és terepen át |
-| police.js | GTA 7: a gyalogos rendőrök és a járőrautók mozgása; a kocsik a `G.traffic` végén, `patrol` jellel |
-| gta7.js | GTA 7: indítás, kilépés, munka, zsák, elkapás, győzelem, eredmények; állapot: `G.heist` |
-| gta7ui.js | GTA 7: panelek, HUD, radar, a térkép kék köre, jelenetbeli jelek |
-| disguise.js | GTA 7: a karácsonyfa-alak szabályai (erő, mikor rejt); állapot: `G.heist.tree` |
-| gta7look.js | GTA 7: a furgon zöld fényezése és felirata |
+| dismantle.js | Glincs Titkos Akciója: a bontás sorrendje és ideje (mellékhatás nélküli szabályok) |
+| wanted.js | Glincs Titkos Akciója: látás, észlelésjelző, csillagok, kék kör, lecsengés, kutya (mellékhatás nélküli) |
+| nav.js | Glincs Titkos Akciója: gyalogos rács és útgráf (A\*), kilátás épületen és terepen át |
+| police.js | Glincs Titkos Akciója: a gyalogos rendőrök és a járőrautók mozgása; a kocsik a `G.traffic` végén, `patrol` jellel |
+| glincs.js | Glincs Titkos Akciója: indítás, kilépés, munka, zsák, elkapás, győzelem, eredmények; állapot: `G.heist` |
+| glincsui.js | Glincs Titkos Akciója: panelek, HUD, radar, a térkép kék köre, jelenetbeli jelek |
+| disguise.js | Glincs Titkos Akciója: a karácsonyfa-alak szabályai (erő, mikor rejt); állapot: `G.heist.tree` |
+| mutter.js | Glincs Titkos Akciója: a Glincs mondatai helyzetenként, választás ismétlés nélkül, időzítés; állapot: `G.heist.mutter` |
+| glincslook.js | Glincs Titkos Akciója: a furgon zöld fényezése és felirata |
 | exit.js | kiszállási hely a furgonból |
 | pointer.js               | capture, release, fallback, guide, clickIntent (bal kattintás: akció vagy rögzítés) és egérmozgás                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | loop.js                  | frame(time), ütközés, közelség, HUD és következő képkocka                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -146,11 +147,11 @@ A kockák közös geometrián, példányosítva rajzolódnak ki. Az alap és át
 
 A capture közvetlen felhasználói eseményben kéri a Pointer Lockot. A Chrome a rögzítés megszűnése után kb. egy másodpercig elutasítja az újrarögzítést: ha a kattintás ebbe esik, a kérés a várakozás végére csúszik (`lockRetryDelay`, `LOCK_COOLDOWN`), elutasításkor egyszer újrapróbál. Körös (soft) tartalék vezérlés nincs; tartós tiltásnál üzenet jelzi, hogy a nyilakkal lehet nézelődni. A keret engedélyeit kliensoldalról nem lehet felülírni. Menü, térkép, fókuszvesztés és Esc esetén a rögzítés megszűnik.
 
-## GTA 7
+## Glincs Titkos Akciója
 
-A mód alatt a `G.heist` nem null. A `startHeist` elmenti az eredeti állást, a `G.g`-t, a helyzetet és a kezet a `G.heist.home`-ba teszi, majd a `G.g` helyére a pálya `structuredClone` másolatát állítja. Amíg a mód tart, a `save()` nem ír a tárhelyre, a `saveData()` pedig (a fájlba mentésnél is) az eredetit adja. A `stopHeist` az eredeti objektumokat teszi vissza. Ezért a mód állapota nem mentett, és a field3 szerkezete nem változott. Az eredmények külön kulcsban (`2connect.gta7`) vannak.
+A mód alatt a `G.heist` nem null. A `startHeist` elmenti az eredeti állást, a `G.g`-t, a helyzetet és a kezet a `G.heist.home`-ba teszi, majd a `G.g` helyére a pálya `structuredClone` másolatát állítja. Amíg a mód tart, a `save()` nem ír a tárhelyre, a `saveData()` pedig (a fájlba mentésnél is) az eredetit adja. A `stopHeist` az eredeti objektumokat teszi vissza. Ezért a mód állapota nem mentett, és a field3 szerkezete nem változott. Az eredmények külön kulcsban (`2connect.glincs`) vannak.
 
-A `stepHeist` a loop.js-ből, képkockánként fut, de csak `play` nézetben, zárt panelnél. A szabályok a dismantle.js-ben, a wanted.js-ben és a disguise.js-ben vannak, DOM nélkül tesztelhetők. A Grincs és a rendőrök modellje (`public/models/grincs.glb`, `rendor.glb`) az első indításkor töltődik; hibánál kockás figurák rajzolódnak. A mód elzárja az építés billentyűit, a gyorsmenüt és a rejtett kódokat.
+A `stepHeist` a loop.js-ből, képkockánként fut, de csak `play` nézetben, zárt panelnél. A szabályok a dismantle.js-ben, a wanted.js-ben és a disguise.js-ben vannak, DOM nélkül tesztelhetők. A Glincs és a rendőrök modellje (`public/models/glincs.glb`, `rendor.glb`) az első indításkor töltődik; hibánál kockás figurák rajzolódnak. A mód elzárja az építés billentyűit, a gyorsmenüt és a rejtett kódokat.
 
 ## Mentési szerződés
 

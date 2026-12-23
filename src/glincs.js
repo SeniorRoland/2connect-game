@@ -1,10 +1,10 @@
-// GTA 7 – Grincs Titkos Akciója: a kész pálya másolatán a Grincs lebontja a
+// Glincs Titkos Akciója: a kész pálya másolatán a Glincs lebontja a
 // hálózatot. Az eredeti játék (G.g és a hely) a `h.home`-ban vár; amíg a mód
 // tart, a runtime.js save() nem ír, a saveData() az eredetit adja.
 import { G, ui } from "./state.js";
 import { cos, dist, hide, save, saveData, say, sin } from "./runtime.js";
 import { trace } from "./network.js";
-import { init3dLook } from "./gta7look.js";
+import { init3dLook } from "./glincslook.js";
 import { canOpenTicket } from "./ticket.js";
 import { LAYOUT } from "./layout.js";
 import { groundH, isNewTown } from "./terrain.js";
@@ -18,6 +18,7 @@ import { release } from "./pointer.js";
 import { buildGrid, buildRoads, clearSight } from "./nav.js";
 import { callCops, scatter, staff, stepCars, stepCops } from "./police.js";
 import { dismantle, itemsLeft, nodeTask, workTime, WORK } from "./dismantle.js";
+import { freshMutter, moodOf, speak, stepMutter } from "./mutter.js";
 import { disguised, freshTree, stepTree, switchTree } from "./disguise.js";
 import {
   clearWanted,
@@ -25,6 +26,7 @@ import {
   dogHears,
   freshWanted,
   LOST_AFTER,
+  outside,
   sees,
   stepWanted,
   units,
@@ -42,9 +44,11 @@ export const SACK = 3, // ennyi tárgy fér a zsákba
     van: units(13),
   },
   CATCH = { cop: 0.24, car: 0.5, van: 0.62, time: 0.35 };
-export const RESULTS_KEY = "2connect.gta7",
+const OLD_KEY = "2connect.gta7"; // a mód első neve: a régi eredmények innen
+export const RESULTS_KEY = "2connect.glincs",
   MAX_RESULTS = 10;
 G.heist = null;
+const bags = {}; // a morgolódás készletei, akciók között is
 
 // Indítható-e: kész pálya, minden ház él, nincs nyitott hibajegy.
 export const canHeist = () =>
@@ -54,7 +58,9 @@ export const canHeist = () =>
 export function readHeists(store) {
   try {
     store ??= globalThis.localStorage;
-    const list = JSON.parse(store?.getItem(RESULTS_KEY) ?? "[]");
+    const list = JSON.parse(
+      store?.getItem(RESULTS_KEY) ?? store?.getItem(OLD_KEY) ?? "[]",
+    );
     return Array.isArray(list)
       ? list.filter((r) => r && typeof r == "object" && isFinite(r.ms))
       : [];
@@ -101,6 +107,7 @@ export function startHeist() {
     piles: [],
     crouch: false,
     tree: freshTree(),
+    mutter: freshMutter(bags),
     held: false,
     work: null,
     grip: 0,
@@ -129,6 +136,7 @@ export function startHeist() {
     workUntil: 0,
   });
   before = null;
+  speak(G.heist.mutter, "start");
   resetCamera();
   scatter(G.heist, G.me);
   trace();
@@ -156,7 +164,7 @@ export function stopHeist() {
   save();
 }
 
-// A gyalogos sebesség (loop.js): a Grincs gyorsabban fut mindenkinél.
+// A gyalogos sebesség (loop.js): a Glincs gyorsabban fut mindenkinél.
 export const heistPace = (run) =>
   G.heist.crouch ? SPEED.crouch : run ? SPEED.run : SPEED.walk;
 export function toggleCrouch() {
@@ -172,6 +180,7 @@ export function toggleTree() {
     return false;
   }
   Object.assign(h, { crouch: false, work: null });
+  if (h.tree.on) speak(h.mutter, "toTree");
   return true;
 }
 // Be- és kiszállás: vezetés közben nincs guggolás és fa alak.
@@ -197,14 +206,14 @@ function nextTask(h) {
   if (h.sack.length && nearRear())
     return {
       kind: "unload",
-      label: "Pakolás a Grincs-autóba (" + h.sack.length + ")",
+      label: "Pakolás a Glincs-autóba (" + h.sack.length + ")",
       time: WORK.unload,
     };
   if (!G.near) return null;
   const task = nodeTask(G.g, G.near);
   if (!task.kind) return { why: G.near.id + ": " + task.why };
   if (task.kind != "splice" && h.sack.length >= SACK)
-    return { why: "Tele a zsák: ürítsd ki a Grincs-autó hátuljánál." };
+    return { why: "Tele a zsák: ürítsd ki a Glincs-autó hátuljánál." };
   return {
     ...task,
     node: G.near.id,
@@ -257,7 +266,7 @@ function stepWork(h, dt, moved) {
   }
 }
 
-// A Grincs, ahogy a rendőr látja. Autóban a kocsi látszik.
+// A Glincs, ahogy a rendőr látja. Autóban a kocsi látszik.
 const target = (h) => {
   const p = G.ride ? G.van : G.me;
   return { x: p.x, y: p.y, crouch: h.crouch && !G.ride };
@@ -279,7 +288,7 @@ function stepDogs(h, dt, moved, run) {
   }
   if (h.bark && (h.bark.t -= dt) <= 0) h.bark = null;
 }
-// Hozzáér-e rendőr a Grincshez (azonos szinten); mozgó autóból nem kapható el.
+// Hozzáér-e rendőr a Glincshez (azonos szinten); mozgó autóból nem kapható el.
 function gripped(h) {
   if (!h.wanted.stars || h.wanted.lost > 1) return false;
   const p = G.ride ? G.van : G.me;
@@ -294,7 +303,7 @@ function gripped(h) {
 export const heistTime = (h) => h.ms + h.penalty;
 export const heistDone = (h) =>
   !itemsLeft(G.g) && !h.sack.length && !h.piles.length;
-// Elkapás: a zsák tartalma ott marad, a Grincs az autójánál indul újra.
+// Elkapás: a zsák tartalma ott marad, a Glincs az autójánál indul újra.
 export function bust() {
   const h = G.heist;
   h.caught++;
@@ -305,6 +314,7 @@ export function bust() {
   Object.assign(h, { work: null, grip: 0, crouch: false, held: false });
   h.tree.on = false;
   if (h.caught >= LIVES) return end(false);
+  speak(h.mutter, "caught");
   if (!G.ride) {
     G.angle = G.van.a;
     G.me = { x: G.van.x, y: G.van.y };
@@ -334,6 +344,24 @@ function end(won) {
   G.until = 0; // a játék közbeni üzenet ne takarja a panelt
   G.onHeist?.(won ? "won" : "lost", { ...result, left });
 }
+
+const heistMood = (h, p, moving, run) =>
+  moodOf({
+    ride: G.ride,
+    moving,
+    run,
+    crouch: h.crouch,
+    tree: h.tree.on,
+    hid: h.tree.hid,
+    chased: !!h.wanted.stars && h.wanted.lost < LOST_AFTER,
+    stars: h.wanted.stars,
+    outside: outside(h.wanted, p),
+    dog: !!h.bark,
+    notice: h.wanted.notice,
+    work: h.work?.kind,
+    full: h.sack.length >= SACK,
+    left: itemsLeft(G.g),
+  });
 
 // Képkockánként, csak játék közben (panelnél, térképnél áll az idő).
 let before = null;
@@ -373,7 +401,12 @@ export function stepHeist(dt, raw = dt, run = false) {
   if (event == "spotted") {
     G.soundEvents.push({ type: "siren", x: p.x, y: p.y });
     say("Észrevettek! Tűnj el a kék körből!");
-  } else if (event == "cleared") say("Leráztad őket. Ne vegyenek észre újra!");
+    speak(h.mutter, "spotted");
+  } else if (event == "cleared") {
+    say("Leráztad őket. Ne vegyenek észre újra!");
+    speak(h.mutter, "cleared");
+  }
+  stepMutter(h.mutter, dt, heistMood(h, p, moved, run));
   h.grip = gripped(h) ? h.grip + dt : 0;
   if (h.grip >= CATCH.time) return bust();
   if (heistDone(h)) {

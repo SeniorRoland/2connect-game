@@ -1,4 +1,4 @@
-// GTA 7: a Grincs karácsonyfa-alakja (mellékhatás nélküli szabályok).
+// Glincs Titkos Akciója: a Glincs karácsonyfa-alakja (mellékhatás nélküli szabályok).
 // Idők másodpercben; az erő 0…1.
 export const TREE = {
   time: 15, // teli erővel ennyi ideig tartható

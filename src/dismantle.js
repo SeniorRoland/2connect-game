@@ -1,5 +1,5 @@
-// GTA 7: a hálózat bontásának sorrendje (mellékhatás nélkül a tárolt pályára:
-// a gta7.js a kész pálya másolatán hívja). A házaktól befelé: előbb a kábel
+// Glincs Titkos Akciója: a hálózat bontásának sorrendje (mellékhatás nélkül a tárolt pályára:
+// a glincs.js a kész pálya másolatán hívja). A házaktól befelé: előbb a kábel
 // kötései, aztán maga a kábel, a dobozok (az osztóikkal) csak az összes kábel
 // után. A ház lakáselosztója a bekötőkábellel együtt jön le.
 import { HUB } from "./ids.js";

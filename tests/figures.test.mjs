@@ -8,7 +8,7 @@ const NAMES = [
   "jarokelo2",
   "jarokelo3",
   "jarokelo4",
-  "grincs",
+  "glincs",
   "rendor",
 ];
 function readGlb(path) {
@@ -53,7 +53,7 @@ test("a figurák magassága eltér, a szerelő 1,80 m", () => {
   assert.ok(Math.abs(h[0] - 1.8) < 0.05, "szerelő: " + h[0]);
   assert.equal(new Set(h.slice(1, 5).map((v) => v.toFixed(2))).size, 4);
   for (const v of h.slice(1, 5)) assert.ok(v > 1.55 && v < 1.95, String(v));
-  // GTA 7: a Grincs és a rendőr sapkával együtt
+  // Glincs Titkos Akciója: a Glincs és a rendőr sapkával együtt
   for (const v of h.slice(5)) assert.ok(v > 1.75 && v < 2, String(v));
 });
 

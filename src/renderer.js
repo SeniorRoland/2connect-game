@@ -4,7 +4,7 @@ import { VAN } from "./van.js";
 import { driverView } from "./vanpose.js";
 import { G } from "./state.js";
 import { COMPANY } from "./name.js";
-import { drawHeist } from "./gta7ui.js";
+import { drawHeist } from "./glincsui.js";
 import { renderer } from "./scene3d.js";
 import { c } from "./state.js";
 import {
@@ -493,7 +493,7 @@ export function scene() {
     t = sin(tilt),
     r = cos(tilt),
     back = iso ? 12 : 0,
-    // GTA 7: guggolva alacsonyabb szemmagasság
+    // Glincs Titkos Akciója: guggolva alacsonyabb szemmagasság
     eye = G.mode
       ? G.ride
         ? 0.27
@@ -755,7 +755,7 @@ export function scene() {
     tag(
       G.van,
       groundH(G.van.x, G.van.y) + VAN.label,
-      G.heist ? "Grincs-autó" : COMPANY,
+      G.heist ? "Glincs-autó" : COMPANY,
       G.heist ? "#b3202c" : "#123450",
     );
   updateCars();
