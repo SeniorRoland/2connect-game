@@ -33,7 +33,7 @@ A böngészőteszt alapértelmezésben telepített Chrome-ot keres. Másik Chrom
 
 ## A szereplők modelljei
 
-A szerelő és a négy járókelő kódból generált, kockás (4 cm-es voxel), 27 csontos GLB-modell a public/models/ mappában; a játék a GLTFLoaderrel tölti be, és csontforgatással mozgatja. A modelleket a tools/model-pipeline Python-szkriptjei készítik (a petike-a-parkban projekt rig.py-ja alapján); a GLB-t ne szerkeszd kézzel, hanem a tools/model-pipeline/figures.py figuraleírását írd át, és generáld újra:
+A szerelő, a négy járókelő, valamint a GTA 7 mód Grincse és rendőre kódból generált, kockás (4 cm-es voxel), 27 csontos GLB-modell a public/models/ mappában; a játék a GLTFLoaderrel tölti be, és csontforgatással mozgatja. A modelleket a tools/model-pipeline Python-szkriptjei készítik (a petike-a-parkban projekt rig.py-ja alapján); a GLB-t ne szerkeszd kézzel, hanem a tools/model-pipeline/figures.py figuraleírását írd át, és generáld újra:
 
 ```powershell
 pip install -r tools/model-pipeline/requirements.txt

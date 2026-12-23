@@ -4,9 +4,8 @@ import { introKey } from "./intro.js";
 import { G } from "./state.js";
 import { ui } from "./state.js";
 import { node } from "./network.js";
-import { cos, dist, hide, save, say, sin } from "./runtime.js";
-import { canMove, isNewTown, sameGround } from "./terrain.js";
-import { mapHalf, solidDistance } from "./town.js";
+import { dist, hide, save, say } from "./runtime.js";
+import { sameGround } from "./terrain.js";
 import {
   cancelCable,
   equip,
@@ -22,8 +21,6 @@ import { guide } from "./guide.js";
 import { toggleHelp } from "./help.js";
 import { release } from "./pointer.js";
 import { ESC_TIP, escAction, toggleFullscreen } from "./fullscreen.js";
-import { trafficBlocks } from "./ambient.js";
-import { roundObstacles, vanDistance, WALK_VAN_CLEAR } from "./collide.js";
 import { switchView, toggleMap, toggleSound } from "./toolbar.js";
 import {
   cancelE,
@@ -33,42 +30,10 @@ import {
   releaseE,
   releaseRadial,
 } from "./radial.js";
+import { heistRide, toggleCrouch } from "./gta7.js";
+import { exitPoint } from "./exit.js";
+export { exitPoint } from "./exit.js";
 
-// A kiszállás helye: a kocsi kormány felőli (menetirány szerinti bal) oldala,
-// ha az nem jó, a túloldala, a hátulja vagy az eleje; null, ha egyik sem
-// szabad. A pont a furgon ütközőtéglalapján (és ráhagyásán) kívül esik, így a
-// szerelő nem ragad bele. Fába, oszlopba és közlekedő autóba csak akkor száll
-// ki, ha máshol nincs hely (gyalog ezek közül kijöhet).
-export function exitPoint() {
-  const a = G.angle,
-    from = { x: G.me.x, y: G.me.y },
-    // a világ y tengelye lefelé mutat: a menetirány bal oldala (sin a, −cos a)
-    free = [
-      [sin(a) * VAN.exitSide, -cos(a) * VAN.exitSide],
-      [-sin(a) * VAN.exitSide, cos(a) * VAN.exitSide],
-      [-cos(a) * VAN.exitEnd, -sin(a) * VAN.exitEnd],
-      [cos(a) * VAN.exitEnd, sin(a) * VAN.exitEnd],
-    ]
-      .map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy }))
-      .filter(
-        (p) =>
-          (!isNewTown() ||
-            (Math.abs(p.x) < mapHalf && Math.abs(p.y) < mapHalf)) &&
-          canMove(from, p) &&
-          solidDistance(p.x, p.y) > 0.1 &&
-          vanDistance(p.x, p.y) > WALK_VAN_CLEAR,
-      ),
-    round = roundObstacles();
-  return (
-    free.find(
-      (p) =>
-        !trafficBlocks(p, 0.1) &&
-        round.every(([x, y, r]) => dist(p, { x, y }) > r + 0.04),
-    ) ??
-    free[0] ??
-    null
-  );
-}
 export function setupKeyboard() {
   window.onkeydown = onKeyDown;
   window.onkeyup = (e) => {
@@ -76,7 +41,7 @@ export function setupKeyboard() {
     delete G.keys[k];
     // a gyűrűt nyitó E felengedése a kijelölt elemet választja; rövid E (a
     // gyűrű küszöbe előtt felengedve): a szokásos E művelet
-    const how = k == "e" ? releaseE(performance.now()) : null;
+    const how = k == "e" && !G.heist ? releaseE(performance.now()) : null;
     if (how == "ring") releaseRadial();
     if (how == "short" && G.view == "play" && ui.hidden) {
       useKey();
@@ -112,6 +77,7 @@ export function boardVan() {
     return;
   }
   G.ride = !G.ride;
+  heistRide();
   G.vehicleSpeed = 0;
   G.wheelTurn = 0;
   if (G.ride) {
@@ -170,9 +136,9 @@ function onKeyDown(e) {
     toggleMap();
     return;
   }
-  if (G.view == "map" && !e.ctrlKey && draftKey(k)) return;
+  if (G.view == "map" && !G.heist && !e.ctrlKey && draftKey(k)) return;
   // győzelem után a térképen az R a referenciaterv-réteget kapcsolja
-  if (k == "r" && G.view == "map" && G.g.won && !G.draftOn) {
+  if (k == "r" && G.view == "map" && G.g.won && !G.draftOn && !G.heist) {
     G.planLayer = !G.planLayer;
     return;
   }
@@ -186,6 +152,17 @@ function onKeyDown(e) {
   if (G.mode == 2 && k == "+") zoomStep(-1);
   if (G.mode == 2 && k == "-") zoomStep(1);
   if (G.mode == 2 && k == "z" && !e.ctrlKey) zoomReset();
+  // GTA 7: az E nyomva tartva dolgozik (gta7.js), az építés billentyűi alszanak
+  if (G.heist) {
+    if (k == "c") toggleCrouch();
+    if (k == "f") boardVan();
+    if (k == "h") toggleHelp();
+    if (k == "k") toggleFullscreen();
+    if (k == "o") menu();
+    if (k == "u") guide();
+    if (k == "n") toggleSound();
+    return;
+  }
   // 1–4: kábeltípus, 5: kötődoboz, 0: üres kéz (autóban nem)
   if (HAND_KEYS[k] && !G.ride && !e.ctrlKey) equip(...HAND_KEYS[k]);
   if (k == "h") toggleHelp();

@@ -82,6 +82,8 @@ import {
   pickSave,
 } from "./savefile.js";
 import { toggleFullscreen } from "./fullscreen.js";
+import { toggleCrouch } from "./gta7.js";
+import { beginHeist, heistOffer, quitHeist } from "./gta7ui.js";
 
 export const actions = {
   hide,
@@ -212,6 +214,13 @@ export const actions = {
     if (G.view == "menu") menu();
   },
   installApp,
+  // GTA 7 (gta7.js, gta7ui.js)
+  heistOffer,
+  startHeist: beginHeist,
+  quitHeist,
+  toggleCrouch,
+  // nyomva tartott gomb: a felengedést a touch.js figyeli
+  holdWork: () => G.heist && (G.heist.held = true),
 };
 
 export const argsOf = (element) =>

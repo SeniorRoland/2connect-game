@@ -9,6 +9,7 @@ import { panBy, zoomBy } from "./camera.js";
 import { actions, argsOf } from "./actions.js";
 import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { release } from "./pointer.js";
+import { heistTask } from "./gta7.js";
 import { TOUCH_ICON } from "./touchmode.js";
 
 export const STICK = { DEAD: 0.14, RUN: 1, LOOK_X: 2.9, LOOK_Y: 1.8 };
@@ -46,20 +47,29 @@ export function lookStep(stick, dt) {
 
 // A látható gombok: az éppen végrehajtható műveletek és az állandók.
 // s: { view, panel, mode, ride, start, click, e, tray, rear, doorOpen, van,
-//      tip, won, planning }
+//      tip, won, planning, heist: { work, crouch } }
 export function touchButtons(s) {
   const out = [],
     add = (id, icon, label, action, ...args) =>
       out.push({ id, icon, label, action, args });
   if (s.panel) return out;
   if (s.view == "map") {
-    if (s.won && !s.planning)
+    if (s.won && !s.planning && !s.heist)
       add("plan", "plan", "Referenciaterv", "togglePlanLayer");
     return out;
   }
   if (s.view != "play") return out;
   if (s.ride) add("board", "car", "Kiszállás", "boardVan");
-  else {
+  else if (s.heist) {
+    if (s.heist.work) add("work", "use", s.heist.work, "holdWork");
+    add(
+      "crouch",
+      "crouch",
+      s.heist.crouch ? "Felállás" : "Guggolás",
+      "toggleCrouch",
+    );
+    if (s.van) add("board", "car", "Beszállás", "boardVan");
+  } else {
     if (s.click) add("act", "act", s.click, "clickAction");
     if (s.e && s.e != s.click) add("use", "use", s.e, "useNear");
     if (s.start) add("cancel", "cut", "Kábel megszakítása", "cancelCable");
@@ -71,7 +81,7 @@ export function touchButtons(s) {
     add("ring", "ring", "Gyorsmenü", "openRadial");
     add("bag", "bag", "Inventori", "showCarried");
   }
-  if (s.tip) add("tip", "tip", "Tipp", "showTip");
+  if (s.tip && !s.heist) add("tip", "tip", "Tipp", "showTip");
   if (s.mode == 2) {
     // a sor jobbról balra épül: így a Balra kerül balra
     add("right", "right", "Jobbra", "turnView", 1);
@@ -231,6 +241,9 @@ export function setupTouch() {
   };
   acts.addEventListener("pointerdown", (e) => e.button === 0 && run(e));
   acts.addEventListener("click", (e) => e.detail === 0 && run(e)); // billentyűzet
+  // GTA 7: a munka a gomb elengedéséig tart
+  for (const type of ["pointerup", "pointercancel", "blur"])
+    window.addEventListener(type, () => G.heist && (G.heist.held = false));
   // hosszú nyomásra ne nyíljon helyi menü, és ne induljon natív húzás
   for (const type of ["contextmenu", "dragstart"])
     document.addEventListener(
@@ -274,6 +287,10 @@ export function renderTouch() {
       tip: !!G.g.ticket || !!G.shortage,
       won: !!G.g.won,
       planning: !!G.draftOn,
+      heist: G.heist && {
+        work: heistTask()?.time ? heistTask().label : null,
+        crouch: G.heist.crouch,
+      },
     }),
     html = list
       .map((b) =>

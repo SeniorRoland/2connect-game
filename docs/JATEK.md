@@ -258,6 +258,35 @@ Egyik javítás sem kér anyagot. A keresést a pontok kezelése (E) segíti: mi
 
 A J tipp két pont közé szűkíti a hiba helyét. A jegy akkor zárul le, amikor minden ház újra kap jelet. Az idő csak a játékban töltött időt méri (nyitott panel és térkép alatt áll), határidő nincs. A pálya eredménye és XP-je nem változik; az O menü a megoldott jegyek számát és a legjobb időt mutatja. A nyitott jegy és a számláló a mentés része, a kész pálya a kezdőképernyőről is folytatható.
 
+## GTA 7: Grincs Titkos Akciója
+
+Kész pályán (minden ház él, nincs nyitott hibajegy) a győzelmi panelről vagy az O menüből indítható külön játékmód. A Grincset irányítod: minél gyorsabban, lehetőleg észrevétlenül lebontod a megépített hálózatot, és mindent a zöld Grincs-autóba gyűjtesz. A bontás a pálya másolatán folyik: a megépített hálózat, a mentés, az XP és a korábbi eredmények nem változnak. A félbehagyott akció nem folytatható; kilépés vagy újratöltés után az eredeti pálya vár.
+
+**Sorrend.** A házaktól haladsz befelé. Egy kábelnél előbb mindkét végén bontod a kötéseit, aztán viheted a kábelt. Az a kábel nem bontható, amelynek a túlsó végéről még megy tovább másik. A dobozok (az osztóikkal együtt) az összes kábel után jönnek; a ház doboza a bekötőkábellel együtt jön le. Ahol éppen van munka, ott a pont felirata zöld, a radaron zöld négyzet jelzi.
+
+**Munka.** Az E-t (telefonon a munka gombját) nyomva kell tartani, és közben állni. A kötésbontás 1 másodperc, plusz kötésenként 0,15; a kábel 2, a doboz 3, az autóba pakolás 1 másodperc. A zsákba 3 tárgy fér, a Grincs-autó hátuljánál ürül.
+
+**Rendőrök.** A gyalogos rendőr 22 méterről, 100 fokos szögben lát, a járőrautó 27 méterről, 70 fokosban. Épület, bódé, támfal és a parkoló Grincs-autó takar. Guggolva (C) feleakkora távolságból vesznek észre. A csillagok alatti jelző közelről 0,6, messziről 1,5 másodperc alatt telik meg. A kutya futásra 14, sétára 6, guggolásra 3 méterről ugat; az 55 méteren belüli rendőrök odamennek, de csillag ettől még nem jár.
+
+**Körözés.** Minden új észlelés eggyel több csillag, legfeljebb öt. A kék kör közepe az a hely, ahol utoljára láttak; a radaron és a térképen is látszik. A körözés csak a körön kívül cseng le, és csak addig, amíg senki sem lát.
+
+| Csillag | A kör sugara | Lecsengés | Gyalogos rendőr | Járőrautó |
+|---|---|---|---|---|
+| 0 | – | – | 2 | 1 |
+| 1 | 40 m | 10 s | 2 | 1 |
+| 2 | 55 m | 20 s | 3 | 2 |
+| 3 | 70 m | 35 s | 4 | 2 |
+| 4 | 85 m | 50 s | 5 | 3 |
+| 5 | 100 m | 70 s | 6 | 3 |
+
+A régi, kisebb településeken a kör arányosan kisebb. A Grincs futva 6 m/s-mal megy, a gyalogos rendőr 4,4-del, a járőrautó 6,6-del, de az csak az úton jár.
+
+**Elkapás.** Egy perc büntetés, és az autódnál kezdesz újra. A zsák tartalma ott marad, ahol elkaptak (piros pont), és felvehető. A harmadik elkapás az akció vége.
+
+**Győzelem.** Minden tárgy az autóban van, és nincs körözés. Az idő a büntetéssel együtt számít; nehézségenként a tíz legjobb marad meg, a többi eredménytől külön.
+
+**Kezelés.** W A S D és Shift, E nyomva: munka, C: guggolás, F: be- és kiszállás, V, M, H, N, U, K a szokásos, O: szünet és feladás. Telefonon a bal kar (a peremén futás), a munka és a guggolás gombja. A térképnél és a paneleknél áll az idő.
+
 ## Grafika
 
 A felület betűje a testvérprojektből (Petike a parkban) átvett kézírásos Patrick Hand (OFL-1.1), a játékkal együtt, helyben kiszolgálva. A böngészőfül ikonja egy két ágra bomló optikai szál (osztó).

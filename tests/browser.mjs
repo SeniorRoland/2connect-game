@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
 import { touchRun } from "./touch-run.mjs";
+import { heistRun } from "./gta7-run.mjs";
 import { WALK_SPEED } from "../src/movement.js";
 
 const close = (a, b, eps = 1e-6) =>
@@ -4734,6 +4735,8 @@ try {
   }
   console.log("Osztókimenetek sorban OK");
   await touchRun(browser, server.url);
+  await heistRun(browser, server.url);
+  console.log("GTA 7 OK");
   // telepíthetőség: érvényes manifest, és hálózat nélkül is elindul
   {
     const context = await launched.newContext(),

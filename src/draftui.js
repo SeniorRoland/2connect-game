@@ -180,7 +180,7 @@ export function setupDraft(listen) {
 // Képkockánként; a térkép bezárása a tervező módot is befejezi.
 export function renderDraft() {
   if (!box) return;
-  const visible = G.view == "map" && ui.hidden && !G.dezso;
+  const visible = G.view == "map" && ui.hidden && !G.dezso && !G.heist;
   if (G.view != "map" && G.draftOn) {
     G.draftOn = false;
     G.draftFrom = null;

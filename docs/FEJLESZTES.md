@@ -28,6 +28,8 @@ A kezdőképernyő feliratait, képválasztását és gombjait a tests/start.tes
 
 Az érintéses módot a tests/touch.test.mjs (karok, gomblista, szövegek, telepítés és elforgatás döntései) és a tests/touch-run.mjs ellenőrzi; az utóbbit a böngészőteszt futtatja: telefonméretű lapon, valódi többujjas érintéssel végigjárja a karokat, a gyorsmenüt, a raktért, az autót, a térképet és a tálcát. A böngészőteszt azt is megnézi, hogy a kiadott játék hálózat nélkül elindul-e. A dist/sw.js fájlt a tools/pwa/plugin.mjs készíti a buildkor; a fejlesztői szerveren nincs service worker. A manifestbe ne kerüljön `orientation` és `display: fullscreen`: Androidon ezzel a telepített alkalmazás nem indult el (a petike-a-parkban projektben is); a fekvő zárolást az indítógomb kéri. Az alkalmazásikonokat a `node tools/pwa/icons.mjs` rajzolja a favicon.svg-ből.
 
+A GTA 7 szabályait a tests/gta7.test.mjs ellenőrzi elfogadott és elutasított esetekkel: bontási sorrend mindhárom nehézségen, látás, észlelés, körözés, útkeresés, munka, zsák, elkapás, eredmények, valamint hogy a pálya, a mentés és az eredmények érintetlenek (régi mentéssel is). A tests/gta7-run.mjs asztali és telefonos lapon végigjátssza a módot; a böngészőteszt hívja, de kész dist/ mappán önállóan is fut: `node tests/gta7-run.mjs`.
+
 ## Kézi kiadási ellenőrzés
 
 | Próba                                                                                                   | Várt eredmény                                                                                                                                                                    |
@@ -66,6 +68,7 @@ Az érintéses módot a tests/touch.test.mjs (karok, gomblista, szövegek, telep
 | Kezdőképernyő (O → Új játék…), majd Könnyű, végigépítés                                                 | A fejlécben „Könnyű”; az utolsó ház bekötésekor egyszer a győzelmi panel, a költség százalékban                                                                                  |
 | Győzelmi panel: Referenciaterv a térképen, R kétszer                                                    | Szaggatott, típusszínű tervréteg a saját kábelek mellett; R ki- és bekapcsolja                                                                                                   |
 | Kevés anyag (például elhasznált 1×1 kábelek), J                                                         | „Kevés az anyag – Tipp (J)” a fejlécben; a tipp anyagmérleget ad, pontot nem nevez meg; bontás után a jelzés eltűnhet                                                            |
+| Kész pálya, O → Grincs Titkos Akciója; bontás, pakolás, majd rendőr elé állás | Zöld feliratok ott, ahol munka van; észleléskor csillag és kék kör; a körből kiérve lecseng; feladás után a megépített pálya változatlan |
 | Régi mentés betöltése                                                                                   | A régi, sík település jelenik meg változatlanul                                                                                                                                  |
 | Legalább két külön doboz D1 osztóval                                                                    | Az egyik ág hibája nem táplálhatja a másikat. Regressziós teszt védi                                                                                                             |
 

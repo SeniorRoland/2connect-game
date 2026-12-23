@@ -201,6 +201,88 @@ export async function setupCharacters() {
   }
 }
 
+// GTA 7 (gta7.js): a Grincs és a rendőrök modellje; csak a mód indításakor
+// töltődik le. Hibánál a gta7ui.js kockás figurái rajzolódnak.
+const COPS = 6;
+G.heistFigures = null;
+G.heistFiguresFailed = false;
+let heistLoading = null;
+export const loadHeistFigures = () =>
+  (heistLoading ??= (async () => {
+    try {
+      const loader = new GLTFLoader(),
+        [grinch, cop] = await Promise.all(
+          ["grincs", "rendor"].map((n) =>
+            fetch(import.meta.env.BASE_URL + "models/" + n + ".glb").then(
+              (r) => {
+                if (!r.ok) throw Error(n + ": " + r.status);
+                return r.arrayBuffer();
+              },
+            ),
+          ),
+        ),
+        rigs = await Promise.all(
+          [grinch, ...Array(COPS).fill(cop)].map((d) =>
+            loader.parseAsync(d.slice(0), ""),
+          ),
+        ).then((list) =>
+          list.map((g) => {
+            const r = rigFromSkinned(g),
+              holder = new THREE.Group();
+            holder.add(r.root);
+            holder.visible = false;
+            world3.add(holder);
+            return r;
+          }),
+        );
+      G.heistFigures = {
+        grinch: rigs[0],
+        cops: rigs.slice(1),
+        state: { amt: 0, phase: 0, crouch: 0 },
+      };
+    } catch (e) {
+      G.heistFiguresFailed = true;
+      heistLoading = null;
+      console.warn("A GTA 7 figurái nem töltődtek be, kockásak lesznek.", e);
+    }
+  })());
+function updateHeistFigures(dt) {
+  const F = G.heistFigures,
+    h = G.heist;
+  if (!F) return;
+  const holder = F.grinch.root.parent,
+    s = F.state;
+  holder.visible = !!h && G.mode == 2 && !G.ride;
+  if (holder.visible) {
+    placeFigure(
+      holder,
+      G.me.x,
+      G.me.y,
+      G.facing ?? G.angle,
+      groundH(G.me.x, G.me.y),
+    );
+    // guggolva lépked is; munka közben is lehajol
+    s.crouch = damp(
+      s.crouch,
+      h.work ? 1 : h.crouch ? (G.walkSpeed > 0.05 ? 0.55 : 0.9) : 0,
+      8,
+      dt,
+    );
+    pose(F.grinch, s, dt, G.walkSpeed, s.crouch);
+  }
+  F.cops.forEach((r, i) => {
+    const o = h?.cops[i],
+      at = r.root.parent;
+    at.visible = !!o && (!isNewTown() || near(o.x, o.y, 0.8, FIGURE_FAR));
+    if (!at.visible) return;
+    let m = motion.get(o);
+    if (!m) motion.set(o, (m = { heading: o.a, amt: 0, phase: i }));
+    m.heading = turnToward(m.heading, o.a, dt, 9);
+    placeFigure(at, o.x, o.y, m.heading, groundH(o.x, o.y));
+    pose(r, m, dt, worldRuns() ? o.v : 0);
+  });
+}
+
 // séta (amt: 0…1, phase: lépésfázis), állás közben enyhe karlengés
 // sit: az ülőlap magassága a modell egységeiben (vagy false); straight: kinyújtott láb
 // extra: { bike, unit, arms } – pedálfázis, a modell mérete a világban, és a
@@ -235,10 +317,11 @@ function pose(
 }
 
 export function updateCharacters(dt) {
+  updateHeistFigures(dt);
   const F = G.figures;
   if (!F) return;
   const worker = F.worker.root.parent;
-  worker.visible = G.mode == 2 && !G.ride;
+  worker.visible = G.mode == 2 && !G.ride && !G.heist;
   if (worker.visible) {
     placeFigure(
       worker,

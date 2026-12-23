@@ -58,6 +58,9 @@ export const TOUCH_ICON = {
   tip: svg(
     '<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.5.4-.5 1-.5 1H9s0-.6-.5-1z"/>',
   ),
+  crouch: svg(
+    '<circle cx="14" cy="5" r="2.2"/><path d="M13 9l-4 4 5 2-1 5M9 13l-3 1M4 21h16"/>',
+  ),
   left: svg('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>'),
   right: svg('<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>'),
   plan: svg('<path d="M4 18l5-9 5 5 6-9" stroke-dasharray="3 3"/>'),
@@ -73,6 +76,7 @@ const BY_KEY = {
   F: "car",
   I: "bag",
   J: "tip",
+  C: "crouch",
 };
 export function controlIcon(label, touch = G.touch) {
   const icon = touch && (BY_KEY[label] || (/^\d$/.test(label) ? "ring" : null));
