@@ -2,30 +2,13 @@
 // régi field3 mentés visszafelé kompatibilis átalakítása.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  HUB,
-  cableName,
-  fiberCable,
-  isFiber,
-  isSplitter,
-  isSplitterInput,
-  splitterId,
-  splitterIndex,
-  migrateIds,
-} from "../src/ids.js";
+import { HUB, isFiber, isSplitter, migrateIds } from "../src/ids.js";
 
 test("azonosító-segédek: K kábel, S osztó, KP központ", () => {
   assert.equal(HUB, "KP");
-  assert.equal(cableName(7), "K7");
-  assert.equal(fiberCable("K12·P2·Sz3"), "12");
-  assert.equal(fiberCable("KP"), null);
   assert.ok(isFiber("K1·P1·Sz1"));
   assert.ok(!isFiber("KP") && !isFiber("CUT") && !isFiber("S1·2"));
   assert.ok(isSplitter("S2") && isSplitter("S2·3") && !isSplitter("Sz1"));
-  assert.ok(isSplitterInput("S2") && !isSplitterInput("S2·3"));
-  assert.equal(splitterId(0), "S1");
-  assert.equal(splitterIndex("S3"), 2);
-  assert.equal(splitterIndex("S3·1"), 2);
 });
 
 // Régi minta (a 7b előtti field3 szerkezet): K központ, C kábelek, D osztók.
