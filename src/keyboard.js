@@ -30,7 +30,7 @@ import {
   releaseE,
   releaseRadial,
 } from "./radial.js";
-import { heistRide, toggleCrouch } from "./gta7.js";
+import { heistRide, toggleCrouch, toggleTree } from "./gta7.js";
 import { exitPoint } from "./exit.js";
 export { exitPoint } from "./exit.js";
 
@@ -155,6 +155,7 @@ function onKeyDown(e) {
   // GTA 7: az E nyomva tartva dolgozik (gta7.js), az építés billentyűi alszanak
   if (G.heist) {
     if (k == "c") toggleCrouch();
+    if (k == "g") toggleTree();
     if (k == "f") boardVan();
     if (k == "h") toggleHelp();
     if (k == "k") toggleFullscreen();

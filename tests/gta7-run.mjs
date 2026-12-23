@@ -155,6 +155,31 @@ async function desktop(browser, url) {
   await page.keyboard.press("f");
   assert.equal(await run(page, "return G.ride"), false);
 
+  // karácsonyfa-alak: a rendőr elől rejt, bontani közben nem lehet
+  const WATCH = `
+    const c = G.heist.cops[0];
+    Object.assign(c, { x: G.me.x + 1.5, y: G.me.y, a: Math.PI, path: [], pause: 99, look: 0 });`;
+  await run(page, `${CALM} G.me = { x: -5.2, y: 0.6 };`);
+  await page.waitForTimeout(1200); // a kamera utoléri
+  await page.keyboard.press("g");
+  await until(page, "G.heist.tree.on && G.heist.tree.hid");
+  await run(page, WATCH);
+  await page.waitForTimeout(1500);
+  await shot("izo-fa");
+  assert.deepEqual(
+    await run(page, "return [G.heist.wanted.spotted, G.heist.tree.hid]"),
+    [0, true],
+  );
+  await page.keyboard.press("v");
+  await page.waitForTimeout(700);
+  await shot("fps-fa");
+  await page.keyboard.press("v");
+  await until(page, "G.mode == 2");
+  await run(page, CALM);
+  await page.keyboard.press("g");
+  assert.equal(await run(page, "return G.heist.tree.on"), false);
+  assert.ok(await run(page, "return G.heist.tree.left < 0.9"));
+
   // futás valódi billentyűkkel: a járőrautónál (1,2 egység/s) is gyorsabb
   await run(page, `${CALM} G.me = { x: -4, y: 7.6 }; G.camTurn = 0;`);
   await page.keyboard.down("Shift");
@@ -315,6 +340,16 @@ async function phone(browser, url) {
   await page.tap('#touch-acts [data-id="crouch"]');
   assert.equal(await run(page, "return G.heist.crouch"), true);
   await page.tap('#touch-acts [data-id="crouch"]');
+  await page.tap('#touch-acts [data-id="tree"]');
+  await until(page, "G.heist.tree.on && G.heist.tree.left < 0.95");
+  assert.equal(
+    await page.locator('#touch-acts [data-id="crouch"]').count(),
+    0,
+    "fa alakban nincs guggolás",
+  );
+  await shot("fa");
+  await page.tap('#touch-acts [data-id="tree"]');
+  assert.equal(await run(page, "return G.heist.tree.on"), false);
   await run(
     page,
     `const c = G.heist.cops[0]; G.me = { x: -5.2, y: 0.6 };

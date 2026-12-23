@@ -7,7 +7,7 @@ import { formatTime } from "./start.js";
 import { LEVELS, mapHalf, roadHalf, roads } from "./town.js";
 import { groundH } from "./terrain.js";
 import { modelAt } from "./scenery.js";
-import { cube, near, tag } from "./renderer.js";
+import { cube, near, rod, tag } from "./renderer.js";
 import { itemsLeft, nodeTask } from "./dismantle.js";
 import {
   canHeist,
@@ -21,7 +21,8 @@ import {
   stopHeist,
   zoneEdge,
 } from "./gta7.js";
-import { MAX_STARS, STARS } from "./wanted.js";
+import { LOST_AFTER, MAX_STARS, STARS } from "./wanted.js";
+import { TREE } from "./disguise.js";
 
 export const HEIST_NAME = "GTMR – GTA 7",
   HEIST_FULL = "Grincs Titkos Akciója";
@@ -153,7 +154,8 @@ export function heistFoot({ nearVan, locked }) {
   const task = heistTask();
   if (G.mode == 1 && !locked) out.push(["Kattintás", "Egér rögzítése"]);
   if (task?.time) out.push(["E nyomva", task.label]);
-  out.push(["C", h.crouch ? "Felállás" : "Guggolás"]);
+  if (!h.tree.on) out.push(["C", h.crouch ? "Felállás" : "Guggolás"]);
+  out.push(["G", h.tree.on ? "Visszaváltozás" : "Karácsonyfa-alak"]);
   if (nearVan) out.push(["F", "Beszállás"]);
   return out;
 }
@@ -217,6 +219,72 @@ export function wantedText(h, p) {
   return m > 0
     ? `Még ${Math.ceil(m)} m a kék kör széléig`
     : `Biztonságban · lecseng: ${Math.ceil(w.cool)} s`;
+}
+// Beválik-e most a fa alak.
+export const treeText = (h) =>
+  !h.tree.on
+    ? ""
+    : h.tree.hid
+      ? "Karácsonyfának néznek"
+      : h.wanted.notice > 0 || (h.wanted.stars && h.wanted.lost < LOST_AFTER)
+        ? "Látnak: a fa most nem segít"
+        : "Állj mozdulatlanul!";
+// Az erő sávja a billentyűjével (érintéssel a gomb alján van, touch.js).
+function treeBar(x, y, h) {
+  c.fillStyle = "#102338d9";
+  c.beginPath();
+  c.roundRect(x, y, 150, 30, 10);
+  c.fill();
+  c.strokeStyle = h.tree.on ? "#8fd14f" : "#ffffff66";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.roundRect(x + 6, y + 5, 20, 20, 5);
+  c.stroke();
+  c.fillStyle = "white";
+  c.fillText("G", x + 16, y + 20);
+  c.textAlign = "left";
+  c.font = "bold 12px system-ui";
+  c.fillText(h.tree.on ? "Karácsonyfa vagy" : "Karácsonyfa", x + 33, y + 13);
+  c.textAlign = "center";
+  c.font = "bold 14px system-ui";
+  bar(
+    x + 88,
+    y + 18,
+    110,
+    7,
+    h.tree.left,
+    h.tree.left < TREE.min ? "#e0242f" : "#8fd14f",
+  );
+}
+// FPS-ben a saját ágai lógnak be két oldalról.
+function twigs() {
+  const size = Math.min(G.W, G.H) * 0.2;
+  c.lineCap = "round";
+  for (const side of [-1, 1])
+    for (let i = 0; i < 3; i++) {
+      const x0 = side < 0 ? 0 : G.W,
+        y0 = G.H * (0.42 + i * 0.12),
+        len = size * (1 - i * 0.18),
+        at = (t) => [x0 - side * len * t, y0 + len * 0.45 * t * t];
+      c.strokeStyle = "#6b4a2a";
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(...at(0));
+      c.lineTo(...at(0.5));
+      c.lineTo(...at(1));
+      c.stroke();
+      c.lineWidth = 2.5;
+      for (let k = 2; k < 14; k++) {
+        if ((k * 7 + i) % 4 == 0) continue; // kopasz foltok
+        const [x, y] = at(k / 13);
+        c.strokeStyle = (k + i) % 3 ? "#7d8f3a" : "#a08a3c";
+        c.beginPath();
+        c.moveTo(x + side * 5, y - 15);
+        c.lineTo(x, y);
+        c.lineTo(x + side * 6, y + 14);
+        c.stroke();
+      }
+    }
 }
 // A zóna, a rendőrök és a zsákmány rajza; a térkép és a radar közös része.
 function marks(X, Y, s, dot) {
@@ -321,6 +389,7 @@ export function drawHeistHud(time) {
   c.save();
   c.font = "bold 14px system-ui";
   c.textAlign = "center";
+  if (h.tree.on && G.mode == 1) twigs();
   // üldözéskor villogó kék szegély
   if (w.stars && w.lost < 2) {
     c.strokeStyle = Math.floor(time / 260) % 2 ? "#2f6dffaa" : "#e0242faa";
@@ -340,15 +409,17 @@ export function drawHeistHud(time) {
     );
   else if (w.stars && w.lost >= 1)
     bar(mid, top + 25, 130, 8, w.cool / STARS[w.stars].cool, POLICE);
-  const text = wantedText(h, p);
-  if (text) {
+  const texts = [wantedText(h, p), treeText(h)].filter(Boolean);
+  texts.forEach((text, i) => {
     // rövid üzenet (say) alatt, hogy ne takarják egymást
     const msg = document.querySelector("#toast")?.getBoundingClientRect(),
-      y = top + 48;
-    label(text, mid, msg?.height && msg.top < y + 8 ? msg.bottom + 20 : y);
-  }
+      y = top + 48,
+      first = msg?.height && msg.top < y + 8 ? msg.bottom + 20 : y;
+    label(text, mid, first + i * 25);
+  });
   const size = small ? 92 : 150;
   radar(head.left, head.bottom + 8, size);
+  if (!G.touch && !G.ride) treeBar(head.left, head.bottom + size + 16, h);
   if (h.work) {
     const y = G.H / 2 + (small ? 34 : 60);
     label(h.work.label, mid, y);
@@ -380,11 +451,74 @@ const GRINCH = {
     hat: 0xc4202c,
   },
   COP = { legs: 0x18233f, body: 0x24386b, skin: 0xe5ab82, hat: 0x18233f };
+// A Grincs fa alakban: görbe törzs, ritka, lelógó, félig kopasz ágak, egyetlen
+// árva gömb és lekonyult csúcs. Járás közben billeg.
+function sadTree(p, t) {
+  const moving = G.walkSpeed > 0.05,
+    sway = moving ? 0.03 * sin(t * 14) : 0,
+    ground = groundH(p.x, p.y) + (moving ? 0.012 * Math.abs(sin(t * 14)) : 0),
+    at = (u, v, z) => ({
+      x: p.x + u + sway * z * 2,
+      y: p.y + v,
+      h: ground + z,
+    }),
+    trunk = [
+      at(0, 0, 0),
+      at(0.012, 0.005, 0.14),
+      at(-0.014, -0.006, 0.29),
+      at(0.012, 0, 0.4),
+      at(0.05, 0.01, 0.425), // lekonyult csúcs
+    ],
+    greens = [0x6f8f35, 0x5d7d33, 0x8a9140],
+    dry = 0x9a7a3c;
+  for (let i = 1; i < trunk.length; i++)
+    rod(trunk[i - 1], trunk[i], 0x6b4a2a, 0.013 - i * 0.002);
+  G.lift = ground;
+  for (let i = 0; i < 15; i++) {
+    const k = i / 15,
+      z = 0.1 + k * 0.28,
+      a = i * 2.4,
+      len = 0.15 * (1 - k * 0.75) * (i % 4 == 1 ? 0.55 : 1),
+      tip = z - len * 0.35,
+      end = at(len * cos(a), len * sin(a), tip);
+    rod(at(0, 0, z), end, 0x7a5530, 0.005);
+    if (i % 5 == 3) continue; // kopasz ág
+    for (const f of [0.45, 0.72, 1]) {
+      const q = at(len * f * cos(a), len * f * sin(a), 0);
+      cube(
+        q.x,
+        q.y,
+        z + (tip - z) * f - 0.02,
+        0.024 - f * 0.008,
+        0.017,
+        0.034,
+        (i + f * 10) % 4 < 1 ? dry : greens[i % 3],
+        a,
+      );
+    }
+    if (i == 5) cube(end.x, end.y, tip - 0.045, 0.014, 0.014, 0.028, 0xd0202c);
+  }
+  // lehullott tűlevelek
+  if (!moving)
+    for (let i = 0; i < 9; i++)
+      cube(
+        p.x + 0.15 * cos(i * 1.9) * (0.5 + (i % 3) / 4),
+        p.y + 0.15 * sin(i * 1.9) * (0.5 + (i % 3) / 4),
+        0.001,
+        0.009,
+        0.003,
+        0.003,
+        i % 2 ? dry : greens[1],
+        i,
+      );
+  G.lift = 0;
+}
 export function drawHeist(t) {
   const h = G.heist;
   if (!h) return;
+  if (h.tree.on && G.mode != 1) sadTree(G.me, t);
   if (G.heistFiguresFailed) {
-    if (!G.ride && G.mode != 1)
+    if (!G.ride && G.mode != 1 && !h.tree.on)
       cubeFigure(
         { ...G.me, crouch: h.crouch },
         G.facing ?? G.angle,

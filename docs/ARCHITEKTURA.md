@@ -80,6 +80,7 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 | police.js | GTA 7: a gyalogos rendőrök és a járőrautók mozgása; a kocsik a `G.traffic` végén, `patrol` jellel |
 | gta7.js | GTA 7: indítás, kilépés, munka, zsák, elkapás, győzelem, eredmények; állapot: `G.heist` |
 | gta7ui.js | GTA 7: panelek, HUD, radar, a térkép kék köre, jelenetbeli jelek |
+| disguise.js | GTA 7: a karácsonyfa-alak szabályai (erő, mikor rejt); állapot: `G.heist.tree` |
 | gta7look.js | GTA 7: a furgon zöld fényezése és felirata |
 | exit.js | kiszállási hely a furgonból |
 | pointer.js               | capture, release, fallback, guide, clickIntent (bal kattintás: akció vagy rögzítés) és egérmozgás                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -149,7 +150,7 @@ A capture közvetlen felhasználói eseményben kéri a Pointer Lockot. A Chrome
 
 A mód alatt a `G.heist` nem null. A `startHeist` elmenti az eredeti állást, a `G.g`-t, a helyzetet és a kezet a `G.heist.home`-ba teszi, majd a `G.g` helyére a pálya `structuredClone` másolatát állítja. Amíg a mód tart, a `save()` nem ír a tárhelyre, a `saveData()` pedig (a fájlba mentésnél is) az eredetit adja. A `stopHeist` az eredeti objektumokat teszi vissza. Ezért a mód állapota nem mentett, és a field3 szerkezete nem változott. Az eredmények külön kulcsban (`2connect.gta7`) vannak.
 
-A `stepHeist` a loop.js-ből, képkockánként fut, de csak `play` nézetben, zárt panelnél. A szabályok a dismantle.js-ben és a wanted.js-ben vannak, DOM nélkül tesztelhetők. A Grincs és a rendőrök modellje (`public/models/grincs.glb`, `rendor.glb`) az első indításkor töltődik; hibánál kockás figurák rajzolódnak. A mód elzárja az építés billentyűit, a gyorsmenüt és a rejtett kódokat.
+A `stepHeist` a loop.js-ből, képkockánként fut, de csak `play` nézetben, zárt panelnél. A szabályok a dismantle.js-ben, a wanted.js-ben és a disguise.js-ben vannak, DOM nélkül tesztelhetők. A Grincs és a rendőrök modellje (`public/models/grincs.glb`, `rendor.glb`) az első indításkor töltődik; hibánál kockás figurák rajzolódnak. A mód elzárja az építés billentyűit, a gyorsmenüt és a rejtett kódokat.
 
 ## Mentési szerződés
 

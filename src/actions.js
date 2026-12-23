@@ -82,7 +82,7 @@ import {
   pickSave,
 } from "./savefile.js";
 import { toggleFullscreen } from "./fullscreen.js";
-import { toggleCrouch } from "./gta7.js";
+import { toggleCrouch, toggleTree } from "./gta7.js";
 import { beginHeist, heistOffer, quitHeist } from "./gta7ui.js";
 
 export const actions = {
@@ -219,6 +219,7 @@ export const actions = {
   startHeist: beginHeist,
   quitHeist,
   toggleCrouch,
+  toggleTree,
   // nyomva tartott gomb: a felengedést a touch.js figyeli
   holdWork: () => G.heist && (G.heist.held = true),
 };

@@ -99,6 +99,7 @@ import { setupIntro } from "./intro.js";
 import { setupDezso } from "./dezso.js";
 import * as aimModule from "./aim.js";
 import * as dismantleModule from "./dismantle.js";
+import * as disguiseModule from "./disguise.js";
 import * as wantedModule from "./wanted.js";
 import * as navModule from "./nav.js";
 import * as policeModule from "./police.js";
@@ -235,6 +236,7 @@ window.__game = Object.assign(
   installModule,
   aimModule,
   dismantleModule,
+  disguiseModule,
   wantedModule,
   navModule,
   policeModule,
