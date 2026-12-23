@@ -66,7 +66,7 @@ export function heistOffer() {
 }
 export function beginHeist() {
   if (startHeist())
-    say("Indulj a zöld feliratú pontokhoz: ott van most munka.");
+    say("Indulj a lila feliratú pontokhoz: ott van most munka.");
 }
 export function heistMenu() {
   const h = G.heist;
@@ -157,11 +157,12 @@ export function heistFoot({ nearVan, locked }) {
   if (nearVan) out.push(["F", "Beszállás"]);
   return out;
 }
-// A pont színe a feliraton és a térképen: zöld, ahol most van munka.
+// A pont színe a feliraton és a térképen: ami még áll, zöld (mint a kész
+// pályán), ahol most van munka, lila (mint az első lépések célpontja).
 export const HEIST_COLOR = {
-  now: "#1e7a2e",
-  later: "#5b6470",
-  done: "#9aa0a6",
+  now: "#a021b8",
+  later: "#04785d",
+  done: "#8b9097",
 };
 export function heistColor(n) {
   if (nodeTask(G.g, n).kind) return HEIST_COLOR.now;

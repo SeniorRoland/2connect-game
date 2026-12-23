@@ -155,6 +155,14 @@ async function desktop(browser, url) {
   await page.keyboard.press("f");
   assert.equal(await run(page, "return G.ride"), false);
 
+  // futás valódi billentyűkkel: a járőrautónál (1,2 egység/s) is gyorsabb
+  await run(page, `${CALM} G.me = { x: -4, y: 7.6 }; G.camTurn = 0;`);
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("d");
+  await until(page, "G.walkSpeed > 2");
+  await page.keyboard.up("d");
+  await page.keyboard.up("Shift");
+
   // észlelés: rendőr áll előtte
   const COP = `
     const c = G.heist.cops[0];

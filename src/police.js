@@ -9,7 +9,7 @@ import { walkable } from "./nav.js";
 import { STARS, units } from "./wanted.js";
 import { CAR } from "./ambient.js";
 
-// Sebességek (egység/s): a Grincs futása 1,09 (6 m/s), autója 1,35.
+// Sebességek (egység/s): a Grincs futása 2,18 (12 m/s), autója 2,36.
 export const PACE = {
   patrol: 0.24,
   check: 0.55,

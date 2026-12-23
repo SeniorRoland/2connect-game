@@ -80,7 +80,7 @@ function heistKeys(s) {
       ]
     : [
         ["W A S D", iso ? "mozgás a képernyő irányában" : "mozgás"],
-        ["Shift", "futás: gyorsabb vagy a rendőröknél, de a kutyák meghallják"],
+        ["Shift", "futás: sokkal gyorsabb vagy a rendőröknél, de a kutyák meghallják"],
         ["E nyomva", "bontás, pakolás az autóba, zsákmány felvétele"],
         ["C", "guggolás: feleakkora távolságból látnak"],
         ...(s.nearVan ? [["F", "beszállás"]] : []),

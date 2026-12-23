@@ -40,7 +40,7 @@ import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
 import { guide, playingFPS, release } from "./pointer.js";
-import { heistPace, stepHeist } from "./gta7.js";
+import { heistPace, SPEED, stepHeist } from "./gta7.js";
 import { drawHeistHud, heistFoot, heistHeader } from "./gta7ui.js";
 import { fullscreenSupported } from "./fullscreen.js";
 
@@ -227,7 +227,14 @@ export function frame(time) {
   if (G.view == "play") {
     let { forward, side } = input;
     if (G.ride) {
-      let motion = vehicleStep(G.vehicleSpeed, G.wheelTurn, forward, side, dt);
+      let motion = vehicleStep(
+        G.vehicleSpeed,
+        G.wheelTurn,
+        forward,
+        side,
+        dt,
+        G.heist ? SPEED.van : undefined,
+      );
       G.vehicleSpeed = motion.speed;
       G.wheelTurn = motion.steer;
       G.angle += motion.turn;

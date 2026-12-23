@@ -262,7 +262,7 @@ A J tipp két pont közé szűkíti a hiba helyét. A jegy akkor zárul le, amik
 
 Kész pályán (minden ház él, nincs nyitott hibajegy) a győzelmi panelről vagy az O menüből indítható külön játékmód. A Grincset irányítod: minél gyorsabban, lehetőleg észrevétlenül lebontod a megépített hálózatot, és mindent a zöld Grincs-autóba gyűjtesz. A bontás a pálya másolatán folyik: a megépített hálózat, a mentés, az XP és a korábbi eredmények nem változnak. A félbehagyott akció nem folytatható; kilépés vagy újratöltés után az eredeti pálya vár.
 
-**Sorrend.** A házaktól haladsz befelé. Egy kábelnél előbb mindkét végén bontod a kötéseit, aztán viheted a kábelt. Az a kábel nem bontható, amelynek a túlsó végéről még megy tovább másik. A dobozok (az osztóikkal együtt) az összes kábel után jönnek; a ház doboza a bekötőkábellel együtt jön le. Ahol éppen van munka, ott a pont felirata zöld, a radaron zöld négyzet jelzi.
+**Sorrend.** A házaktól haladsz befelé. Egy kábelnél előbb mindkét végén bontod a kötéseit, aztán viheted a kábelt. Az a kábel nem bontható, amelynek a túlsó végéről még megy tovább másik. A dobozok (az osztóikkal együtt) az összes kábel után jönnek; a ház doboza a bekötőkábellel együtt jön le. Ami még áll, zöld, a leszerelt pont szürke. Ahol éppen van munka, ott a pont felirata és a kábel lila; a radaron lila négyzet jelzi.
 
 **Munka.** Az E-t (telefonon a munka gombját) nyomva kell tartani, és közben állni. A kötésbontás 1 másodperc, plusz kötésenként 0,15; a kábel 2, a doboz 3, az autóba pakolás 1 másodperc. A zsákba 3 tárgy fér, a Grincs-autó hátuljánál ürül.
 
@@ -279,7 +279,7 @@ Kész pályán (minden ház él, nincs nyitott hibajegy) a győzelmi panelről v
 | 4 | 85 m | 50 s | 5 | 3 |
 | 5 | 100 m | 70 s | 6 | 3 |
 
-A régi, kisebb településeken a kör arányosan kisebb. A Grincs futva 6 m/s-mal megy, a gyalogos rendőr 4,4-del, a járőrautó 6,6-del, de az csak az úton jár.
+A régi, kisebb településeken a kör arányosan kisebb. A Grincs futva 12, sétálva 3,5, guggolva 2 m/s-mal megy, az autója 13-mal. A gyalogos rendőr 4,4, a járőrautó 6,6 m/s-mal üldöz, és az utóbbi csak az úton jár.
 
 **Elkapás.** Egy perc büntetés, és az autódnál kezdesz újra. A zsák tartalma ott marad, ahol elkaptak (piros pont), és felvehető. A harmadik elkapás az akció vége.
 

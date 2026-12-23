@@ -31,7 +31,14 @@ import {
 export const SACK = 3, // ennyi tárgy fér a zsákba
   LIVES = 3, // ennyiszer kaphatják el
   PENALTY = 60000, // elkapásonként (ms)
-  SPEED = { walk: 0.4, run: units(6), crouch: 0.22 },
+  // a futás majdnem kétszer olyan gyors, mint a járőrautó: üldözésből is
+  // ki lehet szökni; az autója még ennél is gyorsabb
+  SPEED = {
+    walk: units(3.5),
+    run: units(12),
+    crouch: units(2),
+    van: units(13),
+  },
   CATCH = { cop: 0.24, car: 0.5, van: 0.62, time: 0.35 };
 export const RESULTS_KEY = "2connect.gta7",
   MAX_RESULTS = 10;

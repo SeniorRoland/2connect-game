@@ -120,10 +120,18 @@ export function mapLegend(
 // GTA 7: a bontás és a körözés jelei.
 export const heistLegend = () => [
   { swatch: "label", color: HEIST_COLOR.now, text: "itt most van munka" },
-  { swatch: "label", color: HEIST_COLOR.later, text: "később jön sorra" },
-  { swatch: "label", color: HEIST_COLOR.done, text: "nincs rajta semmi" },
-  { swatch: "line", color: CABLE.live, text: "sorra kerülő kábel" },
-  { swatch: "line", color: CABLE.unknown, text: "még nem bontható kábel" },
+  {
+    swatch: "label",
+    color: HEIST_COLOR.later,
+    text: "még áll, később jön sorra",
+  },
+  {
+    swatch: "label",
+    color: HEIST_COLOR.done,
+    text: "üres vagy már leszerelted",
+  },
+  { swatch: "line", color: HEIST_COLOR.now, text: "most bontható kábel" },
+  { swatch: "line", color: CABLE.live, text: "később bontható kábel" },
   { swatch: "arrow", color: ME, text: "a Grincs" },
   { swatch: "label", color: VAN_LABEL, text: "a Grincs-autó (Autó)" },
   { swatch: "label", color: "#2f6dff", text: "kék kör: itt keresnek" },
@@ -392,8 +400,9 @@ export function map() {
     c.beginPath();
     c.moveTo(X(a.x), Y(a.y));
     c.lineTo(X(b.x), Y(b.y));
-    c.strokeStyle =
-      CABLE[ends ? (ends.has(e) ? "live" : "unknown") : cableLook(e)];
+    c.strokeStyle = ends?.has(e)
+      ? HEIST_COLOR.now
+      : CABLE[ends ? "live" : cableLook(e)];
     c.lineWidth = 5;
     c.stroke();
   }

@@ -33,6 +33,7 @@ const police = await import("../src/police.js");
 const H = await import("../src/gta7.js");
 const { touchButtons } = await import("../src/touch.js");
 const { helpEntries, touchEntries } = await import("../src/help.js");
+const { vehicleStep } = await import("../src/vehicle-physics.js");
 const { walkTarget } = await import("../src/movement.js");
 
 function ready(level = "easy") {
@@ -235,7 +236,17 @@ test("körözés: keresés közben újra észrevéve magasabb szint", () => {
 });
 
 test("a Grincs futva gyorsabb a gyalogos rendőrnél és a szerelőnél", () => {
-  assert.ok(H.SPEED.run > police.PACE.chase * 1.2);
+  assert.ok(H.SPEED.run > police.PACE.chase * 2);
+  assert.ok(H.SPEED.run > police.PACE.carChase * 1.5, "a járőrautónál is");
+  assert.ok(H.SPEED.van > H.SPEED.run, "az autója a leggyorsabb");
+  // a szerelő furgonja változatlan, a Grincsé eléri a saját végsebességét
+  const drive = (top) => {
+    let v = 0;
+    for (let i = 0; i < 200; i++) v = vehicleStep(v, 0, 1, 0, 0.02, top).speed;
+    return v;
+  };
+  assert.equal(drive(), 1.35);
+  assert.equal(drive(H.SPEED.van), H.SPEED.van);
   assert.ok(H.SPEED.run > walkTarget({ shift: true }));
 });
 
@@ -627,4 +638,35 @@ test("súgó: a módban a bontás billentyűi, a rejtett kódok nélkül", () =>
   assert.ok(
     !JSON.stringify(helpEntries({ view: "play", mode: 1 })).includes("guggol"),
   );
+});
+
+test("térkép: ami még áll, zöld; a teendő lila; a leszerelt szürke", async () => {
+  const { heistColor, HEIST_COLOR } = await import("../src/gta7ui.js"),
+    { NODE } = await import("../src/map.js");
+  ready();
+  H.startHeist();
+  assert.equal(
+    HEIST_COLOR.later,
+    NODE.live,
+    "ugyanaz a zöld, mint a kész pályán",
+  );
+  const wired = (n) => G.g.edges.some((e) => e.a == n.id || e.b == n.id);
+  for (const n of G.g.nodes)
+    assert.equal(
+      heistColor(n),
+      D.nodeTask(G.g, n).kind
+        ? HEIST_COLOR.now
+        : wired(n) || n.box
+          ? HEIST_COLOR.later
+          : HEIST_COLOR.done,
+      n.id,
+    );
+  assert.equal(heistColor(node("KP")), HEIST_COLOR.later, "a központ zöld");
+  const house = G.g.nodes.find((n) => n.t == "H" && wired(n));
+  assert.equal(heistColor(house), HEIST_COLOR.later, "a ház zöld");
+  G.g.edges = [];
+  for (const n of G.g.nodes) n.box = false;
+  for (const n of G.g.nodes)
+    assert.equal(heistColor(n), HEIST_COLOR.done, n.id);
+  H.stopHeist();
 });
