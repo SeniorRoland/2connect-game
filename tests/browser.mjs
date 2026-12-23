@@ -4746,7 +4746,7 @@ try {
         if (!(await fetch(new URL(i.src, link))).ok) throw Error(i.src);
       return m;
     });
-    assert.equal(manifest.orientation, "landscape");
+    assert.equal(manifest.display, "standalone");
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });

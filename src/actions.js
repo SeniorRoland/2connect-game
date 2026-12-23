@@ -58,7 +58,7 @@ import { openRadial } from "./radial.js";
 import { turnBy } from "./camera.js";
 import { applyTouch } from "./touch.js";
 import { chooseTouch } from "./touchmode.js";
-import { installApp } from "./install.js";
+import { installApp, startLandscape } from "./install.js";
 import { guide } from "./guide.js";
 import {
   clearDraft,
@@ -106,8 +106,14 @@ export const actions = {
     freshLevel(level);
     save();
   },
-  startGame,
-  resumeGame,
+  startGame(...args) {
+    startLandscape();
+    startGame(...args);
+  },
+  resumeGame() {
+    startLandscape();
+    resumeGame();
+  },
   toStart,
   // a gyorsmenü pontfunkciói (a közeli pontra)
   openTray() {

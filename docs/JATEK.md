@@ -149,7 +149,7 @@ Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételk
 - **Nézet:** izometrikusan egy ujjal húzva körülnézel, két ujjal nagyítasz. A 3D-s kötéstálcán két ujjal nagyítasz, üres helyről húzva mozgatsz.
 - **Raktér:** koppintás egy darab, hosszú nyomás az összes abból a fajtából.
 
-**Telepítés:** érintőképernyőn a kezdőképernyő felajánlja, ha a böngésző tudja. iPhone-on és iPaden a böngésző Megosztás gombjával, a Főképernyőhöz adás ponttal megy. A Most nem gomb után egy hétig nem kérdez újra, de az O menüben is ott a Telepítés gomb (gépen is). A telepített játék saját ikonnal, teljes képernyőn, internet nélkül is indul. Az iPhone a telepített játéknak külön tárhelyet ad: a böngészőben kezdett játékot fájlba mentve viheted át.
+**Telepítés:** érintőképernyőn a kezdőképernyő felajánlja, ha a böngésző tudja. iPhone-on és iPaden a böngésző Megosztás gombjával, a Főképernyőhöz adás ponttal megy. A Most nem gomb után egy hétig nem kérdez újra, de az O menüben is ott a Telepítés gomb (gépen is). A telepített játék saját ikonnal, internet nélkül is indul; Androidon a szint vagy a Folytatás gombja teljes képernyőre és fekvő nézetre vált. Az iPhone a telepített játéknak külön tárhelyet ad: a böngészőben kezdett játékot fájlba mentve viheted át.
 
 ## Első bekötés
 
