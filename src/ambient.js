@@ -54,7 +54,8 @@ const CAR_LEN = CAR.L,
 // A kocsi kinézete: sofőr és 1–2 hátsó utas, néha rendőrautó. A szélen
 // visszaérkező kocsi újat kap (look: a cars.js ebből tudja, hogy újraépítse).
 function dress(car) {
-  car.police = Math.random() < POLICE;
+  // GTA 7-ben a járőrautókat a police.js adja
+  car.police = !G.heist && Math.random() < POLICE;
   car.riders = 2 + (Math.random() < 0.5 ? 1 : 0);
   car.look = (car.look || 0) + 1;
   return car;
@@ -275,6 +276,7 @@ export function stepTraffic(dt) {
     reach = FOLLOW + SLOW,
     blockedBy = (a, b) => ahead(a, b, reach);
   for (const car of list) {
+    if (car.patrol) continue; // a járőrautót a police.js vezeti
     const byPlayer =
         (!G.ride && inPath(car, G.me, 0.85, 0.14)) ||
         inPath(car, G.van, 0.95, 0.24),

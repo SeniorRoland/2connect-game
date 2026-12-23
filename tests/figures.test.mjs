@@ -2,7 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 
-const NAMES = ["szerelo", "jarokelo1", "jarokelo2", "jarokelo3", "jarokelo4"];
+const NAMES = [
+  "szerelo",
+  "jarokelo1",
+  "jarokelo2",
+  "jarokelo3",
+  "jarokelo4",
+  "grincs",
+  "rendor",
+];
 function readGlb(path) {
   const b = readFileSync(path);
   assert.equal(b.toString("latin1", 0, 4), "glTF");
@@ -43,8 +51,10 @@ test("a figurák magassága eltér, a szerelő 1,80 m", () => {
       .max[1];
   });
   assert.ok(Math.abs(h[0] - 1.8) < 0.05, "szerelő: " + h[0]);
-  assert.equal(new Set(h.slice(1).map((v) => v.toFixed(2))).size, 4);
-  for (const v of h.slice(1)) assert.ok(v > 1.55 && v < 1.95, String(v));
+  assert.equal(new Set(h.slice(1, 5).map((v) => v.toFixed(2))).size, 4);
+  for (const v of h.slice(1, 5)) assert.ok(v > 1.55 && v < 1.95, String(v));
+  // GTA 7: a Grincs és a rendőr sapkával együtt
+  for (const v of h.slice(5)) assert.ok(v > 1.75 && v < 2, String(v));
 });
 
 test("a GLB-k együtt 1 MB alatt maradnak", () => {

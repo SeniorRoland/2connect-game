@@ -8,10 +8,11 @@ import { controlIcon } from "./touchmode.js";
 const STORE = "2connect-help";
 
 // s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage, ticket,
-//      fsSupported, fullscreen, escLocked }
+//      heist, fsSupported, fullscreen, escLocked }
 // Eredmény: [billentyű, leírás] párok.
 // Érintéses módban a karok és a gombok (a felirat ikonja: touchmode.js).
 export function touchEntries(s) {
+  if (s.heist) return heistTouch(s);
   if (s.view == "map")
     return [
       ["Tervezés", s.planning ? "vége a × gombbal" : "saját terv rajzolása"],
@@ -42,7 +43,64 @@ export function touchEntries(s) {
   if (s.ticket || s.shortage) out.push(["J", "tipp"]);
   return out;
 }
+// GTA 7 (gta7.js): a Grincs irányítása; az építés billentyűi itt nem élnek.
+const HEIST_RULES = [
+  ["Sorrend", "a házaktól befelé: kötések, kábel, a végén a dobozok"],
+  ["Körözés", "a kék kör a veszélyes zóna: menj ki belőle, és várj"],
+];
+function heistTouch(s) {
+  if (s.view == "map") return [["Térkép ikon", "vissza"], ...HEIST_RULES];
+  const out = s.ride
+    ? [
+        ["Bal kar", "gáz, fék, kormány"],
+        ["F", "kiszállás, állva"],
+      ]
+    : [
+        ["Bal kar", "mozgás, a peremén futás"],
+        ...(s.mode == 2 ? [] : [["Jobb kar", "nézelődés"]]),
+        ["E nyomva", "munka: tartsd nyomva a gombot, közben állj"],
+        ["C", "guggolás: feleakkora távolságból látnak"],
+        ...(s.nearVan ? [["F", "beszállás"]] : []),
+      ];
+  if (s.mode == 2) out.push(["Húzás", "körülnézés"], ["Két ujj", "nagyítás"]);
+  return [...out, ...HEIST_RULES];
+}
+function heistKeys(s) {
+  const iso = s.mode == 2,
+    end = [
+      ["M", s.view == "map" ? "vissza" : "térkép"],
+      ["H", "súgó elrejtése"],
+    ];
+  if (s.view == "map") return [...HEIST_RULES, ...end];
+  const out = s.ride
+    ? [
+        ["W S", "gáz és fék"],
+        ["A D", "kormányzás"],
+        ["F", "kiszállás"],
+      ]
+    : [
+        ["W A S D", iso ? "mozgás a képernyő irányában" : "mozgás"],
+        ["Shift", "futás: sokkal gyorsabb vagy a rendőröknél, de a kutyák meghallják"],
+        ["E nyomva", "bontás, pakolás az autóba, zsákmány felvétele"],
+        ["C", "guggolás: feleakkora távolságból látnak"],
+        ...(s.nearVan ? [["F", "beszállás"]] : []),
+      ];
+  out.push(["V", iso ? "belső nézet (FPS)" : "izometrikus nézet"]);
+  out.push(
+    ...(iso
+      ? [
+          ["← →", "negyed fordulat"],
+          ["Görgő · + − Z", "nagyítás, Z: alaphelyzet"],
+        ]
+      : [["Kattintás · Esc", "egér rögzítése · feloldása"]]),
+    ...HEIST_RULES,
+    ["O", "szünet, feladás"],
+    ...end,
+  );
+  return out;
+}
 export function helpEntries(s) {
+  if (s.heist) return heistKeys(s);
   if (s.view == "map")
     return [
       ["P", s.planning ? "tervezés vége" : "saját terv rajzolása"],

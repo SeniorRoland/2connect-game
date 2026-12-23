@@ -40,6 +40,8 @@ import { clickLabel, eLabel, nearRear } from "./equipment.js";
 import { pickNear } from "./aim.js";
 import { clockText } from "./daytime.js";
 import { guide, playingFPS, release } from "./pointer.js";
+import { heistPace, SPEED, stepHeist } from "./gta7.js";
+import { drawHeistHud, heistFoot, heistHeader } from "./gta7ui.js";
 import { fullscreenSupported } from "./fullscreen.js";
 
 export function vehiclePersonDistance(person, position, heading) {
@@ -219,13 +221,20 @@ export function frame(time) {
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
   // Shift: futás (gyalog, mindkét nézetben)
   const input = moveInput(G.keys, G.stick, G.ride);
-  let rate = walkTarget({ shift: input.run });
+  let rate = G.heist ? heistPace(input.run) : walkTarget({ shift: input.run });
   if (G.view != "play" || G.ride || G.mode == 1) G.walkSpeed = 0;
   if (G.view == "intro") stepIntro(dt);
   if (G.view == "play") {
     let { forward, side } = input;
     if (G.ride) {
-      let motion = vehicleStep(G.vehicleSpeed, G.wheelTurn, forward, side, dt);
+      let motion = vehicleStep(
+        G.vehicleSpeed,
+        G.wheelTurn,
+        forward,
+        side,
+        dt,
+        G.heist ? SPEED.van : undefined,
+      );
       G.vehicleSpeed = motion.speed;
       G.wheelTurn = motion.steer;
       G.angle += motion.turn;
@@ -275,6 +284,7 @@ export function frame(time) {
       : turnToward(G.facing, G.angle, dt);
   walk(dt);
   stepAmbient(dt);
+  stepHeist(dt, raw, input.run);
   stepPrints(dt);
   stepSnowfall(dt);
   audioTick(dt);
@@ -302,51 +312,60 @@ export function frame(time) {
     c.fillText("+", G.W / 2, G.H / 2);
   }
   const run = cableRun();
-  document.querySelector("header").innerHTML =
-    "<strong>" +
-    NAME +
-    "</strong>" +
-    '<b class="clock">' +
-    clockText() +
-    "</b>" +
-    G.g.town +
-    (LEVELS[G.g.difficulty] ? " · " + LEVELS[G.g.difficulty].name : "") +
-    "　<b>" +
-    G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length +
-    " / " +
-    G.g.nodes.filter((n) => n.t == "H").length +
-    " ház</b>　" +
-    (G.g.progress?.xp || 0) +
-    " XP" +
-    (G.g.ticket
-      ? '　<b class="warn">Hibajegy: ' +
-        G.g.ticket.house +
-        touchWords(" · Tipp (J)</b>")
-      : G.shortage
-        ? touchWords('　<b class="warn">Kevés az anyag – Tipp (J)</b>')
-        : "") +
-    (G.view == "map"
-      ? ""
-      : '<small class="hand">' +
-        (G.ride ? "Autó" : "Kézben: " + (G.hand || "üres")) +
-        (run
-          ? " · " +
-            G.start +
-            " → ? · " +
-            (run.over ? '<b class="warn">' : "") +
-            metresUp(run.length) +
-            (run.limit ? " / " + metres(run.limit) : "") +
-            " m" +
-            (run.over ? "</b>" : "")
+  document.querySelector("header").innerHTML = G.heist
+    ? heistHeader()
+    : "<strong>" +
+      NAME +
+      "</strong>" +
+      '<b class="clock">' +
+      clockText() +
+      "</b>" +
+      G.g.town +
+      (LEVELS[G.g.difficulty] ? " · " + LEVELS[G.g.difficulty].name : "") +
+      "　<b>" +
+      G.g.nodes.filter((n) => n.t == "H" && G.active.has(n.id)).length +
+      " / " +
+      G.g.nodes.filter((n) => n.t == "H").length +
+      " ház</b>　" +
+      (G.g.progress?.xp || 0) +
+      " XP" +
+      (G.g.ticket
+        ? '　<b class="warn">Hibajegy: ' +
+          G.g.ticket.house +
+          touchWords(" · Tipp (J)</b>")
+        : G.shortage
+          ? touchWords('　<b class="warn">Kevés az anyag – Tipp (J)</b>')
           : "") +
-        "</small>");
+      (G.view == "map"
+        ? ""
+        : '<small class="hand">' +
+          (G.ride ? "Autó" : "Kézben: " + (G.hand || "üres")) +
+          (run
+            ? " · " +
+              G.start +
+              " → ? · " +
+              (run.over ? '<b class="warn">' : "") +
+              metresUp(run.length) +
+              (run.limit ? " / " + metres(run.limit) : "") +
+              " m" +
+              (run.over ? "</b>" : "")
+            : "") +
+          "</small>");
   renderToolbar(time);
+  drawHeistHud(time);
   // Az alsó sáv csak az éppen végrehajtható funkciókat mutatja (a teljes,
   // helyzethez illő billentyűlista a H súgóban van); minden billentyű alatt,
   // más színnel az, amit ott valóban csinál. Ha nincs ilyen, eltűnik.
   const items = [];
   // érintéssel a sáv helyett gombok vannak (touch.js)
-  if (G.view != "map" && !G.touch) {
+  if (G.heist && G.view != "map" && !G.touch)
+    items.push(
+      ...heistFoot({
+        nearVan: dist(G.me, G.van) < VAN.board,
+        locked: document.pointerLockElement === cv,
+      }),
+    );
+  else if (G.view != "map" && !G.touch) {
     if (G.ride) items.push(["F", "Kiszállás"]);
     else {
       const locked = document.pointerLockElement === cv,
@@ -370,7 +389,7 @@ export function frame(time) {
     }
   }
   if (G.view == "map" && !G.touch)
-    items.push(...mapFoot(!!G.g.won, !!G.draftOn));
+    items.push(...mapFoot(!!G.g.won && !G.heist, !!G.draftOn, !!G.heist));
   const footHtml = items
       .map(
         ([k, label]) =>
@@ -412,6 +431,7 @@ export function frame(time) {
       planning: !!G.draftOn,
       shortage: !!G.shortage,
       ticket: !!G.g.ticket,
+      heist: !!G.heist,
       fsSupported: fullscreenSupported(),
       fullscreen: G.fullscreen,
       escLocked: G.escLocked,

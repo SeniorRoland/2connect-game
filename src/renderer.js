@@ -4,6 +4,7 @@ import { VAN } from "./van.js";
 import { driverView } from "./vanpose.js";
 import { G } from "./state.js";
 import { COMPANY } from "./name.js";
+import { drawHeist } from "./gta7ui.js";
 import { renderer } from "./scene3d.js";
 import { c } from "./state.js";
 import {
@@ -492,7 +493,14 @@ export function scene() {
     t = sin(tilt),
     r = cos(tilt),
     back = iso ? 12 : 0,
-    eye = G.mode ? (G.ride ? 0.27 : 0.29) : 0.18;
+    // GTA 7: guggolva alacsonyabb szemmagasság
+    eye = G.mode
+      ? G.ride
+        ? 0.27
+        : G.heist?.crouch && !iso
+          ? 0.18
+          : 0.29
+      : 0.18;
   const cam = iso ? ortho : fps,
     half = G.scale / 1.35;
   if (iso)
@@ -744,14 +752,20 @@ export function scene() {
   }
   updateVehicle(!G.ride && blocks(G.van.x, G.van.y, ...VAN.occlude));
   if (!G.ride)
-    tag(G.van, groundH(G.van.x, G.van.y) + VAN.label, COMPANY, "#123450");
+    tag(
+      G.van,
+      groundH(G.van.x, G.van.y) + VAN.label,
+      G.heist ? "Grincs-autó" : COMPANY,
+      G.heist ? "#b3202c" : "#123450",
+    );
   updateCars();
   // a dudáló sofőr szövege a kocsi fölött
   for (const car of G.traffic)
     if (car.sayT > 0 && near(car.x, car.y, 0.5))
       tag(car, groundH(car.x, car.y) + 0.42, car.say, "#b23a2a", true);
   G.fading = false;
-  if (!G.ride && G.mode != 1 && G.figuresFailed) {
+  drawHeist(G.last / 1000);
+  if (!G.ride && G.mode != 1 && G.figuresFailed && !G.heist) {
     G.lift = groundH(G.me.x, G.me.y);
     let m = model(G.me, G.facing ?? G.angle);
     for (let i of [-1, 1]) {

@@ -196,7 +196,7 @@ A szál sorában a „Kötött” felirat és a kábelazonosítók mutatják az 
 
 ## Település és szintek
 
-Az új játék települése kézzel tervezett, három szintű terepen áll, 30 × 30 egységes pályán. A felső teraszon a kertváros családi házai állnak, a középső szinten a főtér (templom, szökőkút, padok) a belvárosi társasházakkal és a bevásárlóközpont parkolóval, az alsó szinten a lakótelep játszótérrel és a KP központtal. A szintek 0,54 egységgel (kb. három méterrel) térnek el egymástól. A KP előtt (az út felőli és az alapkamera felőli oldalán) nem áll fa, a régi mentésekből is kikerül. A szinteket rámpák és lépcsők kötik össze: rajtuk W-vel kell felmenni vagy lejönni, külön gomb nincs. A támfal nem járható át, a szerelő megáll előtte, mint egy háznál. Ha gyalog ferdén mész neki egy falnak, háznak vagy tárgynak, a szerelő elcsúszik mellette; szemből nekimenve megáll. Az utak szélesek, járdával; az épületek a korábbinál nagyobbak.
+Az új játék települése kézzel tervezett, három szintű terepen áll, 30 × 30 egységes pályán. A felső teraszon a kertváros családi házai állnak, a középső szinten a főtér (templom, szökőkút, padok) a belvárosi társasházakkal és a bevásárlóközpont parkolóval, az alsó szinten a lakótelep játszótérrel és a KP központtal. A szintek 0,54 egységgel (kb. három méterrel) térnek el egymástól. A KP előtt (az út felőli és az alapkamera felőli oldalán) nem áll fa, a régi mentésekből is kikerül. A bevásárlóközpont parkolójának két végéből egy-egy lépcsősor vezet le a lakótelep keleti felébe, az épület keleti oldalán pedig egy harmadik fel a kertvárosba. A szinteket rámpák és lépcsők kötik össze: rajtuk W-vel kell felmenni vagy lejönni, külön gomb nincs. A támfal nem járható át, a szerelő megáll előtte, mint egy háznál. Ha gyalog ferdén mész neki egy falnak, háznak vagy tárgynak, a szerelő elcsúszik mellette; szemből nekimenve megáll. Az utak szélesek, járdával; az épületek a korábbinál nagyobbak.
 
 A panelházak 4–10 szintesek, 8–20 lakásosak (a társasházszabály ugyanaz: szintenként két lakás). Nem minden telek előfizető: a nem bekötendő házak és panelházak díszletként állnak, takarnak, de nem vizsgálhatók. Kevés előfizetőnél (1–5) egy panelház sem bekötendő, mégis megáll a helyén.
 
@@ -257,6 +257,35 @@ Egyik javítás sem kér anyagot. A keresést a pontok kezelése (E) segíti: mi
 - **Normál és nehéz** szinten a térképen csak a megvizsgált pontok és kábeleik jele látszik, a többi szürke. A ház panelje a még nem vizsgált szakaszoknál kérdőjelet mutat.
 
 A J tipp két pont közé szűkíti a hiba helyét. A jegy akkor zárul le, amikor minden ház újra kap jelet. Az idő csak a játékban töltött időt méri (nyitott panel és térkép alatt áll), határidő nincs. A pálya eredménye és XP-je nem változik; az O menü a megoldott jegyek számát és a legjobb időt mutatja. A nyitott jegy és a számláló a mentés része, a kész pálya a kezdőképernyőről is folytatható.
+
+## GTA 7: Grincs Titkos Akciója
+
+Kész pályán (minden ház él, nincs nyitott hibajegy) a győzelmi panelről vagy az O menüből indítható külön játékmód. A Grincset irányítod: minél gyorsabban, lehetőleg észrevétlenül lebontod a megépített hálózatot, és mindent a zöld Grincs-autóba gyűjtesz. A bontás a pálya másolatán folyik: a megépített hálózat, a mentés, az XP és a korábbi eredmények nem változnak. A félbehagyott akció nem folytatható; kilépés vagy újratöltés után az eredeti pálya vár.
+
+**Sorrend.** A házaktól haladsz befelé. Egy kábelnél előbb mindkét végén bontod a kötéseit, aztán viheted a kábelt. Az a kábel nem bontható, amelynek a túlsó végéről még megy tovább másik. A dobozok (az osztóikkal együtt) az összes kábel után jönnek; a ház doboza a bekötőkábellel együtt jön le. Ami még áll, zöld, a leszerelt pont szürke. Ahol éppen van munka, ott a pont felirata és a kábel lila; a radaron lila négyzet jelzi.
+
+**Munka.** Az E-t (telefonon a munka gombját) nyomva kell tartani, és közben állni. A kötésbontás 1 másodperc, plusz kötésenként 0,15; a kábel 2, a doboz 3, az autóba pakolás 1 másodperc. A zsákba 3 tárgy fér, a Grincs-autó hátuljánál ürül.
+
+**Rendőrök.** A gyalogos rendőr 22 méterről, 100 fokos szögben lát, a járőrautó 27 méterről, 70 fokosban. Épület, bódé, támfal és a parkoló Grincs-autó takar. Guggolva (C) feleakkora távolságból vesznek észre. A csillagok alatti jelző közelről 0,6, messziről 1,5 másodperc alatt telik meg. A kutya futásra 14, sétára 6, guggolásra 3 méterről ugat; az 55 méteren belüli rendőrök odamennek, de csillag ettől még nem jár.
+
+**Körözés.** Minden új észlelés eggyel több csillag, legfeljebb öt. A kék kör közepe az a hely, ahol utoljára láttak; a radaron és a térképen is látszik. A körözés csak a körön kívül cseng le, és csak addig, amíg senki sem lát.
+
+| Csillag | A kör sugara | Lecsengés | Gyalogos rendőr | Járőrautó |
+|---|---|---|---|---|
+| 0 | – | – | 2 | 1 |
+| 1 | 40 m | 10 s | 2 | 1 |
+| 2 | 55 m | 20 s | 3 | 2 |
+| 3 | 70 m | 35 s | 4 | 2 |
+| 4 | 85 m | 50 s | 5 | 3 |
+| 5 | 100 m | 70 s | 6 | 3 |
+
+A régi, kisebb településeken a kör arányosan kisebb. A Grincs futva 12, sétálva 3,5, guggolva 2 m/s-mal megy, az autója 13-mal. A gyalogos rendőr 4,4, a járőrautó 6,6 m/s-mal üldöz, és az utóbbi csak az úton jár.
+
+**Elkapás.** Egy perc büntetés, és az autódnál kezdesz újra. A zsák tartalma ott marad, ahol elkaptak (piros pont), és felvehető. A harmadik elkapás az akció vége.
+
+**Győzelem.** Minden tárgy az autóban van, és nincs körözés. Az idő a büntetéssel együtt számít; nehézségenként a tíz legjobb marad meg, a többi eredménytől külön.
+
+**Kezelés.** W A S D és Shift, E nyomva: munka, C: guggolás, F: be- és kiszállás, V, M, H, N, U, K a szokásos, O: szünet és feladás. Telefonon a bal kar (a peremén futás), a munka és a guggolás gombja. A térképnél és a paneleknél áll az idő.
 
 ## Grafika
 

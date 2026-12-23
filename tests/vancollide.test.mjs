@@ -91,8 +91,9 @@ test("parkoló autó, pad, szökőkút, épület: szemből nekihajtva megáll", 
       let start = null;
       for (let d = 3; d > 0.4 && !start; d -= 0.05) {
         const p = { x: t.x - d * Math.cos(dir), y: t.y - d * Math.sin(dir) };
+        if (d >= 1.6) continue; // ilyen messziről nem indul: ne épüljön pálya
         town.fresh(8);
-        if (C.vanPenetration(p, dir) <= 0 && d < 1.6) start = p;
+        if (C.vanPenetration(p, dir) <= 0) start = p;
       }
       if (!start) continue;
       stage(start, dir, true);
