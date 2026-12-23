@@ -1,13 +1,8 @@
 // Azonosítók: kábel K (K1, a szálak K1·P1·Sz1), osztó S (S1, kimenetei
 // S1·1), passzív berendezés P (P1), a központ KP. Mellékhatás nélküli.
 export const HUB = "KP";
-export const cableName = (id) => "K" + id;
-export const fiberCable = (f) => /^K(\d+)·/.exec(f || "")?.[1] ?? null;
 export const isFiber = (f) => /^K\d+·/.test(f || "");
 export const isSplitter = (x) => /^S\d+(·\d+)?$/.test(x || "");
-export const isSplitterInput = (x) => /^S\d+$/.test(x || "");
-export const splitterId = (i) => "S" + (i + 1);
-export const splitterIndex = (d) => parseInt(d.slice(1), 10) - 1;
 
 // A 7b előtti field3 mentés átalakítása (K → KP, C → K, D → S, a dobozok
 // P azonosítót kapnak). Többszöri futtatásra változatlan.

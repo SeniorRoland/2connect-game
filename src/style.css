@@ -576,15 +576,6 @@ footer,
 .link-hit:hover {
   stroke: #ff6b6b55;
 }
-.cable-bundle {
-  margin: 4px 0;
-  padding: 7px 12px;
-  border-radius: 14px;
-  background: linear-gradient(#5c6b76, #2a343b 55%, #1d2429);
-  color: #e8eef2;
-  font-size: 12px;
-  box-shadow: inset 0 2px 0 #ffffff30;
-}
 .tray details {
   border-left-color: var(--paszma-color, #718695);
   padding: 2px 3px 2px 6px;
@@ -712,23 +703,6 @@ footer,
 .tray3d-head .tray-header select {
   width: 100%;
 }
-.tray3d-paszmak {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin: 6px 0;
-  font-size: 12px;
-}
-.tray3d-paszmak > span {
-  margin: 0 4px 0 8px;
-  color: #bad0e3;
-}
-.tray3d-paszmak .paszma-chip {
-  padding: 3px 8px;
-  font-size: 12px;
-  border-left: 5px solid var(--paszma-color);
-}
 .tray3d {
   position: relative;
   margin: 6px 0;
@@ -741,13 +715,6 @@ footer,
   margin: 4px 0 8px;
   font-size: 12px;
   color: #bad0e3;
-}
-.tray3d-chosen {
-  margin: 6px 0;
-}
-.tray3d-chosen .splitter-add,
-.tray3d-chosen .splitter-toggle {
-  margin-left: 6px;
 }
 
 /* szálkötés: ikonok a sorokban és a helyzetérzékeny menü */

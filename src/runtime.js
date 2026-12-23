@@ -29,7 +29,6 @@ G.doorOpen = false;
 G.wheelTurn = 0;
 G.wheelSpin = 0;
 G.vehicleSpeed = 0;
-export let verts = [];
 G.mode = 2;
 G.ride = false;
 G.hand = "";

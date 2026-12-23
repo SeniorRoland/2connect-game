@@ -260,7 +260,6 @@ export function cancelE() {
   hold.at = null;
   hold.opened = false;
 }
-export const eHeld = () => hold.at != null;
 
 // ---------------------------------------------------------------- a gyűrű
 const SVG = "http://www.w3.org/2000/svg";
