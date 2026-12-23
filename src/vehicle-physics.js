@@ -1,4 +1,5 @@
 import { VAN } from "./van.js";
+// throttle, steering: −1…1; a billentyű mindig a szélső érték, a kar részleges is.
 export function vehicleStep(speed, steer, throttle, steering, dt) {
   const approach = (value, target, amount) =>
     value < target
@@ -9,7 +10,7 @@ export function vehicleStep(speed, steer, throttle, steering, dt) {
     let opposing = speed * throttle < -0.001;
     speed = approach(
       speed,
-      opposing ? 0 : throttle > 0 ? 1.35 : -0.65,
+      opposing ? 0 : throttle * (throttle > 0 ? 1.35 : 0.65),
       (opposing ? 3 : 1.2) * dt,
     );
   } else speed = approach(speed, 0, 0.9 * dt);

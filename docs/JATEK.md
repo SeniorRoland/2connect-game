@@ -139,6 +139,18 @@ A szerelőautó magas tetős, egyszintes fehér kisfurgon rövid, előre lejtő 
 
 Az autó W-vel gyorsít, S-sel fékez, majd hátramenetbe kapcsol; gázelvételkor fokozatosan lassul. A/D-vel kormányoz, de csak mozgásban fordul. Tolatáskor a fordulás iránya megfordul. F-fel az autó közelében szállhatsz be, kiszállni csak álló autóból lehet. Az új településen az autó nem megy át a tárgyakon: épületen, templomon, szökőkúton, padon, parkoló autón, fán és oszlopon a teljes karosszériája (oldala és sarkai is) megáll; ferdén nekihajtva a fal vagy tárgy mentén lassan továbbcsúszik, szemből megáll. Ha valamiért (régi mentés) tárgyba lógva áll, csak kifelé mozdulhat.
 
+## Mobil vezérlés és telepítés
+
+Érintőképernyőn a játék magától érintéses módra vált; az O menü (☰) Érintős vezérlés sorában ki- és bekapcsolható. A játék fekvő tartásra készült: ha indítás után áll a telefon, a játék megáll, és kéri az elforgatást (a Folytatom állva gombbal állva is játszható).
+
+- **Karok:** belső (FPS) nézetben a bal kar mozgat, a jobb nézelődik. Izometrikusan és autóban egy, bal oldali kar van. A kar annál gyorsabban visz, minél jobban kitolod; gyalog a peremén a szerelő fut. Autóban fel-le a gáz és a fék, oldalra a kormány.
+- **Gombok:** jobb oldalt csak az látszik, ami éppen használható. A sárga keretes gomb a közeli (FPS-ben a nézett) ponton végzett művelet. Mindig ott van a gyorsmenü és az inventori, izometrikusan a két forgatógomb is.
+- **Gyorsmenü:** koppints egy elemre; amelyiknek kívül további elemei nyílnak, ott a másodikra. Mellé koppintva bezárul.
+- **Nézet:** izometrikusan egy ujjal húzva körülnézel, két ujjal nagyítasz. A 3D-s kötéstálcán két ujjal nagyítasz, üres helyről húzva mozgatsz.
+- **Raktér:** koppintás egy darab, hosszú nyomás az összes abból a fajtából.
+
+**Telepítés:** érintőképernyőn a kezdőképernyő felajánlja, ha a böngésző tudja. iPhone-on és iPaden a böngésző Megosztás gombjával, a Főképernyőhöz adás ponttal megy. A Most nem gomb után egy hétig nem kérdez újra, de az O menüben is ott a Telepítés gomb (gépen is). A telepített játék saját ikonnal, teljes képernyőn, internet nélkül is indul. Az iPhone a telepített játéknak külön tárhelyet ad: a böngészőben kezdett játékot fájlba mentve viheted át.
+
 ## Első bekötés
 
 **Vezetés:** az első Könnyű játékban a fejléc alatt feladatkártya jelenik meg („Első lépések”), amely a legkönnyebben elérhető ház bekötésén vezet végig. Mindig a következő teendőt írja ki, nyíllal és távolsággal mutatja a célt, a célpont felirata pedig lila a térképen és a terepen. Nyitott panelnél a kártya a panel tetejére kerül. A teendő a hálózat állapotához igazodik, így el is térhetsz tőle. A × gombbal elrejtheted; később, bármelyik szinten az O menü „Vezess egy házhoz” gombjával kérheted. A vezetés nem változtat a pontozáson.

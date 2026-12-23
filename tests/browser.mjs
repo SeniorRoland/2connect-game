@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
 import { serve } from "./static-server.mjs";
+import { touchRun } from "./touch-run.mjs";
 import { WALK_SPEED } from "../src/movement.js";
 
 const close = (a, b, eps = 1e-6) =>
@@ -61,11 +62,19 @@ function bridge(target) {
       : waitForFunction(fn, arg, options);
   return target;
 }
-const browser = await chromium.launch(
+const launched = await chromium.launch(
   process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: "chrome" },
 );
+// A tesztlapokon nincs service worker (a hálózati elfogást megkerülné); a
+// telepítés tesztje a `launched` böngészőből nyit lapot.
+const browser = {
+  newPage: (options) =>
+    launched.newPage({ serviceWorkers: "block", ...options }),
+  newContext: (options) => launched.newContext(options),
+  close: () => launched.close(),
+};
 // A kezdőképernyőt a tesztlapok maguktól átlépik (mentés nélkül Normál
 // játékot indítanak, félbehagyott mentésnél folytatnak), hogy a régi
 // szakaszok változatlanul fussanak; a `manualStart` lap ezt nem teszi.
@@ -1704,11 +1713,11 @@ try {
     me = { x: 1, y: 0 };
     Object.assign(van, me);
   });
-  await drivingPage.waitForTimeout(1500);
-  assert.ok(
-    await drivingPage.evaluate(
-      () => Math.hypot(camAt.x - van.x, camAt.y - van.y) < 0.05,
-    ),
+  // feltételre vár, nem rögzített ideig: lassú képkockáknál a kamera is lassabb
+  await drivingPage.waitForFunction(
+    () => Math.hypot(camAt.x - van.x, camAt.y - van.y) < 0.05,
+    undefined,
+    { timeout: 8000 },
   );
   await drivingPage.mouse.move(400, 300);
   await drivingPage.mouse.down();
@@ -4008,41 +4017,53 @@ try {
     assert.deepEqual(mapErrors, []);
     await mapPage.close();
   }
-  // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
-  // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
-  await page.goto(server.url + "__keret");
-  await page.setContent(
-    '<iframe sandbox="allow-scripts" src="' +
-      server.url +
-      '" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
-  );
-  const frame = bridge(page.frames()[1]);
-  // tiltott localStorage mellett is megjelenik és indítható a kezdőképernyő
-  await frame.waitForFunction(
-    () => window.__game && (view == "start" || view == "play"),
-  );
-  if ((await frame.evaluate(() => view)) == "start")
-    await frame.click("#start [data-args='[\"normal\"]']");
-  await frame.waitForFunction(
-    () => typeof cursor !== "undefined" && cursor > 0,
-  );
-  await frame.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
-  await page.mouse.click(320, 200);
-  // izometrikusan a kattintás alapakció (az autó mögött a raktárképernyőt
-  // nyithatja): Esc bezárja, utána jön a nézetváltás
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("v");
-  // a keret tiltja az egérrögzítést: körös vezérlés nincs, csak jelzés,
-  // és a nyilakkal lehet nézelődni
-  await page.mouse.click(320, 200);
-  await frame.waitForFunction(() => notice.includes("nyilakkal"));
-  assert.equal(await frame.evaluate(() => typeof soft), "undefined");
-  const angleBefore = await frame.evaluate(() => angle);
-  await page.keyboard.down("ArrowRight");
-  await frame.waitForFunction((a) => angle > a + 0.05, angleBefore);
-  await page.keyboard.up("ArrowRight");
-  await page.keyboard.press("Escape");
   assert.deepEqual(errors, []);
+  // Saját lap: a Playwright service worker-tiltása az elzárt keretben maga
+  // dobna hibát, itt pedig a játék hibamentessége a kérdés.
+  {
+    const page = await newPage({
+        viewport: { width: 800, height: 600 },
+        serviceWorkers: "allow",
+      }),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    // A keretoldal is a kiszolgálóról jön: Chrome a helyi hálózati hozzáférés miatt
+    // nem engedi az about:blank oldalba ágyazott, helyi címre mutató iframe-et.
+    await page.goto(server.url + "__keret");
+    await page.setContent(
+      '<iframe sandbox="allow-scripts" src="' +
+        server.url +
+        '" style="position:fixed;inset:0;border:none;width:640px;height:400px"></iframe>',
+    );
+    const frame = bridge(page.frames()[1]);
+    // tiltott localStorage mellett is megjelenik és indítható a kezdőképernyő
+    await frame.waitForFunction(
+      () => window.__game && (view == "start" || view == "play"),
+    );
+    if ((await frame.evaluate(() => view)) == "start")
+      await frame.click("#start [data-args='[\"normal\"]']");
+    await frame.waitForFunction(
+      () => typeof cursor !== "undefined" && cursor > 0,
+    );
+    await frame.evaluate(() => (mode = 2)); // FPS-indulás után izometrikus teszt
+    await page.mouse.click(320, 200);
+    // izometrikusan a kattintás alapakció (az autó mögött a raktárképernyőt
+    // nyithatja): Esc bezárja, utána jön a nézetváltás
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("v");
+    // a keret tiltja az egérrögzítést: körös vezérlés nincs, csak jelzés,
+    // és a nyilakkal lehet nézelődni
+    await page.mouse.click(320, 200);
+    await frame.waitForFunction(() => notice.includes("nyilakkal"));
+    assert.equal(await frame.evaluate(() => typeof soft), "undefined");
+    const angleBefore = await frame.evaluate(() => angle);
+    await page.keyboard.down("ArrowRight");
+    await frame.waitForFunction((a) => angle > a + 0.05, angleBefore);
+    await page.keyboard.up("ArrowRight");
+    await page.keyboard.press("Escape");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
   console.log("WebGL, FPS, bekötés, beágyazott vezérlés OK");
 
   // Nehézség, győzelem, referenciaterv-réteg és tipp (tiszta tárolóval).
@@ -4712,6 +4733,30 @@ try {
     await page.close();
   }
   console.log("Osztókimenetek sorban OK");
+  await touchRun(browser, server.url);
+  // telepíthetőség: érvényes manifest, és hálózat nélkül is elindul
+  {
+    const context = await launched.newContext(),
+      page = await context.newPage();
+    await page.goto(server.url + "?quality=low");
+    const manifest = await page.evaluate(async () => {
+      const link = document.querySelector("link[rel=manifest]").href,
+        m = await (await fetch(link)).json();
+      for (const i of m.icons)
+        if (!(await fetch(new URL(i.src, link))).ok) throw Error(i.src);
+      return m;
+    });
+    assert.equal(manifest.orientation, "landscape");
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await context.setOffline(true);
+    await page.reload();
+    await page.waitForSelector("#start [data-args='[\"easy\"]']");
+    await context.close();
+  }
+  console.log("Mobil vezérlés, telepítés OK");
 } finally {
   await browser.close();
   await server.close();

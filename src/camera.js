@@ -76,6 +76,10 @@ export function zoomStep(sign) {
     CAM.ZOOM_MAX,
   );
 }
+// Kétujjas nagyítás: az ujjak távolságának aránya szerint, folyamatosan.
+export function zoomBy(ratio) {
+  G.scaleWant = clamp(G.scaleWant * ratio, CAM.ZOOM_MIN, CAM.ZOOM_MAX);
+}
 export function zoomReset() {
   G.scaleWant = CAM.ZOOM_DEFAULT;
 }

@@ -89,6 +89,44 @@ export function setupKeyboard() {
     closeRadial();
   };
 }
+// Beszállás és kiszállás (F, illetve az érintőgomb).
+export function boardVan() {
+  if (G.start || !(G.ride || dist(G.me, G.van) < VAN.board)) return;
+  if (G.ride && Math.abs(G.vehicleSpeed) > 0.15) {
+    say("Kiszállás előtt állj meg.");
+    return;
+  }
+  // Az új település terepén a kocsiba csak azonos szintről (rámpán a kocsi
+  // mellől) lehet beszállni, kiszállni pedig a kormány oldalán, a túloldalon, hátul
+  // vagy elöl, ahol a hely ugyanazon a szinten szabad (épületen kívül, a
+  // pályán belül).
+  let exit;
+  if (G.ride) {
+    exit = exitPoint();
+    if (!exit) {
+      say("Itt nem lehet kiszállni: nincs szabad hely a kocsi mellett.");
+      return;
+    }
+  } else if (!sameGround(G.me, G.van)) {
+    say("A kocsi másik szinten áll, onnan nem lehet beszállni.");
+    return;
+  }
+  G.ride = !G.ride;
+  G.vehicleSpeed = 0;
+  G.wheelTurn = 0;
+  if (G.ride) {
+    G.doorOpen = false;
+    G.angle = G.van.a;
+    G.me = { x: G.van.x, y: G.van.y };
+  } else G.me = exit;
+  save();
+}
+// Tipp (J): hibajegynél a hiba helye, egyébként a hiányzó anyag.
+export function showTip() {
+  if (G.g.ticket) ticketTip();
+  else if (G.shortage) hintPanel();
+  else say("Most elég az anyag a befejezéshez.");
+}
 function onKeyDown(e) {
   let k = e.key.toLowerCase();
   if (G.view == "start") return; // kezdőképernyő: csak a gombok működnek
@@ -154,11 +192,7 @@ function onKeyDown(e) {
   if (k == "k") toggleFullscreen();
   if (k == "o") menu();
   if (k == "u") guide();
-  if (k == "j") {
-    if (G.g.ticket) ticketTip();
-    else if (G.shortage) hintPanel();
-    else say("Most elég az anyag a befejezéshez.");
-  }
+  if (k == "j") showTip();
   if (k == "n") toggleSound();
   if (k == "i" && !G.ride) showCarried();
   if (k == "x") cancelCable();
@@ -171,34 +205,6 @@ function onKeyDown(e) {
     tray();
   }
   if (k == "b" && !G.ride && !G.start) openCargo();
-  if (k == "f" && !G.start && (G.ride || dist(G.me, G.van) < VAN.board)) {
-    if (G.ride && Math.abs(G.vehicleSpeed) > 0.15) {
-      say("Kiszállás előtt állj meg.");
-      return;
-    }
-    // Az új település terepén a kocsiba csak azonos szintről (rámpán a kocsi
-    // mellől) lehet beszállni, kiszállni pedig a kormány oldalán, a túloldalon, hátul
-    // vagy elöl, ahol a hely ugyanazon a szinten szabad (épületen kívül, a
-    // pályán belül).
-    let exit;
-    if (G.ride) {
-      exit = exitPoint();
-      if (!exit) {
-        say("Itt nem lehet kiszállni: nincs szabad hely a kocsi mellett.");
-        return;
-      }
-    } else if (!sameGround(G.me, G.van)) {
-      say("A kocsi másik szinten áll, onnan nem lehet beszállni.");
-      return;
-    }
-    G.ride = !G.ride;
-    G.vehicleSpeed = 0;
-    G.wheelTurn = 0;
-    if (G.ride) {
-      G.doorOpen = false;
-      G.angle = G.van.a;
-      G.me = { x: G.van.x, y: G.van.y };
-    } else G.me = exit;
-  }
+  if (k == "f") boardVan();
   save();
 }

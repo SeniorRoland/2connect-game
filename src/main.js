@@ -91,6 +91,9 @@ import { setupAudio } from "./audio.js";
 import * as carlightsModule from "./carlights.js";
 import * as cheatModule from "./cheat.js";
 import * as introModule from "./intro.js";
+import * as touchmodeModule from "./touchmode.js";
+import * as touchModule from "./touch.js";
+import * as installModule from "./install.js";
 import * as dezsoModule from "./dezso.js";
 import { setupIntro } from "./intro.js";
 import { setupDezso } from "./dezso.js";
@@ -120,6 +123,8 @@ G.onTicketDone = (t) => {
   save();
   setTimeout(() => ticketDonePanel(t), 0);
 };
+touchModule.setupTouch(); // a kezdőképernyő előtt: a body osztálya
+installModule.setupInstall();
 G.mode = 1; // a játék FPS nézetben indul (V: izometrikus)
 winterModule.setupWinter();
 setupStart(setupActions);
@@ -215,6 +220,9 @@ window.__game = Object.assign(
   draftModule,
   draftuiModule,
   spanModule,
+  touchmodeModule,
+  touchModule,
+  installModule,
   { layoutModule, terrainModule, propsModule },
 );
 // A town.js geometriamértékei élő kötések: a fogantyú mindig a mostanit adja.

@@ -95,7 +95,7 @@ export function lockPointer(el, raw, onFail) {
 }
 let retried = false;
 function request() {
-  if (!playingFPS() || document.pointerLockElement === cv) {
+  if (!playingFPS() || G.touch || document.pointerLockElement === cv) {
     G.pending = false;
     return;
   }
@@ -139,6 +139,7 @@ export function resume() {
 }
 export function capture(e) {
   if (
+    G.touch || // érintéssel a kar forgat, nincs egérrögzítés
     e.button !== 0 ||
     !playingFPS() ||
     G.pending ||
@@ -177,6 +178,7 @@ export function setupPointer() {
   cv.addEventListener("pointerdown", (e) => {
     if (
       e.button === 0 &&
+      !G.touch &&
       playingFPS() &&
       clickIntent({
         mode: 1,

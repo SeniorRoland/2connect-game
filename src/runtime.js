@@ -1,3 +1,4 @@
+import { withoutKey } from "./touchmode.js";
 import { resetCamera } from "./camera.js";
 import * as THREE from "three";
 import { G } from "./state.js";
@@ -51,7 +52,7 @@ export const { sin, cos, hypot } = Math,
     '"' +
     (args.length ? " data-args='" + attrJson(args) + "'" : "") +
     ">" +
-    s +
+    withoutKey(s) +
     "</button>",
   attrJson = (value) =>
     JSON.stringify(value)
