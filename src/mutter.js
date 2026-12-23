@@ -1,6 +1,7 @@
 // A Glincs morgolódása: mit mond éppen és meddig. Mellékhatás nélküli; a
 // feliratot a glincsui.js rajzolja. Egy helyzet mondatai kevert sorrendben
-// fogynak el, és csak a teljes készlet után ismétlődnek.
+// fogynak el, és csak a teljes készlet után ismétlődnek. A mondatok itt rendes
+// helyesírással állnak; a raccsolást a lisp teszi hozzá.
 export const LINES = {
   // egyszeri események
   start: [
@@ -374,8 +375,10 @@ export const freshMutter = (bags = {}) => ({
   gap: 0,
   age: 0,
 });
+// A Glincs raccsol: r helyett l-t mond (ezért Glincs a neve is).
+export const lisp = (text) => text.replaceAll("r", "l").replaceAll("R", "L");
 export function speak(m, mood, random = Math.random) {
-  const text = drawLine(m.bags, mood, random);
+  const text = lisp(drawLine(m.bags, mood, random));
   Object.assign(m, { mood, text, left: holdTime(text), gap: 0, age: 0 });
 }
 export function stepMutter(m, dt, mood, random = Math.random) {

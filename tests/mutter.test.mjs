@@ -24,6 +24,21 @@ test("húzás: a teljes készlet előtt nincs ismétlés, utána sem egymás ut�
     last = got.at(-1);
   }
 });
+test("raccsolás: minden kimondott mondatban l áll az r helyén", () => {
+  assert.equal(
+    M.lisp("Rükverc, kettes, bosszú! Micsoda rendőr!"),
+    "Lükvelc, kettes, bosszú! Micsoda lendől!",
+  );
+  const m = M.freshMutter(),
+    said = new Set();
+  for (const [mood, list] of Object.entries(M.LINES))
+    for (let i = 0; i < list.length; i++) {
+      M.speak(m, mood);
+      assert.ok(!/r/i.test(m.text), m.text);
+      said.add(m.text);
+    }
+  assert.equal(said.size, Object.values(M.LINES).flat().length);
+});
 test("helyzet: mindegyikhez a maga morgása", () => {
   const base = { notice: 0, stars: 0, left: 20 },
     cases = [
