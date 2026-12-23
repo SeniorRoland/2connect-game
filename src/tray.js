@@ -528,6 +528,10 @@ export function tray() {
     } else {
       try {
         view3d = mountTray3d(box, state, on3dAction, {
+          // telefonon a vászon a panel látható részébe fér
+          height: G.touch
+            ? Math.max(150, Math.min(innerHeight - 225, 440))
+            : undefined,
           // a panel újrarajzolásakor a vászon új dobozba költözik: mindig a mostanit
           onRender: () =>
             placeTrayMenu(

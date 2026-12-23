@@ -249,7 +249,9 @@ export function setupIntro() {
   root.id = "intro";
   root.hidden = true;
   const skip = document.createElement("p");
-  skip.textContent = "Kihagyás: Szóköz vagy kattintás";
+  skip.textContent = G.touch
+    ? "Kihagyás: koppints"
+    : "Kihagyás: Szóköz vagy kattintás";
   root.append(skip);
   root.addEventListener("click", endIntro);
   document.body.append(root);

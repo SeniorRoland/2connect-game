@@ -4,6 +4,7 @@ import { G } from "./state.js";
 import { btn, say } from "./runtime.js";
 import { toggleMute } from "./audio.js";
 import { toggleHelp } from "./help.js";
+import { touchWords, withoutKey } from "./touchmode.js";
 import { resume } from "./pointer.js";
 import { fullscreenSupported } from "./fullscreen.js";
 
@@ -12,6 +13,7 @@ const icon = (body) =>
   body +
   "</svg>";
 const ICON = {
+  menu: icon('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   // izometrikus kocka (ide vált FPS-ből), illetve szem (FPS-be vált)
   iso: icon(
     '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
@@ -84,6 +86,19 @@ export function toolbarButtons(s) {
       pressed: s.view == "map",
       disabled: s.view != "play" && s.view != "map",
     },
+    // billentyűzet nélkül a menünek is kell gomb
+    ...(s.touch
+      ? [
+          {
+            action: "menu",
+            key: "O",
+            icon: ICON.menu,
+            label: "Menü · O",
+            pressed: s.view == "menu",
+            disabled: s.view != "play" && s.view != "menu",
+          },
+        ]
+      : []),
     // csak ahol a böngésző enged teljes képernyőt (fullscreen.js)
     ...(s.fsSupported
       ? [
@@ -144,6 +159,7 @@ export function setupToolbar(setupActions) {
 export function renderToolbar(time) {
   if (!bar) return;
   const list = toolbarButtons({
+      touch: G.touch,
       mode: G.mode,
       view: G.view,
       muted: G.sound?.muted,
@@ -154,12 +170,15 @@ export function renderToolbar(time) {
     }),
     html = list
       .map((b) =>
-        btn(b.icon + "<kbd>" + b.key + "</kbd>", b.action).replace(
+        btn(
+          b.icon + (G.touch ? "" : "<kbd>" + b.key + "</kbd>"),
+          b.action,
+        ).replace(
           "<button",
           '<button class="tool" title="' +
-            b.label +
+            withoutKey(b.label) +
             '" aria-label="' +
-            b.label +
+            withoutKey(b.label) +
             '"' +
             (b.pressed == null ? "" : ' aria-pressed="' + b.pressed + '"') +
             (b.disabled ? " disabled" : ""),
@@ -167,7 +186,7 @@ export function renderToolbar(time) {
       )
       .join("");
   if (html != shownBar) bar.innerHTML = shownBar = html;
-  const text = noticeShown(G, time);
+  const text = touchWords(noticeShown(G, time));
   if (text != shownToast) {
     shownToast = text;
     toast.textContent = text;

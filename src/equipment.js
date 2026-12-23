@@ -19,6 +19,7 @@ import { dropBuilt } from "./draft.js";
 import { metres, metresUp } from "./span.js";
 export { CABLE_PAIRS, cableReach } from "./network.js";
 import { attrJson, btn, closePanelView, hide, save, say } from "./runtime.js";
+import { touchWords } from "./touchmode.js";
 import { itemIcon, slotGroups, slotLabel, slotOfHand } from "./slots.js";
 import { cargoLabels, cargoTarget } from "./vehicle.js";
 import { detachSplitter } from "./tray.js";
@@ -42,7 +43,7 @@ export function panel(title, body, head = "") {
       "hide",
     ) +
     "</div>" +
-    body;
+    touchWords(body);
 }
 // A korábbi mentésekben kétféle (PLC, FBT) osztó volt: a két készlet darabjai
 // összeadódnak, a beépített osztók típusa elmarad.

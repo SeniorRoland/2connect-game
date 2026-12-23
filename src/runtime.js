@@ -1,3 +1,4 @@
+import { withoutKey } from "./touchmode.js";
 import { resetCamera } from "./camera.js";
 import * as THREE from "three";
 import { G } from "./state.js";
@@ -29,7 +30,6 @@ G.doorOpen = false;
 G.wheelTurn = 0;
 G.wheelSpin = 0;
 G.vehicleSpeed = 0;
-export let verts = [];
 G.mode = 2;
 G.ride = false;
 G.hand = "";
@@ -52,7 +52,7 @@ export const { sin, cos, hypot } = Math,
     '"' +
     (args.length ? " data-args='" + attrJson(args) + "'" : "") +
     ">" +
-    s +
+    withoutKey(s) +
     "</button>",
   attrJson = (value) =>
     JSON.stringify(value)

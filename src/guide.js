@@ -6,9 +6,40 @@ import { G, sizes, types, ui } from "./state.js";
 import { LEVELS } from "./town.js";
 import { metres } from "./span.js";
 import { panel } from "./equipment.js";
-import { keyIcon } from "./keyicons.js";
+import { controlIcon } from "./touchmode.js";
 
-export function guideSections() {
+const TOUCH_CONTROLS = [
+  {
+    name: "Mozgás",
+    keys: [
+      ["Bal kar", "járás, a peremén futás; autóban gáz, fék, kormány"],
+      ["Jobb kar", "belső nézetben nézelődés"],
+      ["F", "beszállás, kiszállás"],
+    ],
+  },
+  {
+    name: "Munka",
+    keys: [
+      ["Kattintás", "a gombra írt művelet a közeli ponton"],
+      ["E nyomva", "gyorsmenü: koppints egy elemre, kívül a funkciói nyílnak"],
+      ["I", "inventori (koppintásra kézbe veszed)"],
+      ["T", "kötéstálca"],
+      ["B", "hátsó ajtó"],
+      ["X", "kábelhúzás megszakítása"],
+      ["J", "tipp: hiányzó anyag, hibajegynél a hiba helye"],
+      ["Hosszú nyomás", "raktér: az összes egy fajtából"],
+    ],
+  },
+  {
+    name: "Nézet",
+    keys: [
+      ["Húzás", "izometrikusan körülnézés"],
+      ["Két ujj", "nagyítás izometrikusan és a 3D-s tálcán"],
+      ["Felső ikonok", "nézetváltás, hang, útmutató, súgó, térkép, menü"],
+    ],
+  },
+];
+export function guideSections(touch = G.touch) {
   return [
     {
       title: "A cél",
@@ -107,59 +138,61 @@ export function guideSections() {
     },
     {
       title: "Irányítás",
-      groups: [
-        {
-          name: "Mozgás",
-          keys: [
-            ["W A S D", "járás (autóban gáz, fék, kormány)"],
-            ["Shift", "futás"],
-            ["F", "beszállás, kiszállás"],
+      groups: touch
+        ? TOUCH_CONTROLS
+        : [
+            {
+              name: "Mozgás",
+              keys: [
+                ["W A S D", "járás (autóban gáz, fék, kormány)"],
+                ["Shift", "futás"],
+                ["F", "beszállás, kiszállás"],
+              ],
+            },
+            {
+              name: "Munka",
+              keys: [
+                ["E", "a közeli pont vagy tároló kezelése"],
+                [
+                  "E nyomva",
+                  "gyorsmenü: jelölj ki egy elemet, kívül a funkciói nyílnak; elengedésre választ",
+                ],
+                ["Kattintás", "a kézben levő eszköz használata"],
+                ["I", "inventori (kattintásra kézbe veszed)"],
+                ["1 2 3 4 · 5 · 0", "kézbe: kábeltípus · kötődoboz · üres kéz"],
+                ["T", "kötéstálca"],
+                ["B", "hátsó ajtó"],
+                ["X", "kábelhúzás megszakítása"],
+                ["J", "tipp: hiányzó anyag, hibajegynél a hiba helye"],
+              ],
+            },
+            {
+              name: "Nézet",
+              keys: [
+                ["V", "izometrikus és belső nézet"],
+                ["← →", "izometrikusan negyed fordulat"],
+                ["Középső gombbal húzva", "szabad forgatás"],
+                ["Görgő · + − Z", "nagyítás, Z: alaphelyzet"],
+                ["M", "térkép"],
+                ["P", "térképen: saját terv rajzolása"],
+                ["R", "térképen, győzelem után: referenciaterv"],
+              ],
+            },
+            {
+              name: "Egyéb",
+              keys: [
+                ["H", "helyzethez illő súgó"],
+                ["U", "ez az útmutató"],
+                ["O", "menü: hang, téma, hibajegy, mentés fájlba, új játék"],
+                ["N", "némítás"],
+                [
+                  "K",
+                  "teljes képernyő (Chrome-ban és Edge-ben a nyomva tartott Esc lép ki)",
+                ],
+                ["Esc", "panel bezárása, egér elengedése"],
+              ],
+            },
           ],
-        },
-        {
-          name: "Munka",
-          keys: [
-            ["E", "a közeli pont vagy tároló kezelése"],
-            [
-              "E nyomva",
-              "gyorsmenü: jelölj ki egy elemet, kívül a funkciói nyílnak; elengedésre választ",
-            ],
-            ["Kattintás", "a kézben levő eszköz használata"],
-            ["I", "inventori (kattintásra kézbe veszed)"],
-            ["1 2 3 4 · 5 · 0", "kézbe: kábeltípus · kötődoboz · üres kéz"],
-            ["T", "kötéstálca"],
-            ["B", "hátsó ajtó"],
-            ["X", "kábelhúzás megszakítása"],
-            ["J", "tipp: hiányzó anyag, hibajegynél a hiba helye"],
-          ],
-        },
-        {
-          name: "Nézet",
-          keys: [
-            ["V", "izometrikus és belső nézet"],
-            ["← →", "izometrikusan negyed fordulat"],
-            ["Középső gombbal húzva", "szabad forgatás"],
-            ["Görgő · + − Z", "nagyítás, Z: alaphelyzet"],
-            ["M", "térkép"],
-            ["P", "térképen: saját terv rajzolása"],
-            ["R", "térképen, győzelem után: referenciaterv"],
-          ],
-        },
-        {
-          name: "Egyéb",
-          keys: [
-            ["H", "helyzethez illő súgó"],
-            ["U", "ez az útmutató"],
-            ["O", "menü: hang, téma, hibajegy, mentés fájlba, új játék"],
-            ["N", "némítás"],
-            [
-              "K",
-              "teljes képernyő (Chrome-ban és Edge-ben a nyomva tartott Esc lép ki)",
-            ],
-            ["Esc", "panel bezárása, egér elengedése"],
-          ],
-        },
-      ],
     },
   ];
 }
@@ -200,7 +233,8 @@ export function guide() {
                 "</h4><dl>" +
                 g.keys
                   .map(
-                    ([k, d]) => "<dt>" + keyIcon(k) + "</dt><dd>" + d + "</dd>",
+                    ([k, d]) =>
+                      "<dt>" + controlIcon(k) + "</dt><dd>" + d + "</dd>",
                   )
                   .join("") +
                 "</dl></section>",
