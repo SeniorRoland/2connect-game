@@ -3,13 +3,45 @@
 // az állapota a böngészőben megmarad (nem a field3 mentésben).
 // A helpEntries mellékhatás nélküli; a DOM a setupHelp-ben jön létre.
 import { G } from "./state.js";
-import { keyIcon } from "./keyicons.js";
+import { controlIcon } from "./touchmode.js";
 
 const STORE = "2connect-help";
 
 // s: { view, mode, ride, start, hand, near, nearRear, nearVan, won, shortage, ticket,
 //      fsSupported, fullscreen, escLocked }
 // Eredmény: [billentyű, leírás] párok.
+// Érintéses módban a karok és a gombok (a felirat ikonja: touchmode.js).
+export function touchEntries(s) {
+  if (s.view == "map")
+    return [
+      ["Tervezés", s.planning ? "vége a × gombbal" : "saját terv rajzolása"],
+      ...(s.planning
+        ? [["Koppintás", "pont: kijelölés, új szakasz · vonal: törlés"]]
+        : []),
+      ["Térkép ikon", "vissza"],
+    ];
+  const iso = s.mode == 2,
+    out = [];
+  if (s.ride)
+    out.push(["Bal kar", "gáz, fék, kormány"], ["F", "kiszállás, állva"]);
+  else {
+    out.push(["Bal kar", "mozgás, a peremén futás"]);
+    if (!iso) out.push(["Jobb kar", "nézelődés"]);
+    out.push(
+      ["Kattintás", "a gombra írt művelet a közeli (nézett) ponton"],
+      ["E nyomva", "gyorsmenü: koppints egy elemre"],
+      ["I", "inventori, más elem kézbe vétele"],
+    );
+    if (s.near?.box && s.near.t != "H" && !s.start)
+      out.push(["T", "kötéstálca"]);
+    if (s.nearRear && !s.start) out.push(["B", "hátsó ajtó"]);
+    if (s.nearVan && !s.start) out.push(["F", "beszállás"]);
+    if (s.start) out.push(["X", "kábel lehelyezésének megszakítása"]);
+  }
+  if (iso) out.push(["Húzás", "körülnézés"], ["Két ujj", "nagyítás"]);
+  if (s.ticket || s.shortage) out.push(["J", "tipp"]);
+  return out;
+}
 export function helpEntries(s) {
   if (s.view == "map")
     return [
@@ -125,7 +157,8 @@ export function setupHelp() {
   try {
     stored = localStorage.getItem(STORE);
   } catch {}
-  G.helpOn = stored != "0";
+  // kis képernyőn a súgó sokat takar: érintéses módban csak kérésre látszik
+  G.helpOn = stored ? stored != "0" : !G.touch;
 }
 // Ha a lista nem fér el a felső ikonsor alatt, előbb sűrűbb lesz (tight), és ha
 // úgy is hosszú, kéthasábos (cols).
@@ -151,7 +184,7 @@ export function renderHelp(s, visible) {
   const was = box.hidden;
   box.hidden = !visible || !G.helpOn;
   if (box.hidden) return;
-  const entries = helpEntries(s),
+  const entries = G.touch ? touchEntries(s) : helpEntries(s),
     key = JSON.stringify(entries);
   if (key == shown) {
     if (was) fit(); // újra látszik: közben változhatott az ablak
@@ -163,7 +196,7 @@ export function renderHelp(s, visible) {
     const dt = document.createElement("dt"),
       dd = document.createElement("dd");
     // a billentyű ikonként (keyicons.js); a felirat rögzített, nem felhasználói adat
-    dt.innerHTML = keyIcon(k);
+    dt.innerHTML = controlIcon(k);
     dd.textContent = d;
     dl.append(dt, dd);
   }

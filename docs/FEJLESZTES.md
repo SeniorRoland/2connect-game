@@ -26,6 +26,8 @@ A téli ruha tesztje a tests/winterwear.test.mjs (a test egyik figurán sem lóg
 
 A kezdőképernyő feliratait, képválasztását és gombjait a tests/start.test.mjs, a két kép formátumát, méretét és súlyát (legfeljebb 400 KB) a tests/assets.test.mjs ellenőrzi. A tests/browser.mjs négy méretben (1280×720, 1920×1080, fekvő és álló mobil) méri, hogy semmi nem lóg ki, és minden szöveg kontrasztja a legrosszabb esetben (fehér háttérkép) is legalább 4,5; külön eset a nem betöltő kép és a téma szerinti képváltás.
 
+Az érintéses módot a tests/touch.test.mjs (karok, gomblista, szövegek, telepítés és elforgatás döntései) és a tests/touch-run.mjs ellenőrzi; az utóbbit a böngészőteszt futtatja: telefonméretű lapon, valódi többujjas érintéssel végigjárja a karokat, a gyorsmenüt, a raktért, az autót, a térképet és a tálcát. A böngészőteszt azt is megnézi, hogy a kiadott játék hálózat nélkül elindul-e. A dist/sw.js fájlt a tools/pwa/plugin.mjs készíti a buildkor; a fejlesztői szerveren nincs service worker. Az alkalmazásikonokat a `node tools/pwa/icons.mjs` rajzolja a favicon.svg-ből.
+
 ## Kézi kiadási ellenőrzés
 
 | Próba                                                                                                   | Várt eredmény                                                                                                                                                                    |

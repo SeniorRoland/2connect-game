@@ -14,11 +14,17 @@ import {
   ticketText,
 } from "./ticket.js";
 import { formatTime } from "./start.js";
+import { canInstall } from "./install.js";
 
 const THEMES = [
   ["auto", "Automatikus"],
   ["on", "Mindig karácsony"],
   ["off", "Soha"],
+];
+const TOUCH = [
+  ["auto", "Automatikus"],
+  ["on", "Be"],
+  ["off", "Ki"],
 ];
 // O menü: csak a beállítások (hangerő, téma), az új játék és a bezárás; a
 // játék leírása az Útmutatóban (guide.js, U) van.
@@ -44,6 +50,19 @@ export function menu() {
             G.g.tutor ? "Első lépések kikapcsolása" : "Vezess egy házhoz",
             "toggleTutor",
           ) +
+          "</div>"
+        : "") +
+      '<div class="row"><span>Érintős vezérlés</span><div class="opts" role="group" aria-label="Érintős vezérlés">' +
+      TOUCH.map(([v, t]) =>
+        btn(t, "setTouch", v).replace(
+          "<button",
+          '<button class="opt" aria-pressed="' + (G.touchChoice == v) + '"',
+        ),
+      ).join("") +
+      "</div></div>" +
+      (canInstall()
+        ? '<div class="row"><span>Alkalmazás</span>' +
+          btn("Telepítés", "installApp") +
           "</div>"
         : "") +
       ticketRow() +

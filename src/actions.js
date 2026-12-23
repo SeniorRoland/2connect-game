@@ -23,6 +23,8 @@ import {
   dropSlot,
   inspectNear,
   inspectSel,
+  openCargo,
+  useKey,
 } from "./equipment.js";
 import {
   tray,
@@ -50,6 +52,13 @@ import {
   trayView,
 } from "./tray.js";
 import { hintPanel, menu, requestTicket } from "./menu.js";
+import { boardVan, showTip } from "./keyboard.js";
+import { clickAction } from "./pointer.js";
+import { openRadial } from "./radial.js";
+import { turnBy } from "./camera.js";
+import { applyTouch } from "./touch.js";
+import { chooseTouch } from "./touchmode.js";
+import { installApp } from "./install.js";
 import { guide } from "./guide.js";
 import {
   clearDraft,
@@ -176,9 +185,30 @@ export const actions = {
   toggleHelpButton,
   toggleMap,
   toggleFullscreen,
+  // érintőgombok (touch.js)
+  clickAction,
+  useNear() {
+    useKey();
+    save();
+  },
+  boardVan,
+  openCargo() {
+    openCargo();
+    save();
+  },
+  openRadial,
+  showTip,
+  turnView: turnBy,
+  togglePlanLayer: () => (G.planLayer = !G.planLayer),
+  setTouch(choice) {
+    chooseTouch(choice);
+    applyTouch();
+    if (G.view == "menu") menu();
+  },
+  installApp,
 };
 
-const argsOf = (element) =>
+export const argsOf = (element) =>
   element.dataset.args ? JSON.parse(element.dataset.args) : [];
 
 export function setupActions(root) {

@@ -514,7 +514,27 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   };
 
   // bal gomb: kattintás vagy húzásos kötés; jobb: forgatás; középső: pásztázás
+  // érintés: két ujj nagyít és tol, egy ujj üres helyről tol
+  const fingers = new Map();
+  let pinch = null;
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return {
+      gap: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+    };
+  };
   const onDown = (ev) => {
+    if (ev.pointerType == "touch") {
+      fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (fingers.size == 2) {
+        drag = null;
+        hideBand();
+        pinch = { ...spread(), view: { ...view } };
+      }
+      if (fingers.size > 1) return;
+    }
     let src = null,
       from = null;
     if (ev.button == 0 && scene) {
@@ -535,6 +555,21 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     canvas.setPointerCapture?.(ev.pointerId);
   };
   const onMove = (ev) => {
+    if (fingers.has(ev.pointerId))
+      fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch) {
+      if (fingers.size < 2) return;
+      const now = spread();
+      view.zoom = THREE.MathUtils.clamp(
+        (pinch.view.zoom * pinch.gap) / now.gap,
+        ZOOM_MIN,
+        ZOOM_MAX,
+      );
+      view.panX = pinch.view.panX - (now.x - pinch.x) * worldPerPx;
+      view.panY = pinch.view.panY + (now.y - pinch.y) * worldPerPx;
+      render();
+      return;
+    }
     if (drag) {
       const dx = ev.clientX - drag.x,
         dy = ev.clientY - drag.y;
@@ -546,7 +581,8 @@ export function mountTray3d(container, state, onAction, opts = {}) {
         render();
         return;
       }
-      if (drag.b == 1) {
+      const slide = ev.pointerType == "touch" && !drag.src && drag.moved;
+      if (drag.b == 1 || slide) {
         view.panX = drag.panX - dx * worldPerPx;
         view.panY = drag.panY + dy * worldPerPx;
         render();
@@ -570,6 +606,14 @@ export function mountTray3d(container, state, onAction, opts = {}) {
     pending = 0;
   };
   const onUp = (ev) => {
+    fingers.delete(ev.pointerId);
+    if (pinch) {
+      // a kétujjas mozdulat végén a megmaradó ujj ne kössön
+      if (!fingers.size) pinch = null;
+      drag = null;
+      tap = false;
+      return;
+    }
     const d = drag;
     drag = null;
     tap = !!d && !d.moved && d.b == 0 && ev.button == 0;
@@ -622,6 +666,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
   canvas.addEventListener("click", onClick);
   canvas.addEventListener("pointerleave", onLeave);
   canvas.addEventListener("wheel", onWheel, { passive: false });
@@ -694,6 +739,7 @@ export function mountTray3d(container, state, onAction, opts = {}) {
       frame = 0;
       ro?.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("click", onClick);

@@ -14,6 +14,9 @@ import { c, cv, ui } from "./state.js";
 import { cos, dist, hypot, say, sin } from "./runtime.js";
 import { watchFrame } from "./quality.js";
 import { renderHelp } from "./help.js";
+import { lookStep, moveInput, renderTouch } from "./touch.js";
+import { touchWords } from "./touchmode.js";
+import { renderInstall } from "./install.js";
 import { renderToolbar } from "./toolbar.js";
 import { renderer } from "./scene3d.js";
 import { walk } from "./population.js";
@@ -154,7 +157,10 @@ export function frame(time) {
   const prevAngle = G.angle;
   if (!playingFPS() && (G.pending || document.pointerLockElement === cv))
     release(G.mode == 1 && !G.ride); // panel, térkép: bezáráskor visszakéri
-  const raw = (time - G.last) / 1000;
+  renderInstall();
+  renderTouch();
+  // az elforgatás kérése alatt a játék áll
+  const raw = G.rotateAsk ? 1e-4 : (time - G.last) / 1000;
   let dt = Math.min(0.05, raw);
   G.last = time;
   // lassú gépen egyszerűbb grafika (quality.js, a petike mintájára)
@@ -172,6 +178,9 @@ export function frame(time) {
     closeRadial();
   } else if (holdDue(time)) openRadial();
   if (playingFPS() && !G.radial) {
+    const look = lookStep(G.lookStick, dt);
+    G.angle += look.turn;
+    G.pitch += look.pitch;
     G.angle +=
       dt * 2.35 * (Number(!!G.keys.arrowright) - Number(!!G.keys.arrowleft));
     G.pitch = Math.max(
@@ -209,12 +218,12 @@ export function frame(time) {
   c.textAlign = "center";
   // izometrikus gyalogos: gyorsulva indul, elengedés után rövid kifutással áll meg
   // Shift: futás (gyalog, mindkét nézetben)
-  let rate = walkTarget(G.keys);
+  const input = moveInput(G.keys, G.stick, G.ride);
+  let rate = walkTarget({ shift: input.run });
   if (G.view != "play" || G.ride || G.mode == 1) G.walkSpeed = 0;
   if (G.view == "intro") stepIntro(dt);
   if (G.view == "play") {
-    let forward = +!!G.keys.w - +!!G.keys.s,
-      side = +!!G.keys.d - +!!G.keys.a;
+    let { forward, side } = input;
     if (G.ride) {
       let motion = vehicleStep(G.vehicleSpeed, G.wheelTurn, forward, side, dt);
       G.vehicleSpeed = motion.speed;
@@ -223,7 +232,13 @@ export function frame(time) {
     } else if (G.mode != 1) {
       let heading = isoHeading(forward, side, G.camTurn);
       if (heading !== null) G.angle = heading;
-      G.walkSpeed = damp(G.walkSpeed, heading === null ? 0 : rate, 10, dt);
+      const push = Math.min(1, hypot(forward, side)); // félig kitolt kar: lassabb
+      G.walkSpeed = damp(
+        G.walkSpeed,
+        heading === null ? 0 : rate * push,
+        10,
+        dt,
+      );
       if (G.walkSpeed < 0.002) G.walkSpeed = 0;
       rate = G.walkSpeed;
       forward = G.walkSpeed ? 1 : 0;
@@ -275,7 +290,11 @@ export function frame(time) {
       : null;
   if (cargo) {
     c.fillStyle = "white";
-    c.fillText("E · " + cargoLabel(cargo), G.W / 2, G.H / 2 + 25);
+    c.fillText(
+      (G.touch ? "" : "E · ") + cargoLabel(cargo),
+      G.W / 2,
+      G.H / 2 + 25,
+    );
   }
   // FPS-ben gyalog mindig van célkereszt: a nézett objektum érhető el
   if (G.mode == 1 && !G.ride && G.view == "play") {
@@ -300,9 +319,11 @@ export function frame(time) {
     (G.g.progress?.xp || 0) +
     " XP" +
     (G.g.ticket
-      ? '　<b class="warn">Hibajegy: ' + G.g.ticket.house + " · Tipp (J)</b>"
+      ? '　<b class="warn">Hibajegy: ' +
+        G.g.ticket.house +
+        touchWords(" · Tipp (J)</b>")
       : G.shortage
-        ? '　<b class="warn">Kevés az anyag – Tipp (J)</b>'
+        ? touchWords('　<b class="warn">Kevés az anyag – Tipp (J)</b>')
         : "") +
     (G.view == "map"
       ? ""
@@ -324,7 +345,8 @@ export function frame(time) {
   // helyzethez illő billentyűlista a H súgóban van); minden billentyű alatt,
   // más színnel az, amit ott valóban csinál. Ha nincs ilyen, eltűnik.
   const items = [];
-  if (G.view != "map") {
+  // érintéssel a sáv helyett gombok vannak (touch.js)
+  if (G.view != "map" && !G.touch) {
     if (G.ride) items.push(["F", "Kiszállás"]);
     else {
       const locked = document.pointerLockElement === cv,
@@ -347,7 +369,8 @@ export function frame(time) {
       if (fpsPlay && locked) items.push(["Esc", "Kurzor"]);
     }
   }
-  if (G.view == "map") items.push(...mapFoot(!!G.g.won, !!G.draftOn));
+  if (G.view == "map" && !G.touch)
+    items.push(...mapFoot(!!G.g.won, !!G.draftOn));
   const footHtml = items
       .map(
         ([k, label]) =>

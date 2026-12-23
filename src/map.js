@@ -1,3 +1,4 @@
+import { touchWords } from "./touchmode.js";
 import { G } from "./state.js";
 import { c } from "./state.js";
 import { lotFacing, mapHalf, roadHalf, roads, shoulderHalf } from "./town.js";
@@ -146,16 +147,18 @@ export function renderLegend(
       if (e.mark) sw.textContent = e.mark;
       row.append(sw);
     }
-    row.append(document.createTextNode(e.text));
+    row.append(document.createTextNode(touchWords(e.text)));
     legend.append(row);
   }
 }
 // A térkép méretaránya: az új településen a teljes pálya (±mapHalf) belefér,
 // a régi geometriánál a mai képlet marad.
+// Érintéses módban nincs alsó sáv: kisebb a függőleges margó.
+const mapMargin = () => (G.touch ? 84 : 160);
 export const mapScale = () =>
   isNewTown()
-    ? Math.min(G.W / (2 * mapHalf + 1), (G.H - 160) / (2 * mapHalf))
-    : Math.min(G.W / 12, (G.H - 160) / 11);
+    ? Math.min(G.W / (2 * mapHalf + 1), (G.H - mapMargin()) / (2 * mapHalf))
+    : Math.min(G.W / 12, (G.H - mapMargin()) / 11);
 // A pálya bal széle a képernyőn.
 export const mapLeft = () => G.W / 2 - mapHalf * mapScale();
 // A térképtől balra levő szabad sávba férő panel szélessége (képpont).

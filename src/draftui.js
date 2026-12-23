@@ -3,6 +3,7 @@
 import { G, c, cv, sizes, types, ui } from "./state.js";
 import { node } from "./network.js";
 import { btn, save, say } from "./runtime.js";
+import { touchWords } from "./touchmode.js";
 import { distance, metresUp } from "./span.js";
 import {
   PLAN_COLORS,
@@ -194,7 +195,7 @@ export function renderDraft() {
   if (html == shown) return;
   shown = html;
   box.classList.toggle("on", !!G.draftOn);
-  box.innerHTML = html;
+  box.innerHTML = touchWords(html);
 }
 // A terv a térképen: szaggatott, típusszínű vonalak, doboz- és osztójelek,
 // tervezés közben a pontok és a készülő szakasz előnézete.

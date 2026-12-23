@@ -10,7 +10,7 @@ import { isoView } from "./movement.js";
 import { metres } from "./span.js";
 import { sideWidth } from "./map.js";
 import { nearRear } from "./equipment.js";
-import { keyIcon } from "./keyicons.js";
+import { controlIcon, touchWords } from "./touchmode.js";
 
 const KEY = "2connect.elsolepesek"; // "kesz": magától többet nem indul
 const seen = () => {
@@ -227,9 +227,10 @@ export function tutorArrow(p) {
   return Math.atan2(p.y - G.me.y, p.x - G.me.x) - up;
 }
 export const tutorHtml = (text) =>
-  text
-    .replace(/\[([^\]]+)\]/g, (_, k) => keyIcon(k))
-    .replace(/\{([^}]+)\}/g, '<b class="at">$1</b>');
+  touchWords(text.replace(/\[([^\]]+)\]/g, (_, k) => controlIcon(k))).replace(
+    /\{([^}]+)\}/g,
+    '<b class="at">$1</b>',
+  );
 
 const VIEWS = ["play", "map", "tray", "bag", "node", "inventory"],
   FINISH_TIME = 14; // s
