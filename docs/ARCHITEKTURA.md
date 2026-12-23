@@ -81,7 +81,7 @@ A projekt Vite 8-cal fut és épül (vite.config.js), a petike-a-parkban projekt
 | glincs.js | Glincs Titkos Akciója: indítás, kilépés, munka, zsák, elkapás, győzelem, eredmények; állapot: `G.heist` |
 | glincsui.js | Glincs Titkos Akciója: panelek, HUD, radar, a térkép kék köre, jelenetbeli jelek |
 | disguise.js | Glincs Titkos Akciója: a karácsonyfa-alak szabályai (erő, mikor rejt); állapot: `G.heist.tree` |
-| mutter.js | Glincs Titkos Akciója: a Glincs mondatai helyzetenként, választás ismétlés nélkül, időzítés; állapot: `G.heist.mutter` |
+| mutter.js | Glincs Titkos Akciója: a Glincs morgolódása (mondatok: mutter-lines.json), választás ismétlés nélkül, időzítés; állapot: `G.heist.mutter` |
 | glincslook.js | Glincs Titkos Akciója: a furgon zöld fényezése és felirata |
 | exit.js | kiszállási hely a furgonból |
 | pointer.js               | capture, release, fallback, guide, clickIntent (bal kattintás: akció vagy rögzítés) és egérmozgás                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
