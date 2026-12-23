@@ -28,6 +28,12 @@ self.addEventListener("activate", (e) => {
       .then(() => self.clients.claim()),
   );
 });
+// gyenge hálózaton 6 mp után a tárolt változat indul, nem marad üres a képernyő
+const online = (request) =>
+  Promise.race([
+    fetch(request),
+    new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 6000)),
+  ]);
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method != "GET" || url.origin != location.origin) return;
@@ -37,15 +43,17 @@ self.addEventListener("fetch", (e) => {
       .then((c) =>
         c.match(e.request.mode == "navigate" ? "index.html" : e.request, {
           ignoreSearch: true,
+          ignoreVary: true,
         }),
       );
   if (url.pathname.includes("/assets/"))
     e.respondWith(cached().then((r) => r || fetch(e.request)));
   else
     e.respondWith(
-      fetch(e.request).catch(async (error) => {
+      online(e.request).catch(async (error) => {
         const r = await cached();
         if (r) return r;
+        if (error.message == "timeout") return fetch(e.request);
         throw error;
       }),
     );

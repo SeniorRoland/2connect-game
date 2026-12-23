@@ -1,6 +1,7 @@
 // Érintéses mód: karok, gomblista, szövegek, telepítés és elforgatás döntései.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { installDom } from "./dom-shim.mjs";
 
 installDom();
@@ -130,6 +131,21 @@ test("elforgatás: játék közben, álló érintőképernyőn, elhárításig",
   assert.equal(I.rotateDue({ ...s, width: 844, height: 390 }), false);
   assert.equal(I.rotateDue({ ...s, upright: true }), false);
   assert.equal(I.rotateDue({ ...s, touch: false }), false);
+});
+// Androidon a kötelező tájolással telepített alkalmazás ablaka meg sem nyílt
+// (a petike-a-parkban projektben is); a fekvő zárolást az indítógomb kéri.
+test("manifest: nincs kötelező tájolás, önálló ablak, külön maskable ikon", () => {
+  const m = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
+  assert.equal("orientation" in m, false);
+  assert.equal("display_override" in m, false);
+  assert.equal(m.display, "standalone");
+  assert.ok(m.icons.some((i) => i.purpose == "maskable"));
+  assert.ok(m.icons.some((i) => (i.purpose || "any") == "any"));
+});
+test("indításkor csak a telepített, érintéses játék kér teljes képernyőt", () => {
+  assert.equal(I.landscapeDue({ touch: true, standalone: true }), true);
+  assert.equal(I.landscapeDue({ touch: true, standalone: false }), false);
+  assert.equal(I.landscapeDue({ touch: false, standalone: true }), false);
 });
 test("a service worker érvényes, és a fájllistát tartalmazza", () => {
   const code = swSource("abc", ["index.html", "assets/a.js"]);

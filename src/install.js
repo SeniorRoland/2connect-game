@@ -58,13 +58,28 @@ export async function installApp() {
     await p.prompt();
   } catch {}
 }
-async function turnScreen() {
+// Teljes képernyő és fekvő zárolás; igaz, ha a zárolás sikerült. A manifestben
+// szándékosan nincs orientation: Androidon azzal a telepített alkalmazás
+// ablaka meg sem nyílt.
+async function lockLandscape() {
   await enterFullscreen(document, navigator);
   try {
     await screen.orientation.lock("landscape");
+    return true;
   } catch {
-    say("Itt a játék nem tudja elforgatni: fordítsd el a telefont.");
+    return false;
   }
+}
+export const landscapeDue = ({ touch, standalone }) => !!touch && !!standalone;
+// A telepített játék az indítógomb koppintására vált (a böngésző csak
+// felhasználói mozdulatra engedi); ha nem lehet, marad az elforgatás kérése.
+export function startLandscape() {
+  if (landscapeDue({ touch: G.touch, standalone: standalone() }))
+    lockLandscape();
+}
+async function turnScreen() {
+  if (!(await lockLandscape()))
+    say("Itt a játék nem tudja elforgatni: fordítsd el a telefont.");
 }
 const button = (label, run) => {
   const b = document.createElement("button");
@@ -129,7 +144,9 @@ export function setupInstall() {
   // beágyazott (sandbox) oldalon már a navigator.serviceWorker elérése is hibát dob
   try {
     if (import.meta.env?.PROD)
-      navigator.serviceWorker?.register("./sw.js").catch(() => {});
+      navigator.serviceWorker
+        ?.register("./sw.js", { updateViaCache: "none" })
+        .catch(() => {});
   } catch {}
 }
 // Képkockánként (a kezdőképernyőn is); G.rotateAsk alatt a játék áll.
