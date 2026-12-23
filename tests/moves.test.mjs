@@ -178,6 +178,23 @@ test("a parkolóból két lépcsősor vezet le a lakótelepre", () => {
   assert.deepEqual(G.g.trees, [[13.6, 5.4, 0.8, 0]]);
 });
 
+test("a bevásárlóközpont mellett lépcső vezet fel a kertvárosba", () => {
+  const mall = LAYOUT.props.find((p) => p.type == "mall"),
+    r = ramps.find(
+      (r) =>
+        r.stairs && r.from == 2 && r.rect[0] > mall.x + PROP_FOOTPRINT.mall[0],
+    );
+  assert.ok(r);
+  // a pláza előtti járdától az utcáig, egyenesen
+  stage({ x: midX(r), y: -2.4 }, NORTH, false);
+  const end = go(260);
+  assert.equal(levelAt(end.x, end.y), 2);
+  assert.ok(end.y < -7, "a felső utcáig elér: " + end.y);
+  // közvetlenül mellette a támfal megállít
+  stage({ x: 13.7, y: -4 }, NORTH, false);
+  assert.equal(levelAt(go(100).x, G.me.y), 1);
+});
+
 test("autó lépcsőn nem megy fel és le, de a lépcső felé elindul", () => {
   for (const from of [2, 1]) {
     const r = stairs(from),
